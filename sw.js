@@ -1,4 +1,4 @@
-const CACHE_NAME = 'notoj-app-v2.5.017';
+const CACHE_NAME = 'notoj-app-v2.6.015';
 const BASE = self.registration.scope;
 const urlsToCache = [
   './',
@@ -14,10 +14,13 @@ const urlsToCache = [
   'app/src/css/settings.css',
   'app/src/css/animations.css',
   'app/src/css/lf-ui.css',
+  'app/src/css/glisse-ios.css',
 
   // JS
   'app/src/js/app.js',
   'app/src/js/dev-logs.js',
+  'app/src/js/dev-tools.js',
+  'app/src/js/glisse-ios.js',
   'app/src/js/settings.js',
   'app/src/js/md3e-enhance.js',
   'app/src/js/cache-update.js',

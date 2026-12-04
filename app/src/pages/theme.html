@@ -7,6 +7,7 @@
 
 <link rel="icon" type="image/png" href="../assets/icons/logo.png">
 <link rel="apple-touch-icon" href="../assets/icons/logo.png">
+<link rel="stylesheet" href="../css/glisse-ios.css">
 
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Geist:ital,wght@0,100..900;1,100..900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
@@ -831,15 +832,24 @@ function toggleLGFilter() {
 }
 
 function applyLGFilter(enabled) {
-  const active = enabled && localStorage.getItem(UI_KEY) === "ios";
+  const glisseOn =
+    localStorage.getItem("notozApp_developer_mode") === "true" &&
+    localStorage.getItem("notozApp_glisse_ios_enabled") === "true" &&
+    localStorage.getItem(UI_KEY) === "ios";
+  if (glisseOn) {
+    document.documentElement.setAttribute("data-ios-glisse", "true");
+  } else {
+    document.documentElement.removeAttribute("data-ios-glisse");
+  }
+  const active = !glisseOn && enabled && localStorage.getItem(UI_KEY) === "ios";
   if (active) {
     document.documentElement.setAttribute("data-lg-filter", "ios");
   } else {
     document.documentElement.removeAttribute("data-lg-filter");
   }
-  document.getElementById("lgFilterToggle")?.setAttribute("aria-checked", String(active));
+  document.getElementById("lgFilterToggle")?.setAttribute("aria-checked", String(glisseOn ? true : active));
   const status = document.getElementById("lgFilterStatus");
-  if (status) status.textContent = active ? "On" : "Off";
+  if (status) status.textContent = glisseOn ? "Replaced by iOS 26 Liquid Glass (Glisse)" : (active ? "On" : "Off");
   const filter = active
     ? (document.documentElement.getAttribute("data-theme") === "light"
       ? "lg-filter-l"
@@ -892,6 +902,6 @@ function applySeed(hex) {
   updateMonetUI(isMonet);
 }
 </script>
-
+<script src="../js/glisse-ios.js"></script>
 </body>
 </html>

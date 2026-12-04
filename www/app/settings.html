@@ -36,9 +36,23 @@
 
                 root.setAttribute("data-ui", ui);
                 root.setAttribute("data-theme", mode);
+                const glisseIosActive =
+                    ui === "ios" &&
+                    localStorage.getItem("notozApp_developer_mode") === "true" &&
+                    localStorage.getItem("notozApp_glisse_ios_enabled") === "true";
+                if (glisseIosActive) {
+                    root.setAttribute("data-ios-glisse", "true");
+                } else {
+                    root.removeAttribute("data-ios-glisse");
+                }
                 root.style.setProperty("--md-seed", channels.join(","));
                 window.updateLGFilterReference = function () {
+                    const glisseOn =
+                        root.getAttribute("data-ui") === "ios" &&
+                        localStorage.getItem("notozApp_developer_mode") === "true" &&
+                        localStorage.getItem("notozApp_glisse_ios_enabled") === "true";
                     const filterEnabled =
+                        !glisseOn &&
                         root.getAttribute("data-ui") === "ios" &&
                         localStorage.getItem(lgFilterKey) === "true";
                     if (!filterEnabled) {
@@ -107,6 +121,7 @@
         <link rel="stylesheet" href="./src/css/android-notification.css">
         <link rel="stylesheet" href="../capacitor-native.css">
         <link rel="stylesheet" href="./src/css/hfr-motion.css">
+        <link rel="stylesheet" href="./src/css/glisse-ios.css">
         <script src="../vendor/supabase.min.js"></script>
     </head>
 
@@ -420,6 +435,9 @@
                     <div class="row clickable" role="button" tabindex="0" aria-controls="mobile-developer-performance-page" onclick="openMobileSettingsPage('developer-performance')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMobileSettingsPage('developer-performance');}">
                         <span class="label">Performance</span><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
                     </div>
+                    <div class="row clickable" role="button" tabindex="0" aria-controls="mobile-developer-experimental-page" onclick="openMobileSettingsPage('developer-experimental')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMobileSettingsPage('developer-experimental');}">
+                        <span class="label">Experimental</span><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                    </div>
                     <div class="row clickable" role="button" tabindex="0" aria-controls="mobile-developer-logs-page" onclick="openMobileSettingsPage('developer-logs')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMobileSettingsPage('developer-logs');}">
                         <span class="label">Logs</span><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
                     </div>
@@ -467,6 +485,22 @@
                     </button>
                 </div>
             </section>
+            <section id="mobile-developer-experimental-page" aria-labelledby="mobile-developer-experimental-title" hidden>
+                <div class="header-main animate-slide-in">
+                    <h1 id="mobile-developer-experimental-title">Experimental</h1><br><br>
+                    <button class="back-btn" type="button" onclick="openMobileSettingsPage('developer-options')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.83 19a 1 1 0 0 1-.78-.37l-4.83-6a 1 1 0 0 1 0-1.27l5-6a 1 1 0 0 1 1.54 1.28L10.29 12l4.32 5.36a 1 1 0 0 1-.78 1.64"></path></svg>Dev Tools</button>
+                </div>
+                <div id="mobile-dev-experimental-view"></div>
+                <div id="mobile-glisse-ios-entry" class="row developer-subpage-entry label settings-feature-label" hidden>
+                    <div>
+                        <span class="">iOS 26 Liquid Glass (Glisse)</span>
+                        <p class="developer-setting-hint">Optical rim lighting, refraction bezels, spring press physics, search fields &amp; sheets</p>
+                    </div>
+                    <button id="mobile-glisse-ios-toggle" type="button" class="notifToggle" role="switch" aria-label="iOS 26 Liquid Glass (Glisse)" aria-checked="false" data-checked="false" onclick="toggleGlisseIos(event)">
+                        <span class="notifThumb"></span>
+                    </button>
+                </div>
+            </section>
             <section id="mobile-developer-export-page" aria-labelledby="mobile-developer-export-title" hidden>
                 <div class="header-main animate-slide-in">
                     <h1 id="mobile-developer-export-title">Diagnostic report</h1><br>
@@ -498,6 +532,7 @@
                     "developer-storage": "mobile-developer-storage-page",
                     "developer-environment": "mobile-developer-environment-page",
                     "developer-performance": "mobile-developer-performance-page",
+                    "developer-experimental": "mobile-developer-experimental-page",
                     "developer-logs": "mobile-developer-logs-page",
                     "developer-export": "mobile-developer-export-page",
                 };
@@ -554,6 +589,7 @@
                     "developer-storage": "mobile-dev-storage-view",
                     "developer-environment": "mobile-dev-environment-view",
                     "developer-performance": "mobile-dev-performance-view",
+                    "developer-experimental": "mobile-dev-experimental-view",
                     "developer-export": "mobile-dev-export-view",
                 };
                 if (toolViewIds[pageName]) {
@@ -576,6 +612,7 @@
                     document.getElementById("mobile-developer-storage-page"),
                     document.getElementById("mobile-developer-environment-page"),
                     document.getElementById("mobile-developer-performance-page"),
+                    document.getElementById("mobile-developer-experimental-page"),
                     document.getElementById("mobile-developer-logs-page"),
                     document.getElementById("mobile-developer-export-page"),
                 ];
@@ -604,6 +641,19 @@
                 });
             }
 
+            function syncGlisseIosUI(enabled) {
+                const val = Boolean(enabled);
+                [
+                    "mobile-glisse-ios-toggle",
+                    "desktop-glisse-ios-toggle",
+                ].forEach((id) => {
+                    const toggle = document.getElementById(id);
+                    if (!toggle) return;
+                    toggle.setAttribute("aria-checked", String(val));
+                    toggle.dataset.checked = String(val);
+                });
+            }
+
             function syncDeveloperOptionsUI(enabled) {
                 [
                     "mobile-developer-options-toggle",
@@ -622,12 +672,15 @@
                     ...[
                         "mobile-hfr-hud-entry",
                         "desktop-hfr-hud-entry",
+                        "mobile-glisse-ios-entry",
+                        "desktop-glisse-ios-entry",
                     ].map((id) => document.getElementById(id)),
                 ].forEach((entry) => {
                     if (entry) entry.hidden = !enabled;
                 });
 
                 syncHfrHudUI(window.isHfrHudEnabled ? window.isHfrHudEnabled() : (localStorage.getItem("notozApp_hfr_hud_enabled") === "true"));
+                syncGlisseIosUI(window.isGlisseIosEnabled ? window.isGlisseIosEnabled() : (Boolean(enabled) && localStorage.getItem("notozApp_glisse_ios_enabled") === "true"));
 
                 if (
                     !enabled &&
@@ -664,6 +717,23 @@
                 syncHfrHudUI(next);
             };
 
+            window.toggleGlisseIos = function (event) {
+                event?.stopPropagation();
+                const current = window.isGlisseIosEnabled
+                    ? window.isGlisseIosEnabled()
+                    : (localStorage.getItem("notozApp_glisse_ios_enabled") === "true");
+                const next = !current;
+                if (window.setGlisseIosEnabled) {
+                    window.setGlisseIosEnabled(next);
+                } else {
+                    localStorage.setItem("notozApp_glisse_ios_enabled", String(next));
+                    window.dispatchEvent(new CustomEvent("glisse-ios-changed", { detail: { enabled: next } }));
+                }
+                syncGlisseIosUI(next);
+                window.syncThemeToFrames?.();
+                window.refreshDeveloperTools?.();
+            };
+
             window.toggleDeveloperOptions = function (event) {
                 event?.stopPropagation();
                 const enabled = !window.isDeveloperOptionsEnabled();
@@ -692,11 +762,20 @@
             window.addEventListener("hfr-hud-changed", (event) => {
                 syncHfrHudUI(Boolean(event.detail?.enabled));
             });
+            window.addEventListener("glisse-ios-changed", (event) => {
+                syncGlisseIosUI(Boolean(event.detail?.enabled));
+                window.syncThemeToFrames?.();
+                if (typeof window.updateLGFilterReference === "function") {
+                    window.updateLGFilterReference();
+                }
+            });
             window.addEventListener("storage", (event) => {
                 if (event.key === "notozApp_developer_mode") {
                     syncDeveloperOptionsUI(window.isDeveloperOptionsEnabled());
                 } else if (event.key === "notozApp_hfr_hud_enabled") {
                     syncHfrHudUI(window.isHfrHudEnabled ? window.isHfrHudEnabled() : false);
+                } else if (event.key === "notozApp_glisse_ios_enabled") {
+                    syncGlisseIosUI(window.isGlisseIosEnabled ? window.isGlisseIosEnabled() : false);
                 }
             });
             syncDeveloperOptionsUI(window.isDeveloperOptionsEnabled());
@@ -954,6 +1033,7 @@
                                 <div class="row clickable" onclick="openDesktopSettingsSection('dev-storage')"><span class="label">Storage health</span><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></div>
                                 <div class="row clickable" onclick="openDesktopSettingsSection('dev-environment')"><span class="label">Environment & connectivity</span><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></div>
                                 <div class="row clickable" onclick="openDesktopSettingsSection('dev-performance')"><span class="label">Performance</span><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></div>
+                                <div class="row clickable" onclick="openDesktopSettingsSection('dev-experimental')"><span class="label">Experimental</span><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></div>
                                 <div class="row clickable" onclick="openDesktopSettingsSection('dev-logs')"><span class="label">Logs</span><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></div>
                                 <div class="row clickable" onclick="openDesktopSettingsSection('dev-export')"><span class="label">Diagnostic report</span><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></div>
                             </div>
@@ -984,6 +1064,20 @@
                                     <p class="developer-setting-hint">Live 120/144Hz FPS & VSync overlay</p>
                                 </div>
                                 <button id="desktop-developer-hfr-hud-toggle" type="button" class="notifToggle" role="switch" aria-label="Performance HUD" aria-checked="false" data-checked="false" onclick="toggleHfrHud(event)">
+                                    <span class="notifThumb"></span>
+                                </button>
+                            </div>
+                            <button class="back-btn" type="button" onclick="openDesktopSettingsSection('developer-options')">Dev Tools</button>
+                        </section>
+                        <section class="desktop-native-section" data-native-section="dev-experimental">
+                            <div class="desktop-sub-intro"><h2>Experimental</h2><p>Preview unreleased UI experiments in Notoz.</p></div>
+                            <div id="desktop-dev-experimental-view"></div>
+                            <div id="desktop-glisse-ios-entry" class="row developer-subpage-entry" hidden>
+                                <div>
+                                    <span class="label">iOS 26 Liquid Glass (Glisse)</span>
+                                    <p class="developer-setting-hint">Optical rim lighting, refraction bezels, spring press physics, search fields &amp; sheets</p>
+                                </div>
+                                <button id="desktop-glisse-ios-toggle" type="button" class="notifToggle" role="switch" aria-label="iOS 26 Liquid Glass (Glisse)" aria-checked="false" data-checked="false" onclick="toggleGlisseIos(event)">
                                     <span class="notifThumb"></span>
                                 </button>
                             </div>
@@ -1243,6 +1337,7 @@
         <script src="./src/js/animation-utils.js"></script>
         <script src="./src/js/security-monitor.js"></script>
         <script src="./src/js/dev-tools.js"></script>
+        <script src="./src/js/glisse-ios.js"></script>
 
 
         <script>
@@ -1385,6 +1480,7 @@
                     "dev-storage": ["Storage health", "Inspect this device's local note storage."],
                     "dev-environment": ["Environment & connectivity", "Review runtime and connection status."],
                     "dev-performance": ["Performance", "Inspect live frame-rate telemetry."],
+                    "dev-experimental": ["Experimental", "Preview unreleased UI experiments."],
                     "dev-logs": ["Logs", "Review live application logs."],
                     "dev-export": ["Diagnostic report", "Export troubleshooting information."],
                     account: ["Account", "Manage your current Notoz session and account."],
@@ -1629,6 +1725,7 @@
                             "dev-storage": "desktop-dev-storage-view",
                             "dev-environment": "desktop-dev-environment-view",
                             "dev-performance": "desktop-dev-performance-view",
+                            "dev-experimental": "desktop-dev-experimental-view",
                             "dev-export": "desktop-dev-export-view",
                         };
                         if (devToolViewIds[section]) {

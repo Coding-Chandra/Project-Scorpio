@@ -21,6 +21,15 @@
         localStorage.removeItem(legacyLGFilterKey);
         const ui = localStorage.getItem("ui-theme") || "ios";
         root.setAttribute("data-ui", ui);
+        const glisseIosActive =
+          ui === "ios" &&
+          localStorage.getItem("notozApp_developer_mode") === "true" &&
+          localStorage.getItem("notozApp_glisse_ios_enabled") === "true";
+        if (glisseIosActive) {
+          root.setAttribute("data-ios-glisse", "true");
+        } else {
+          root.removeAttribute("data-ios-glisse");
+        }
         root.setAttribute(
           "data-view-mode",
           localStorage.getItem("notozApp_viewMode") === "grid" ? "grid" : "list",
@@ -34,7 +43,12 @@
             : savedMode || "dark";
         root.setAttribute("data-theme", mode);
         window.updateLGFilterReference = function () {
+          const glisseOn =
+            root.getAttribute("data-ui") === "ios" &&
+            localStorage.getItem("notozApp_developer_mode") === "true" &&
+            localStorage.getItem("notozApp_glisse_ios_enabled") === "true";
           const enabled =
+            !glisseOn &&
             root.getAttribute("data-ui") === "ios" &&
             localStorage.getItem(lgFilterKey) === "true";
           if (!enabled) {
@@ -187,6 +201,7 @@
     <link rel="stylesheet" href="./src/css/md3e-app.css" loading="lazy">
     <link rel="stylesheet" href="./src/css/nthng.css" loading="lazy">
     <link rel="stylesheet" href="./src/css/grid-view.css" loading="lazy">
+    <link rel="stylesheet" href="./src/css/glisse-ios.css">
     <link rel="manifest" href="../manifest.json">
     <script src="../capacitor-bridge.js" defer></script>
     <script>
@@ -711,6 +726,7 @@
     <script src="./src/js/avatars.js"></script>
     <script src="./src/js/hfr-motion.js"></script>
     <script src="./src/js/hfr-components.js"></script>
+    <script src="./src/js/glisse-ios.js"></script>
     <script>if (typeof window.__NOTOZ_SYNC_HUD === 'function') window.__NOTOZ_SYNC_HUD();</script>
     <script src="./src/js/md3e-enhance.js" defer loading="lazy"></script>
     <script src="./src/js/switch-to-android-notification.js" defer></script>
@@ -919,6 +935,12 @@
           case "SET_LG_FILTER": {
             if (typeof e.data.enabled !== "boolean") break;
             localStorage.setItem("notozApp_lg_filter_enabled", String(e.data.enabled));
+            window.updateLGFilterReference();
+            break;
+          }
+
+          case "SET_IOS_GLISSE": {
+            window.GlisseIOS?.sync?.();
             window.updateLGFilterReference();
             break;
           }

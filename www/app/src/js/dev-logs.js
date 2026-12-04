@@ -4,6 +4,7 @@
     const LOGS_KEY = "notozApp_dev_logs";
     const DEVELOPER_MODE_KEY = "notozApp_developer_mode";
     const HFR_HUD_KEY = "notozApp_hfr_hud_enabled";
+    const GLISSE_IOS_KEY = "notozApp_glisse_ios_enabled";
     const MAX_LOGS = 500;
     const MAX_MESSAGE_LENGTH = 1600;
     const originalConsole = {};
@@ -119,8 +120,18 @@
         }
     }
 
+    function isGlisseIosEnabled() {
+        try {
+            return isDeveloperModeEnabled() && localStorage.getItem(GLISSE_IOS_KEY) === "true";
+        } catch (error) {
+            reportStorageError(error);
+            return false;
+        }
+    }
+
     window.isDeveloperOptionsEnabled = isDeveloperModeEnabled;
     window.isHfrHudEnabled = isHfrHudEnabled;
+    window.isGlisseIosEnabled = isGlisseIosEnabled;
 
     window.setDeveloperOptionsEnabled = function (enabled) {
         const value = Boolean(enabled);
@@ -128,8 +139,13 @@
             localStorage.setItem(DEVELOPER_MODE_KEY, String(value));
             if (!value) {
                 localStorage.setItem(HFR_HUD_KEY, "false");
+                localStorage.setItem(GLISSE_IOS_KEY, "false");
+                document.documentElement.removeAttribute("data-ios-glisse");
                 window.dispatchEvent(
                     new CustomEvent("hfr-hud-changed", { detail: { enabled: false } }),
+                );
+                window.dispatchEvent(
+                    new CustomEvent("glisse-ios-changed", { detail: { enabled: false } }),
                 );
             }
         } catch (error) {
@@ -138,6 +154,32 @@
         }
         window.dispatchEvent(
             new CustomEvent("developer-options-changed", { detail: { enabled: value } }),
+        );
+        return true;
+    };
+
+    window.setGlisseIosEnabled = function (enabled) {
+        const value = Boolean(enabled);
+        if (value && !isDeveloperModeEnabled()) {
+            return false;
+        }
+        try {
+            localStorage.setItem(GLISSE_IOS_KEY, String(value));
+        } catch (error) {
+            reportStorageError(error);
+            return false;
+        }
+        const root = document.documentElement;
+        if (value && root.getAttribute("data-ui") === "ios") {
+            root.setAttribute("data-ios-glisse", "true");
+        } else {
+            root.removeAttribute("data-ios-glisse");
+        }
+        if (typeof window.GlisseIOS?.sync === "function") {
+            window.GlisseIOS.sync();
+        }
+        window.dispatchEvent(
+            new CustomEvent("glisse-ios-changed", { detail: { enabled: value } }),
         );
         return true;
     };

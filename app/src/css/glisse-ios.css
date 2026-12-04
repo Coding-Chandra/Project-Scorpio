@@ -1,0 +1,972 @@
+/* ============================================================================
+ * GLISSE iOS 26 LIQUID GLASS THEME (0kzh/glisse Fidelity Implementation)
+ * ============================================================================
+ * Experimental iOS 26 Liquid Glass layer gated behind Dev Tools:
+ * Active ONLY when `:root` has BOTH `data-ui="ios"` AND `data-ios-glisse="true"`.
+ * Leaves classic iOS, MD3E, and Nothing OS 100% untouched when off.
+ * ============================================================================ */
+
+/* ----------------------------------------------------------------------------
+ * 1. CORE GLISSE TOKENS (Light & Dark Material Palette)
+ * ---------------------------------------------------------------------------- */
+html:root[data-ui="ios"][data-ios-glisse="true"] {
+    color-scheme: light;
+
+    --lg-foreground: #000;
+    --lg-muted: rgb(0 0 0 / 0.45);
+    --lg-accent: #007aff;
+    --lg-destructive: #ff383c;
+
+    --lg-glass: rgb(255 255 255 / 0.56);
+    --lg-glass-clear: rgb(255 255 255 / 0.08);
+    --lg-glass-active: rgb(255 255 255 / 0.72);
+    --lg-sidebar-glass: rgb(247 247 249 / 0.78);
+
+    --lg-surface: rgb(255 255 255 / 0.78);
+    --lg-surface-edge: rgb(0 0 0 / 0.08);
+    --lg-edge: rgb(255 255 255 / 0.55);
+    --lg-drop: rgb(0 0 0 / 0.09);
+    --lg-shadow: 0 12px 34px rgb(0 0 0 / 0.14);
+    --lg-highlight: rgb(255 255 255 / 0.36);
+
+    --lg-rim-shine: 0.24;
+    --lg-blur: 1px;
+    --lg-finish: saturate(1.55);
+    --lg-corner-shape: squircle;
+    --lg-radius-pill: 999px;
+
+    --lg-selection: rgb(0 0 0 / 0.055);
+    --lg-hover: rgb(0 0 0 / 0.045);
+    --lg-separator: rgb(0 0 0 / 0.085);
+    --lg-track: rgb(0 0 0 / 0.1);
+    --lg-rail: rgb(120 120 128 / 0.22);
+    --lg-within: rgb(120 120 128 / 0.16);
+    --lg-fill: rgb(120 120 128 / 0.16);
+    --lg-ring: color-mix(in srgb, var(--lg-accent) 48%, transparent);
+
+    --lg-lens: rgb(255 255 255 / 0.98);
+    --lg-lens-drop: rgb(0 0 0 / 0.12);
+    --lg-on: #34c759;
+
+    --lg-dialog-action: rgb(120 120 128 / 0.14);
+    --lg-dialog-action-active: rgb(120 120 128 / 0.22);
+    --lg-dialog-scrim: rgb(0 0 0 / 0.28);
+
+    /* Field Glass (SearchField & Inputs) */
+    --lg-field-glass: rgb(255 255 255 / 0.64);
+    --lg-field-glass-active: rgb(255 255 255 / 0.78);
+    --lg-field-saturate: 1.5;
+    --lg-field-gain: 1.06;
+    --lg-field-shine: 0.44;
+    --lg-field-outline: rgb(0 0 0 / 0.06);
+    --lg-field-shade: rgb(0 0 0 / 0.03);
+    --lg-field-inner: rgb(255 255 255 / 0.28);
+    --lg-placeholder: rgb(60 60 67 / 0.56);
+    --lg-input-clear: rgb(120 120 128 / 0.7);
+
+    /* App surface harmonization */
+    --bg-color: #f2f2f7;
+    --surface: var(--lg-glass);
+    --text-primary: #000000;
+    --text-secondary: rgba(60, 60, 67, 0.7);
+    --accent: #007aff;
+    --accent-color: #007aff;
+    --danger-color: #ff383c;
+    --border-color: var(--lg-separator);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"][data-theme="dark"] {
+    color-scheme: dark;
+
+    --lg-foreground: #fff;
+    --lg-muted: rgb(255 255 255 / 0.58);
+    --lg-accent: #0a84ff;
+    --lg-destructive: #ff453a;
+
+    --lg-glass: rgb(28 28 32 / 0.58);
+    --lg-glass-clear: rgb(255 255 255 / 0.06);
+    --lg-glass-active: rgb(52 52 58 / 0.74);
+    --lg-sidebar-glass: rgb(26 26 30 / 0.76);
+
+    --lg-surface: rgb(32 32 36 / 0.82);
+    --lg-surface-edge: rgb(255 255 255 / 0.1);
+    --lg-edge: rgb(255 255 255 / 0.2);
+    --lg-drop: rgb(0 0 0 / 0.36);
+    --lg-shadow: 0 18px 46px rgb(0 0 0 / 0.56);
+    --lg-highlight: rgb(255 255 255 / 0.2);
+
+    --lg-rim-shine: 0.17;
+
+    --lg-selection: rgb(255 255 255 / 0.085);
+    --lg-hover: rgb(255 255 255 / 0.08);
+    --lg-separator: rgb(255 255 255 / 0.1);
+    --lg-track: rgb(255 255 255 / 0.14);
+    --lg-rail: rgb(120 120 128 / 0.36);
+    --lg-within: rgb(120 120 128 / 0.28);
+    --lg-fill: rgb(120 120 128 / 0.28);
+    --lg-ring: color-mix(in srgb, var(--lg-accent) 56%, transparent);
+
+    --lg-lens: rgb(255 255 255 / 0.96);
+    --lg-lens-drop: rgb(0 0 0 / 0.28);
+    --lg-on: #30d158;
+
+    --lg-dialog-action: rgb(120 120 128 / 0.28);
+    --lg-dialog-action-active: rgb(120 120 128 / 0.38);
+    --lg-dialog-scrim: rgb(0 0 0 / 0.5);
+
+    --lg-field-glass: rgb(36 36 42 / 0.56);
+    --lg-field-glass-active: rgb(52 52 60 / 0.72);
+    --lg-field-saturate: 1.45;
+    --lg-field-gain: 1.04;
+    --lg-field-shine: 0.22;
+    --lg-field-outline: rgb(255 255 255 / 0.1);
+    --lg-field-shade: rgb(0 0 0 / 0.2);
+    --lg-field-inner: rgb(255 255 255 / 0.12);
+    --lg-placeholder: rgb(235 235 245 / 0.55);
+    --lg-input-clear: rgb(235 235 245 / 0.62);
+
+    --bg-color: #0b0b0e;
+    --surface: var(--lg-glass);
+    --text-primary: #ffffff;
+    --text-secondary: rgba(235, 235, 245, 0.64);
+    --accent: #0a84ff;
+    --accent-color: #0a84ff;
+    --danger-color: #ff453a;
+    --border-color: var(--lg-separator);
+}
+
+/* ----------------------------------------------------------------------------
+ * 2. SHARED PROCEDURAL RIM & BEZEL OPTICS ([data-rim] + --lg-filter)
+ * ---------------------------------------------------------------------------- */
+html:root[data-ui="ios"][data-ios-glisse="true"] [data-rim] {
+    corner-shape: var(--lg-corner-shape);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] [data-rim]::before {
+    content: "" !important;
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    corner-shape: inherit;
+    background: var(--lg-rim) 0 0 / 100% 100% no-repeat;
+    pointer-events: none;
+    z-index: 3;
+    opacity: 1;
+    transition: none;
+    transform: none;
+}
+
+/* Press specular highlight & internal radial sheen */
+html:root[data-ui="ios"][data-ios-glisse="true"] [data-pressed]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    corner-shape: inherit;
+    pointer-events: none;
+    z-index: 2;
+    background: radial-gradient(
+        circle 110px at var(--lg-x, 50%) var(--lg-y, 50%),
+        var(--lg-highlight),
+        transparent 75%
+    );
+    opacity: 0.9;
+    transition: opacity 0.12s ease;
+}
+
+/* ----------------------------------------------------------------------------
+ * 3. MAIN WORKSPACE PANES (Sidebar, Notes List, Editor & Scrollbars)
+ * ---------------------------------------------------------------------------- */
+html:root[data-ui="ios"][data-ios-glisse="true"] #sidebar {
+    background: var(--lg-sidebar-glass);
+    backdrop-filter: blur(26px) saturate(1.75);
+    -webkit-backdrop-filter: blur(26px) saturate(1.75);
+    border-right: 0.5px solid var(--lg-separator);
+    box-shadow: 0 8px 30px var(--lg-drop);
+    corner-shape: var(--lg-corner-shape);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] #notes-list-pane {
+    background: color-mix(in srgb, var(--bg-color) 86%, var(--lg-glass));
+    backdrop-filter: blur(20px) saturate(1.4);
+    -webkit-backdrop-filter: blur(20px) saturate(1.4);
+    border-right: 0.5px solid var(--lg-separator);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] #editor-pane {
+    background: color-mix(in srgb, var(--bg-color) 92%, var(--lg-glass));
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .list-header::before,
+html:root[data-ui="ios"][data-ios-glisse="true"] .list-header::after,
+html:root[data-ui="ios"][data-ios-glisse="true"] #mobileNavBar::before,
+html:root[data-ui="ios"][data-ios-glisse="true"] #mobileNavBar::after {
+    display: none;
+}
+
+/* List items (Folders & Notes) in Liquid Glass style */
+html:root[data-ui="ios"][data-ios-glisse="true"] .folder-item,
+html:root[data-ui="ios"][data-ios-glisse="true"] .note-item {
+    border-radius: 14px;
+    corner-shape: var(--lg-corner-shape);
+    transition: background-color 0.16s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .folder-item:hover,
+html:root[data-ui="ios"][data-ios-glisse="true"] .note-item:hover {
+    background: var(--lg-hover);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .folder-item.active,
+html:root[data-ui="ios"][data-ios-glisse="true"] .note-item.active {
+    background: var(--lg-selection);
+    box-shadow: inset 0 0 0 0.5px var(--lg-edge);
+}
+
+/* ----------------------------------------------------------------------------
+ * 4. FLOATING PILL NAVIGATION & TOOLBAR BUTTONS
+ * ---------------------------------------------------------------------------- */
+html:root[data-ui="ios"][data-ios-glisse="true"] #mobileNavBar .mobile-nav-left,
+html:root[data-ui="ios"][data-ios-glisse="true"] #mobileNavBar .mobile-nav-title,
+html:root[data-ui="ios"][data-ios-glisse="true"] #mobileNavBar .mobile-nav-right,
+html:root[data-ui="ios"][data-ios-glisse="true"] .mobile-nav-new-note,
+html:root[data-ui="ios"][data-ios-glisse="true"] #notesViewBtn,
+html:root[data-ui="ios"][data-ios-glisse="true"] #folderViewBtn,
+html:root[data-ui="ios"][data-ios-glisse="true"] .sidebar-actions,
+html:root[data-ui="ios"][data-ios-glisse="true"] .new-folder-btn,
+html:root[data-ui="ios"][data-ios-glisse="true"] .toolbar-group,
+html:root[data-ui="ios"][data-ios-glisse="true"] #selectionToolbar,
+html:root[data-ui="ios"][data-ios-glisse="true"] #multiSelectBar {
+    position: relative;
+    background: var(--lg-glass);
+    backdrop-filter: blur(var(--lg-blur)) var(--lg-filter, var(--lg-finish));
+    -webkit-backdrop-filter: blur(var(--lg-blur)) var(--lg-filter, var(--lg-finish));
+    border: none;
+    box-shadow: 0 6px 20px var(--lg-drop);
+    color: var(--lg-foreground);
+    corner-shape: var(--lg-corner-shape);
+    --lg-rim-shine: 0.22;
+}
+
+/* Restore fixed positioning where needed */
+html:root[data-ui="ios"][data-ios-glisse="true"] #selectionToolbar {
+    position: fixed;
+    border-radius: 999px;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] #multiSelectBar {
+    position: fixed;
+    border-radius: 26px;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] #mobileNavBar .mobile-nav-left,
+html:root[data-ui="ios"][data-ios-glisse="true"] #mobileNavBar .mobile-nav-title,
+html:root[data-ui="ios"][data-ios-glisse="true"] #mobileNavBar .mobile-nav-right,
+html:root[data-ui="ios"][data-ios-glisse="true"] .mobile-nav-new-note,
+html:root[data-ui="ios"][data-ios-glisse="true"] #notesViewBtn,
+html:root[data-ui="ios"][data-ios-glisse="true"] #folderViewBtn,
+html:root[data-ui="ios"][data-ios-glisse="true"] .new-folder-btn {
+    border-radius: 999px;
+    --lg-rim-shine: 0.25;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .mobile-nav-new-note::before {
+    /* Let [data-rim]::before replace legacy background halo */
+    background: var(--lg-rim) 0 0 / 100% 100% no-repeat;
+}
+
+/* Filled accent CTA buttons in Glisse */
+html:root[data-ui="ios"][data-ios-glisse="true"] .multi-select-done-btn,
+html:root[data-ui="ios"][data-ios-glisse="true"] .dialog-btn-primary,
+html:root[data-ui="ios"][data-ios-glisse="true"] .modal-btn-confirm,
+html:root[data-ui="ios"][data-ios-glisse="true"] .desktop-response-save,
+html:root[data-ui="ios"][data-ios-glisse="true"] .btn-primary,
+html:root[data-ui="ios"][data-ios-glisse="true"] .edit-btn-float {
+    background: var(--lg-accent);
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    corner-shape: var(--lg-corner-shape);
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--lg-accent) 34%, transparent);
+    --lg-rim-shine: 0.34;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .multi-select-delete-btn,
+html:root[data-ui="ios"][data-ios-glisse="true"] .dialog-btn-danger,
+html:root[data-ui="ios"][data-ios-glisse="true"] .modal-btn-danger,
+html:root[data-ui="ios"][data-ios-glisse="true"] .dropdown-menu .btn.danger,
+html:root[data-ui="ios"][data-ios-glisse="true"] .context-menu .ctx-item.ctx-danger {
+    color: var(--lg-destructive);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .dialog-btn-danger,
+html:root[data-ui="ios"][data-ios-glisse="true"] .modal-btn-danger {
+    background: color-mix(in srgb, var(--lg-destructive) 14%, var(--lg-dialog-action));
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .multi-select-download-btn,
+html:root[data-ui="ios"][data-ios-glisse="true"] .multi-select-delete-btn,
+html:root[data-ui="ios"][data-ios-glisse="true"] .back-btn,
+html:root[data-ui="ios"][data-ios-glisse="true"] .desktop-back-home,
+html:root[data-ui="ios"][data-ios-glisse="true"] #modalCloseBtn,
+html:root[data-ui="ios"][data-ios-glisse="true"] .dev-log-button,
+html:root[data-ui="ios"][data-ios-glisse="true"] .dev-log-filter,
+html:root[data-ui="ios"][data-ios-glisse="true"] .change-gradient-btn,
+html:root[data-ui="ios"][data-ios-glisse="true"] .stan-btn-action {
+    position: relative;
+    background: var(--lg-glass);
+    backdrop-filter: blur(var(--lg-blur)) var(--lg-filter, var(--lg-finish));
+    -webkit-backdrop-filter: blur(var(--lg-blur)) var(--lg-filter, var(--lg-finish));
+    border: none;
+    border-radius: 999px;
+    corner-shape: var(--lg-corner-shape);
+    box-shadow: 0 4px 16px var(--lg-drop);
+    color: var(--lg-foreground);
+    overflow: hidden;
+}
+
+/* Toolbar buttons inside desktop grouped capsule */
+html:root[data-ui="ios"][data-ios-glisse="true"] .toolbar .btn {
+    border-radius: 999px;
+    color: var(--lg-foreground);
+    transition: background-color 0.14s ease, color 0.14s ease, transform 0.15s ease;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .toolbar .btn:hover {
+    background: var(--lg-hover);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .toolbar .btn.active,
+html:root[data-ui="ios"][data-ios-glisse="true"] #selectionToolbar .selection-btn.active {
+    background: var(--lg-selection);
+    color: var(--lg-accent);
+}
+
+/* Mobile floating glass pill per toolbar button (matches iOS 26 toolbar pill behavior) */
+@media (max-width: 1024px) {
+    html:root[data-ui="ios"][data-ios-glisse="true"] .toolbar {
+        background: transparent;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        box-shadow: none;
+        border: none;
+    }
+
+    html:root[data-ui="ios"][data-ios-glisse="true"] .toolbar::before,
+    html:root[data-ui="ios"][data-ios-glisse="true"] .editor-toolbar-glass-layer::before,
+    html:root[data-ui="ios"][data-ios-glisse="true"] .editor-toolbar-glass-layer::after {
+        display: none;
+    }
+
+    html:root[data-ui="ios"][data-ios-glisse="true"] .toolbar button {
+        position: relative;
+        background: var(--lg-glass);
+        backdrop-filter: blur(var(--lg-blur)) var(--lg-filter, var(--lg-finish));
+        -webkit-backdrop-filter: blur(var(--lg-blur)) var(--lg-filter, var(--lg-finish));
+        border: none;
+        border-radius: 999px;
+        corner-shape: var(--lg-corner-shape);
+        box-shadow: 0 4px 16px var(--lg-drop);
+        color: var(--lg-foreground);
+    }
+
+    html:root[data-ui="ios"][data-ios-glisse="true"] .toolbar button.active {
+        background: var(--lg-glass-active);
+        color: var(--lg-accent);
+    }
+}
+
+/* ----------------------------------------------------------------------------
+ * 5. SEARCH FIELD (0kzh/glisse Field Glass + Magnifier + Clear Button)
+ * ---------------------------------------------------------------------------- */
+html:root[data-ui="ios"][data-ios-glisse="true"] #notes-list-pane .mobile-search-shell,
+html:root[data-ui="ios"][data-ios-glisse="true"] .desktop-settings-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    border-radius: 999px;
+    corner-shape: var(--lg-corner-shape);
+    border: none;
+    background: var(--lg-field-glass);
+    backdrop-filter: blur(var(--lg-blur)) var(--lg-filter, var(--lg-finish));
+    -webkit-backdrop-filter: blur(var(--lg-blur)) var(--lg-filter, var(--lg-finish));
+    box-shadow:
+        0 2px 12px var(--lg-drop),
+        inset 0 0.5px 0 var(--lg-field-inner),
+        inset 0 0 0 0.5px var(--lg-field-outline);
+    padding: 0 11px;
+    min-height: 36px;
+    overflow: hidden;
+    --lg-rim-lit: along;
+    --lg-rim-shine: var(--lg-field-shine);
+    transition: background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] #notes-list-pane .mobile-search-shell::before,
+html:root[data-ui="ios"][data-ios-glisse="true"] .desktop-settings-search::before {
+    /* Painted along-rim highlight replaces legacy border shadow */
+    display: block;
+    background: var(--lg-rim) 0 0 / 100% 100% no-repeat;
+}
+
+/* Hide duplicate static SVG icons inside desktop search so injected SearchField icon leads cleanly */
+html:root[data-ui="ios"][data-ios-glisse="true"] .desktop-settings-search > svg:not(.lg-search-icon-injected):not(.lg-input-clear svg) {
+    display: none;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] #notes-list-pane .mobile-search-shell:focus-within,
+html:root[data-ui="ios"][data-ios-glisse="true"] .desktop-settings-search:focus-within {
+    background: var(--lg-field-glass-active);
+    box-shadow:
+        0 4px 18px var(--lg-drop),
+        inset 0 0 0 0.5px var(--lg-field-outline);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] #notes-list-pane .mobile-search-shell[data-focus-ring],
+html:root[data-ui="ios"][data-ios-glisse="true"] .desktop-settings-search[data-focus-ring] {
+    box-shadow:
+        0 0 0 3px var(--lg-ring),
+        0 4px 18px var(--lg-drop);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .lg-search-icon-injected {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    color: var(--lg-placeholder);
+    pointer-events: none;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .lg-search-icon-injected svg {
+    width: 15px;
+    height: 15px;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] #notes-list-pane .mobile-search-shell input,
+html:root[data-ui="ios"][data-ios-glisse="true"] .desktop-settings-search input {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--lg-foreground);
+    padding: 0 2px;
+    height: 36px;
+    font-size: 14px;
+    box-shadow: none;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] #notes-list-pane .mobile-search-shell input::placeholder,
+html:root[data-ui="ios"][data-ios-glisse="true"] .desktop-settings-search input::placeholder {
+    color: var(--lg-placeholder);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .lg-input-clear {
+    appearance: none;
+    border: none;
+    background: transparent;
+    padding: 2px;
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    border-radius: 999px;
+    color: var(--lg-input-clear);
+    cursor: pointer;
+    z-index: 4;
+    transition: color 0.14s ease, transform 0.14s ease;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .lg-input-clear[hidden] {
+    display: none;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .lg-input-clear:hover {
+    color: var(--lg-foreground);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .lg-input-clear:active {
+    transform: scale(0.9);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .lg-input-clear svg {
+    width: 14px;
+    height: 14px;
+}
+
+/* Also style native modal/form inputs inside dialogs and Locked Folder */
+html:root[data-ui="ios"][data-ios-glisse="true"] .dialog-input,
+html:root[data-ui="ios"][data-ios-glisse="true"] .lf-ui-input,
+html:root[data-ui="ios"][data-ios-glisse="true"] .desktop-response-textarea {
+    background: var(--lg-field-glass);
+    color: var(--lg-foreground);
+    border: 0.5px solid var(--lg-field-outline);
+    border-radius: 14px;
+    corner-shape: var(--lg-corner-shape);
+    box-shadow: inset 0 1px 0 var(--lg-field-inner);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .dialog-input:focus,
+html:root[data-ui="ios"][data-ios-glisse="true"] .lf-ui-input:focus,
+html:root[data-ui="ios"][data-ios-glisse="true"] .desktop-response-textarea:focus {
+    outline: none;
+    border-color: transparent;
+    box-shadow: 0 0 0 3px var(--lg-ring);
+}
+
+/* ----------------------------------------------------------------------------
+ * 6. POP-UP & CONTEXT MENUS (Card + Sliding Highlight Plate + Rim Lighting)
+ * ---------------------------------------------------------------------------- */
+html:root[data-ui="ios"][data-ios-glisse="true"] .dropdown-menu,
+html:root[data-ui="ios"][data-ios-glisse="true"] #imageContextMenu,
+html:root[data-ui="ios"][data-ios-glisse="true"] #accountDropdown {
+    position: fixed;
+    padding: 8px;
+    border-radius: 26px;
+    corner-shape: var(--lg-corner-shape);
+    background: var(--lg-glass);
+    backdrop-filter: blur(18px) var(--lg-filter, var(--lg-finish));
+    -webkit-backdrop-filter: blur(18px) var(--lg-filter, var(--lg-finish));
+    border: none;
+    box-shadow: var(--lg-shadow);
+    color: var(--lg-foreground);
+    overflow: hidden;
+    --lg-rim-shine: 0.28;
+    --lg-glass-bend: 1.8;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] #accountDropdown {
+    position: absolute;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .dropdown-menu > .row {
+    position: relative;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .lg-menu-plate {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 100px;
+    corner-shape: var(--lg-corner-shape);
+    background: var(--lg-hover);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 0;
+    transition:
+        transform 0.34s cubic-bezier(0.22, 1.15, 0.36, 1),
+        width 0.34s cubic-bezier(0.22, 1.15, 0.36, 1),
+        height 0.28s cubic-bezier(0.22, 1.15, 0.36, 1),
+        opacity 0.14s ease;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .dropdown-menu .btn,
+html:root[data-ui="ios"][data-ios-glisse="true"] #imageContextMenu [role="menuitem"],
+html:root[data-ui="ios"][data-ios-glisse="true"] #accountDropdown .account-dropdown-item {
+    position: relative;
+    z-index: 1;
+    border-radius: 100px;
+    corner-shape: var(--lg-corner-shape);
+    padding: 9px 14px;
+    background: transparent;
+    color: var(--lg-foreground);
+    transition: background-color 0.12s ease, transform 0.12s ease;
+}
+
+/* While JS plate is scrubbing across items, suppress redundant CSS hover fill */
+html:root[data-ui="ios"][data-ios-glisse="true"] [data-scrubbing] .btn:hover,
+html:root[data-ui="ios"][data-ios-glisse="true"] [data-scrubbing] [role="menuitem"]:hover {
+    background: transparent;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .dropdown-menu .menu-divider,
+html:root[data-ui="ios"][data-ios-glisse="true"] #imageContextMenu .ctx-divider,
+html:root[data-ui="ios"][data-ios-glisse="true"] #accountDropdown .account-dropdown-divider {
+    height: 1px;
+    margin: 5px 10px;
+    background: var(--lg-separator);
+    border: none;
+}
+
+/* ----------------------------------------------------------------------------
+ * 7. ACTION SHEETS (0kzh/glisse Sheet + Grabber Handle + Scrim + Spring Drag)
+ * ---------------------------------------------------------------------------- */
+html:root[data-ui="ios"][data-ios-glisse="true"] #imageSourceActionSheet {
+    background: color-mix(
+        in srgb,
+        var(--lg-dialog-scrim) calc(var(--lg-sheet-progress, 1) * 100%),
+        transparent
+    );
+    backdrop-filter: blur(calc(var(--lg-sheet-progress, 1) * 6px));
+    -webkit-backdrop-filter: blur(calc(var(--lg-sheet-progress, 1) * 6px));
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] #imageSourceActionSheet .image-action-sheet-card {
+    position: relative;
+    background: var(--lg-glass);
+    backdrop-filter: blur(26px) saturate(1.7);
+    -webkit-backdrop-filter: blur(26px) saturate(1.7);
+    border: none;
+    border-radius: 30px;
+    corner-shape: var(--lg-corner-shape);
+    box-shadow: var(--lg-shadow);
+    padding-top: 18px;
+    overflow: hidden;
+    --lg-rim-shine: 0.25;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .lg-sheet-handle {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 38px;
+    height: 5px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--lg-foreground) 24%, transparent);
+    pointer-events: none;
+    z-index: 4;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] #imageSourceActionSheet .image-action-sheet-header {
+    border-bottom-color: var(--lg-separator);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] #imageSourceActionSheet .image-action-sheet-title {
+    color: var(--lg-foreground);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] #imageSourceActionSheet .image-action-sheet-subtitle {
+    color: var(--lg-muted);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] #imageSourceActionSheet .image-action-sheet-btn {
+    border-bottom-color: var(--lg-separator);
+    color: var(--lg-foreground);
+    transition: background-color 0.14s ease;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] #imageSourceActionSheet .image-action-sheet-btn:hover,
+html:root[data-ui="ios"][data-ios-glisse="true"] #imageSourceActionSheet .image-action-sheet-btn:active {
+    background: var(--lg-hover);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] #imageSourceActionSheet .image-action-sheet-label {
+    color: var(--lg-foreground);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] #imageSourceActionSheet .image-action-sheet-hint {
+    color: var(--lg-muted);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] #imageSourceActionSheet .image-action-sheet-cancel {
+    position: relative;
+    background: var(--lg-glass);
+    backdrop-filter: blur(var(--lg-blur)) var(--lg-filter, var(--lg-finish));
+    -webkit-backdrop-filter: blur(var(--lg-blur)) var(--lg-filter, var(--lg-finish));
+    border: none;
+    border-radius: 999px;
+    corner-shape: var(--lg-corner-shape);
+    box-shadow: var(--lg-shadow);
+    color: var(--lg-accent);
+    overflow: hidden;
+}
+
+/* ----------------------------------------------------------------------------
+ * 8. DIALOGS & MODALS (Glisse Dialog Card + Pill Actions)
+ * ---------------------------------------------------------------------------- */
+html:root[data-ui="ios"][data-ios-glisse="true"] #appDialogOverlay,
+html:root[data-ui="ios"][data-ios-glisse="true"] #custom-modal-overlay,
+html:root[data-ui="ios"][data-ios-glisse="true"] #desktop-security-response-modal,
+html:root[data-ui="ios"][data-ios-glisse="true"] .lf-ui-overlay {
+    background: var(--lg-dialog-scrim);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .dialog-panel,
+html:root[data-ui="ios"][data-ios-glisse="true"] #custom-modal-overlay .modal-box,
+html:root[data-ui="ios"][data-ios-glisse="true"] .desktop-response-dialog,
+html:root[data-ui="ios"][data-ios-glisse="true"] .lf-ui-modal {
+    position: relative;
+    background: var(--lg-glass);
+    backdrop-filter: blur(28px) var(--lg-filter, saturate(1.7));
+    -webkit-backdrop-filter: blur(28px) var(--lg-filter, saturate(1.7));
+    border: none;
+    border-radius: 34px;
+    corner-shape: var(--lg-corner-shape);
+    box-shadow: var(--lg-shadow);
+    color: var(--lg-foreground);
+    padding: 20px;
+    overflow: hidden;
+    --lg-rim-shine: 0.25;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .dialog-title,
+html:root[data-ui="ios"][data-ios-glisse="true"] #custom-modal-overlay .modal-title,
+html:root[data-ui="ios"][data-ios-glisse="true"] .desktop-response-header h3 {
+    color: var(--lg-foreground);
+    font-weight: 600;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .dialog-message,
+html:root[data-ui="ios"][data-ios-glisse="true"] #custom-modal-overlay .modal-msg,
+html:root[data-ui="ios"][data-ios-glisse="true"] .desktop-response-subtitle {
+    color: var(--lg-muted);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .dialog-btn,
+html:root[data-ui="ios"][data-ios-glisse="true"] .modal-btn,
+html:root[data-ui="ios"][data-ios-glisse="true"] .desktop-response-cancel {
+    border-radius: 999px;
+    corner-shape: var(--lg-corner-shape);
+    border: none;
+    background: var(--lg-dialog-action);
+    color: var(--lg-foreground);
+    font-weight: 500;
+    transition: background-color 0.14s ease, transform 0.14s ease;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .dialog-btn:hover,
+html:root[data-ui="ios"][data-ios-glisse="true"] .modal-btn:hover,
+html:root[data-ui="ios"][data-ios-glisse="true"] .desktop-response-cancel:hover {
+    background: var(--lg-dialog-action-active);
+}
+
+/* Re-apply primary color after shared dialog-btn reset */
+html:root[data-ui="ios"][data-ios-glisse="true"] .dialog-btn.dialog-btn-primary,
+html:root[data-ui="ios"][data-ios-glisse="true"] .modal-btn.modal-btn-confirm {
+    background: var(--lg-accent);
+    color: #fff;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .dialog-btn.dialog-btn-danger,
+html:root[data-ui="ios"][data-ios-glisse="true"] .modal-btn.modal-btn-danger {
+    background: color-mix(in srgb, var(--lg-destructive) 16%, var(--lg-dialog-action));
+    color: var(--lg-destructive);
+}
+
+/* Locked Folder numeric keypad keys */
+html:root[data-ui="ios"][data-ios-glisse="true"] .lf-ui-key,
+html:root[data-ui="ios"][data-ios-glisse="true"] .lf-ui-btn {
+    position: relative;
+    background: var(--lg-glass);
+    backdrop-filter: blur(var(--lg-blur)) var(--lg-filter, var(--lg-finish));
+    -webkit-backdrop-filter: blur(var(--lg-blur)) var(--lg-filter, var(--lg-finish));
+    border: none;
+    border-radius: 999px;
+    corner-shape: var(--lg-corner-shape);
+    box-shadow: 0 4px 14px var(--lg-drop);
+    color: var(--lg-foreground);
+}
+
+/* ----------------------------------------------------------------------------
+ * 9. SWITCHES (Lifted Clear-Glass Lens Thumb from glisse/src/switch.tsx)
+ * ---------------------------------------------------------------------------- */
+html:root[data-ui="ios"][data-ios-glisse="true"] .notifToggle {
+    position: relative;
+    width: 60px;
+    height: 28px;
+    border-radius: 999px;
+    background: var(--lg-rail);
+    border: none;
+    padding: 0;
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.12);
+    transition: background-color 0.22s ease;
+    overflow: visible;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .notifToggle[data-checked="true"] {
+    background: var(--lg-on);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .notifToggle .notifThumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 36px;
+    height: 24px;
+    border-radius: 999px;
+    background: transparent;
+    border: 0.5px solid rgb(255 255 255 / 0.52);
+    box-shadow: 0 2px 8px var(--lg-lens-drop);
+    backdrop-filter: blur(calc(var(--lg-lift, 0) * 6px)) brightness(calc(1 + var(--lg-lift, 0) * 0.08));
+    -webkit-backdrop-filter: blur(calc(var(--lg-lift, 0) * 6px)) brightness(calc(1 + var(--lg-lift, 0) * 0.08));
+    transform:
+        translateX(calc(var(--checked, 0) * 20px))
+        scale(calc(1 + var(--lg-lift, 0) * 0.24), calc(1 + var(--lg-lift, 0) * 0.2));
+    transition: transform 0.26s cubic-bezier(0.22, 1.2, 0.36, 1), box-shadow 0.16s ease;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .notifToggle[data-checked="true"] .notifThumb {
+    transform:
+        translateX(20px)
+        scale(calc(1 + var(--lg-lift, 0) * 0.24), calc(1 + var(--lg-lift, 0) * 0.2));
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .notifToggle .lg-thumb-face {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--lg-lens);
+    box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.8);
+    pointer-events: none;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .notifToggle[data-lg-lifted="true"] .notifThumb {
+    box-shadow:
+        0 6px 18px rgb(0 0 0 / 0.22),
+        inset 0 0 0 0.5px rgb(255 255 255 / 0.72);
+}
+
+/* ----------------------------------------------------------------------------
+ * 10. SEGMENTED CONTROLS (Sliding Pill Thumb)
+ * ---------------------------------------------------------------------------- */
+html:root[data-ui="ios"][data-ios-glisse="true"] .avatar-mode-toggle,
+html:root[data-ui="ios"][data-ios-glisse="true"] .lf-setup-pin-options {
+    position: relative;
+    background: var(--lg-track);
+    border-radius: 999px;
+    corner-shape: var(--lg-corner-shape);
+    padding: 3px;
+    border: none;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .lg-segmented-thumb-el {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    border-radius: 999px;
+    corner-shape: var(--lg-corner-shape);
+    background: var(--lg-glass-active);
+    box-shadow:
+        0 2px 8px var(--lg-drop),
+        inset 0 0.5px 0 var(--lg-highlight);
+    pointer-events: none;
+    z-index: 0;
+    transition:
+        transform 0.3s cubic-bezier(0.22, 1.15, 0.36, 1),
+        width 0.3s cubic-bezier(0.22, 1.15, 0.36, 1);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .avatar-mode-toggle button,
+html:root[data-ui="ios"][data-ios-glisse="true"] .lf-setup-pin-options button {
+    position: relative;
+    z-index: 1;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--lg-foreground);
+}
+
+/* ----------------------------------------------------------------------------
+ * 11. SETTINGS & SUBPAGE CARDS, SIDEBAR, ROWS, NOTIFICATIONS & PROGRESS
+ * ---------------------------------------------------------------------------- */
+html:root[data-ui="ios"][data-ios-glisse="true"] .desktop-settings-sidebar {
+    position: relative;
+    background: var(--lg-sidebar-glass);
+    backdrop-filter: blur(26px) saturate(1.7);
+    -webkit-backdrop-filter: blur(26px) saturate(1.7);
+    border-right: 0.5px solid var(--lg-separator);
+    box-shadow: 0 8px 28px var(--lg-drop);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .desktop-nav-item {
+    border-radius: 14px;
+    corner-shape: var(--lg-corner-shape);
+    color: var(--lg-foreground);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .desktop-nav-item:hover {
+    background: var(--lg-hover);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .desktop-nav-item.active {
+    background: var(--lg-selection);
+    color: var(--lg-accent);
+    box-shadow: inset 0 0 0 0.5px var(--lg-edge);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .settings-group,
+html:root[data-ui="ios"][data-ios-glisse="true"] .card {
+    background: var(--lg-surface);
+    backdrop-filter: blur(20px) saturate(1.45);
+    -webkit-backdrop-filter: blur(20px) saturate(1.45);
+    border: 0.5px solid var(--lg-surface-edge);
+    border-radius: 24px;
+    corner-shape: var(--lg-corner-shape);
+    box-shadow: 0 4px 20px var(--lg-drop);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .row:not(:last-child) {
+    border-bottom: 0.5px solid var(--lg-separator);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .row.clickable:hover {
+    background: var(--lg-hover);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .row.clickable::before {
+    display: none;
+}
+
+/* Notifications & Toasts */
+html:root[data-ui="ios"][data-ios-glisse="true"] .notif,
+html:root[data-ui="ios"][data-ios-glisse="true"] #imageActionToast,
+html:root[data-ui="ios"][data-ios-glisse="true"] #dev-log-toast,
+html:root[data-ui="ios"][data-ios-glisse="true"] #switch-to-android-notif {
+    background: var(--lg-glass);
+    backdrop-filter: blur(24px) var(--lg-filter, var(--lg-finish));
+    -webkit-backdrop-filter: blur(24px) var(--lg-filter, var(--lg-finish));
+    border: none;
+    border-radius: 26px;
+    corner-shape: var(--lg-corner-shape);
+    box-shadow: var(--lg-shadow);
+    color: var(--lg-foreground);
+    overflow: hidden;
+    --lg-rim-shine: 0.24;
+}
+
+/* Progress tracks & spinners */
+html:root[data-ui="ios"][data-ios-glisse="true"] .update-progress-track {
+    background: var(--lg-track);
+    border-radius: 999px;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .update-progress-fill {
+    background: var(--lg-accent);
+    border-radius: 999px;
+}
+
+/* ----------------------------------------------------------------------------
+ * 12. ACCESSIBILITY (Reduced Transparency / High Contrast / Reduced Motion)
+ * ---------------------------------------------------------------------------- */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    html:root[data-ui="ios"][data-ios-glisse="true"] {
+        --lg-glass: var(--lg-surface);
+        --lg-glass-active: var(--lg-surface);
+        --lg-field-glass: var(--lg-surface);
+        --lg-field-glass-active: var(--lg-surface);
+        --lg-blur: 0px;
+    }
+
+    html:root[data-ui="ios"][data-ios-glisse="true"] [data-rim]::before {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html:root[data-ui="ios"][data-ios-glisse="true"] .lg-menu-plate,
+    html:root[data-ui="ios"][data-ios-glisse="true"] .lg-segmented-thumb-el,
+    html:root[data-ui="ios"][data-ios-glisse="true"] .notifToggle .notifThumb {
+        transition: none;
+    }
+}

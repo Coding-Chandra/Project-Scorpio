@@ -299,6 +299,39 @@
         return { category: "performance" };
     }
 
+    function createExperimentalPage(target) {
+        const panel = card(
+            target,
+            "Experimental",
+            "Preview unreleased UI experiments in Notoz. Changes take effect immediately.",
+        );
+        const row = document.getElementById(
+            target.id.startsWith("mobile-")
+                ? "mobile-glisse-ios-entry"
+                : "desktop-glisse-ios-entry",
+        );
+        if (row) {
+            row.hidden = false;
+            panel.appendChild(row);
+        }
+        const status = element("p", "developer-options-status");
+        const actions = element("div", "dev-tools-actions");
+        const switchBtn = button("Switch UI theme to iOS", () => {
+            try {
+                localStorage.setItem("ui-theme", "ios");
+                document.documentElement.setAttribute("data-ui", "ios");
+                window.syncThemeToFrames?.();
+                window.GlisseIOS?.sync?.();
+                window.refreshDeveloperTools?.();
+            } catch (error) {
+                showError(error, status);
+            }
+        });
+        actions.appendChild(switchBtn);
+        panel.append(status, actions);
+        return { category: "experimental", status, switchBtn };
+    }
+
     function createExportPage(target) {
         const panel = card(
             target,
@@ -327,6 +360,8 @@
                 return createEnvironmentPage(target);
             case "performance":
                 return createPerformancePage(target);
+            case "experimental":
+                return createExperimentalPage(target);
             case "export":
                 return createExportPage(target);
             default:
@@ -397,6 +432,18 @@
                 view.auth.textContent = environment.auth;
                 view.serviceWorker.textContent = environment.serviceWorker;
                 view.status.textContent = "";
+            } else if (view.category === "experimental") {
+                const ui = document.documentElement.getAttribute("data-ui") || "ios";
+                const active = Boolean(window.isGlisseIosEnabled?.());
+                if (ui !== "ios") {
+                    view.status.textContent = `Current UI theme is "${ui}". Switch UI theme to iOS to preview Glisse iOS 26 Liquid Glass.`;
+                    if (view.switchBtn) view.switchBtn.hidden = false;
+                } else {
+                    view.status.textContent = active
+                        ? "Glisse iOS 26 Liquid Glass is active across iOS buttons, search bars, menus, sheets, and dialogs."
+                        : "iOS theme is active (Classic mode). Enable the toggle above to preview Glisse iOS 26 Liquid Glass.";
+                    if (view.switchBtn) view.switchBtn.hidden = true;
+                }
             }
         });
     }

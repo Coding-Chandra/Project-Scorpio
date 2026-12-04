@@ -248,7 +248,8 @@ function syncThemeToFrames() {
         type: 'INIT_THEME',
         theme: getThemeMode(),
         ui: localStorage.getItem('ui-theme') || 'ios',
-        seed: localStorage.getItem('md3e-seed') || '#6750A4'
+        seed: localStorage.getItem('md3e-seed') || '#6750A4',
+        iosGlisse: Boolean(window.isGlisseIosEnabled?.())
     });
 }
 window.syncThemeToFrames = syncThemeToFrames;
@@ -1322,6 +1323,7 @@ window.addEventListener("message", (event) => {
         case "SET_UI_THEME": {
             if (!['ios', 'md3e', 'nothing'].includes(event.data.theme)) break;
             applyUI(event.data.theme);
+            window.GlisseIOS?.sync?.();
             updateSettingsThemeColor(event.data.theme, document.documentElement.getAttribute('data-theme'));
             applyWallpaperUI();
             // Was: INIT_THEME with the UI name ('md3e') in the `theme` slot, which expects light/dark/system.
