@@ -11,3 +11,7 @@ build/
 local.properties
 ota-out/
 *.jks
+
+# Local recovery tooling (never commit or bundle)
+app/src/pages/notoz-recovery/
+www/app/src/pages/notoz-recovery/

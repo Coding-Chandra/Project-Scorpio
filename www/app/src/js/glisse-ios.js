@@ -1367,9 +1367,6 @@
 
         // Glass surfaces (with rim lighting + optical bezel refraction when small enough)
         const glassSelectors = [
-            "#sidebar",
-            "#notes-list-pane",
-            "#editor-pane",
             "#mobileNavBar .mobile-nav-left",
             "#mobileNavBar .mobile-nav-title",
             "#mobileNavBar .mobile-nav-right",
@@ -1378,19 +1375,17 @@
             "#notesViewBtn",
             "#folderViewBtn",
             ".sidebar-actions",
-            ".new-folder-btn",
             "#multiSelectBar",
             ".multi-select-done-btn",
             ".multi-select-download-btn",
             ".multi-select-delete-btn",
             "#selectionToolbar",
-            ".toolbar-group",
+            ".editor-toolbar-glass-layer",
             "#accountDropdown",
             ".dialog-panel",
             "#custom-modal-overlay .modal-box",
             ".desktop-response-dialog",
             ".desktop-settings-search",
-            ".desktop-settings-sidebar",
             ".notif",
             "#imageActionToast",
             "#dev-log-toast",
@@ -1406,19 +1401,24 @@
             ".lf-ui-btn",
         ];
 
-        const noRefract = new Set(["sidebar", "notes-list-pane", "editor-pane", "desktop-settings-sidebar"]);
+        const noRefract = new Set(["accountDropdown", "editor-toolbar-glass-layer"]);
         document.querySelectorAll(glassSelectors.join(",")).forEach((el) => {
-            observeGlass(el, { refract: !noRefract.has(el.id) && !el.classList.contains("desktop-settings-sidebar") });
+            observeGlass(el, {
+                refract:
+                    !noRefract.has(el.id) &&
+                    !el.classList.contains("desktop-settings-sidebar") &&
+                    !el.classList.contains("editor-toolbar-glass-layer"),
+            });
         });
 
-        // Mobile toolbar pill buttons (when < 1025px, each button is a glass pill)
+        // Desktop grouped toolbar capsules vs mobile individual button spring feel inside outer pill
         if (global.innerWidth <= 1024) {
             document.querySelectorAll(".toolbar button").forEach((btn) => {
-                observeGlass(btn, { refract: true });
                 attachPress(btn);
             });
         } else {
             document.querySelectorAll(".toolbar-group").forEach((grp) => {
+                observeGlass(grp, { refract: true });
                 attachPress(grp);
             });
         }
