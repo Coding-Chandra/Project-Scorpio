@@ -41,12 +41,22 @@ const OLD_ITERATIONS = 200000;
 const NEW_ITERATIONS = 600000;
 
 function _b64Encode(buf) {
-    return btoa(String.fromCharCode(...new Uint8Array(buf)));
+    const bytes = new Uint8Array(buf);
+    let binary = '';
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+    }
+    return btoa(binary);
 }
 
 function _b64Decode(str) {
     const bin = atob(str || '');
-    return new Uint8Array([...bin].map(character => character.charCodeAt(0)));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+        bytes[i] = bin.charCodeAt(i);
+    }
+    return bytes;
 }
 
 async function deriveKeyFromPassword(password, salt, iterations = NEW_ITERATIONS) {
@@ -684,7 +694,11 @@ window.showSignOutModal = () => {
 // --- Local crypto helpers (mirrors profile.js) so we can offer a backup mid-deletion ---
 function _bufFromB64Local(b64) {
     const bin = atob(b64 || '');
-    return new Uint8Array([...bin].map(c => c.charCodeAt(0)));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+        bytes[i] = bin.charCodeAt(i);
+    }
+    return bytes;
 }
 
 function getLocalMasterKeyBytes() {
@@ -1352,9 +1366,41 @@ window.addEventListener("message", (event) => {
             if (typeof event.data.enabled !== "boolean") break;
             const enabled = event.data.enabled;
             localStorage.setItem("notozApp_lg_filter_enabled", String(enabled));
+            window.GlisseIOS?.sync?.();
             window.updateLGFilterReference?.();
             window.parent.postMessage(
                 { type: "SET_LG_FILTER", enabled },
+                window.location.origin
+            );
+            break;
+        }
+
+        case "SET_LG_ENGINE": {
+            if (event.data.engine !== "og" && event.data.engine !== "glisse") break;
+            if (typeof window.setLiquidGlassEngine === "function") {
+                window.setLiquidGlassEngine(event.data.engine);
+            } else {
+                localStorage.setItem("notozApp_lg_engine", event.data.engine);
+                window.GlisseIOS?.sync?.();
+                window.updateLGFilterReference?.();
+            }
+            window.parent.postMessage(
+                { type: "SET_LG_ENGINE", engine: event.data.engine },
+                window.location.origin
+            );
+            break;
+        }
+
+        case "SET_GLISSE_READABILITY": {
+            if (typeof event.data.enabled !== "boolean") break;
+            if (typeof window.setGlisseReadabilityEnabled === "function") {
+                window.setGlisseReadabilityEnabled(event.data.enabled);
+            } else {
+                localStorage.setItem("notozApp_glisse_readability_enabled", String(event.data.enabled));
+                window.GlisseIOS?.sync?.();
+            }
+            window.parent.postMessage(
+                { type: "SET_GLISSE_READABILITY", enabled: event.data.enabled },
                 window.location.origin
             );
             break;

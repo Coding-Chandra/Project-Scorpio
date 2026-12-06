@@ -24,18 +24,34 @@
     : savedMode;
   root.setAttribute("data-ui", ui);
   root.setAttribute("data-theme", mode);
-  if (ui === "ios" && localStorage.getItem("notozApp_developer_mode") === "true" && localStorage.getItem("notozApp_glisse_ios_enabled") === "true") {
+  const glisseUnlockedBoot =
+    ui === "ios" &&
+    localStorage.getItem("notozApp_developer_mode") === "true" &&
+    localStorage.getItem("notozApp_glisse_ios_enabled") === "true";
+  if (
+    glisseUnlockedBoot &&
+    localStorage.getItem(lgFilterKey) === "true" &&
+    localStorage.getItem("notozApp_lg_engine") !== "og"
+  ) {
     root.setAttribute("data-ios-glisse", "true");
+    if (localStorage.getItem("notozApp_glisse_readability_enabled") === "true") {
+      root.setAttribute("data-ios-glisse-readable", "true");
+    }
   }
   window.updateLGFilterReference = function () {
-    const glisseOn =
+    const glisseUnlocked =
       root.getAttribute("data-ui") === "ios" &&
       localStorage.getItem("notozApp_developer_mode") === "true" &&
       localStorage.getItem("notozApp_glisse_ios_enabled") === "true";
+    const lgOn = localStorage.getItem(lgFilterKey) === "true";
+    const glisseOn =
+      glisseUnlocked &&
+      lgOn &&
+      localStorage.getItem("notozApp_lg_engine") !== "og";
     const filterEnabled =
       !glisseOn &&
       root.getAttribute("data-ui") === "ios" &&
-      localStorage.getItem(lgFilterKey) === "true";
+      lgOn;
     if (!filterEnabled) {
       root.removeAttribute("data-lg-filter");
       root.style.setProperty("--lg-filter-url", "");

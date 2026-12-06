@@ -5,6 +5,9 @@
     const DEVELOPER_MODE_KEY = "notozApp_developer_mode";
     const HFR_HUD_KEY = "notozApp_hfr_hud_enabled";
     const GLISSE_IOS_KEY = "notozApp_glisse_ios_enabled";
+    const GLISSE_READABLE_KEY = "notozApp_glisse_readability_enabled";
+    const LG_FILTER_KEY = "notozApp_lg_filter_enabled";
+    const LG_ENGINE_KEY = "notozApp_lg_engine";
     const MAX_LOGS = 500;
     const MAX_MESSAGE_LENGTH = 1600;
     const originalConsole = {};
@@ -129,9 +132,34 @@
         }
     }
 
+    function getLiquidGlassEngine() {
+        if (!isGlisseIosEnabled()) return "og";
+        try {
+            return localStorage.getItem(LG_ENGINE_KEY) === "og" ? "og" : "glisse";
+        } catch (error) {
+            reportStorageError(error);
+            return "og";
+        }
+    }
+
+    function isGlisseReadabilityEnabled() {
+        try {
+            return (
+                isGlisseIosEnabled() &&
+                getLiquidGlassEngine() === "glisse" &&
+                localStorage.getItem(GLISSE_READABLE_KEY) === "true"
+            );
+        } catch (error) {
+            reportStorageError(error);
+            return false;
+        }
+    }
+
     window.isDeveloperOptionsEnabled = isDeveloperModeEnabled;
     window.isHfrHudEnabled = isHfrHudEnabled;
     window.isGlisseIosEnabled = isGlisseIosEnabled;
+    window.getLiquidGlassEngine = getLiquidGlassEngine;
+    window.isGlisseReadabilityEnabled = isGlisseReadabilityEnabled;
 
     window.setDeveloperOptionsEnabled = function (enabled) {
         const value = Boolean(enabled);
@@ -140,12 +168,20 @@
             if (!value) {
                 localStorage.setItem(HFR_HUD_KEY, "false");
                 localStorage.setItem(GLISSE_IOS_KEY, "false");
+                localStorage.setItem(LG_ENGINE_KEY, "og");
                 document.documentElement.removeAttribute("data-ios-glisse");
+                document.documentElement.removeAttribute("data-ios-glisse-readable");
                 window.dispatchEvent(
                     new CustomEvent("hfr-hud-changed", { detail: { enabled: false } }),
                 );
                 window.dispatchEvent(
                     new CustomEvent("glisse-ios-changed", { detail: { enabled: false } }),
+                );
+                window.dispatchEvent(
+                    new CustomEvent("lg-engine-changed", { detail: { engine: "og" } }),
+                );
+                window.dispatchEvent(
+                    new CustomEvent("glisse-readability-changed", { detail: { enabled: false } }),
                 );
             }
         } catch (error) {
@@ -165,21 +201,81 @@
         }
         try {
             localStorage.setItem(GLISSE_IOS_KEY, String(value));
+            localStorage.setItem(LG_ENGINE_KEY, value ? "glisse" : "og");
+            if (value && localStorage.getItem(LG_FILTER_KEY) === null) {
+                localStorage.setItem(LG_FILTER_KEY, "true");
+            }
         } catch (error) {
             reportStorageError(error);
             return false;
         }
         const root = document.documentElement;
-        if (value && root.getAttribute("data-ui") === "ios") {
+        const lgOn = localStorage.getItem(LG_FILTER_KEY) !== "false";
+        if (value && lgOn && root.getAttribute("data-ui") === "ios") {
             root.setAttribute("data-ios-glisse", "true");
+            if (isGlisseReadabilityEnabled()) {
+                root.setAttribute("data-ios-glisse-readable", "true");
+            }
         } else {
             root.removeAttribute("data-ios-glisse");
+            root.removeAttribute("data-ios-glisse-readable");
+        }
+        if (typeof window.GlisseIOS?.sync === "function") {
+            window.GlisseIOS.sync();
+        }
+        window.updateLGFilterReference?.();
+        window.dispatchEvent(
+            new CustomEvent("glisse-ios-changed", { detail: { enabled: value } }),
+        );
+        window.dispatchEvent(
+            new CustomEvent("lg-engine-changed", { detail: { engine: value ? "glisse" : "og" } }),
+        );
+        window.dispatchEvent(
+            new CustomEvent("glisse-readability-changed", { detail: { enabled: isGlisseReadabilityEnabled() } }),
+        );
+        return true;
+    };
+
+    window.setLiquidGlassEngine = function (engine) {
+        const next = engine === "glisse" && isGlisseIosEnabled() ? "glisse" : "og";
+        try {
+            localStorage.setItem(LG_ENGINE_KEY, next);
+        } catch (error) {
+            reportStorageError(error);
+            return false;
+        }
+        if (typeof window.GlisseIOS?.sync === "function") {
+            window.GlisseIOS.sync();
+        }
+        window.updateLGFilterReference?.();
+        window.dispatchEvent(
+            new CustomEvent("lg-engine-changed", { detail: { engine: next } }),
+        );
+        return true;
+    };
+
+    window.setGlisseReadabilityEnabled = function (enabled) {
+        const value = Boolean(enabled);
+        if (value && !isGlisseIosEnabled()) {
+            return false;
+        }
+        try {
+            localStorage.setItem(GLISSE_READABLE_KEY, String(value));
+        } catch (error) {
+            reportStorageError(error);
+            return false;
+        }
+        const root = document.documentElement;
+        if (value && isGlisseIosEnabled() && root.getAttribute("data-ui") === "ios") {
+            root.setAttribute("data-ios-glisse-readable", "true");
+        } else {
+            root.removeAttribute("data-ios-glisse-readable");
         }
         if (typeof window.GlisseIOS?.sync === "function") {
             window.GlisseIOS.sync();
         }
         window.dispatchEvent(
-            new CustomEvent("glisse-ios-changed", { detail: { enabled: value } }),
+            new CustomEvent("glisse-readability-changed", { detail: { enabled: value } }),
         );
         return true;
     };

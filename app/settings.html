@@ -36,25 +36,40 @@
 
                 root.setAttribute("data-ui", ui);
                 root.setAttribute("data-theme", mode);
-                const glisseIosActive =
+                const glisseUnlocked =
                     ui === "ios" &&
                     localStorage.getItem("notozApp_developer_mode") === "true" &&
                     localStorage.getItem("notozApp_glisse_ios_enabled") === "true";
+                const glisseIosActive =
+                    glisseUnlocked &&
+                    localStorage.getItem(lgFilterKey) === "true" &&
+                    localStorage.getItem("notozApp_lg_engine") !== "og";
                 if (glisseIosActive) {
                     root.setAttribute("data-ios-glisse", "true");
+                    if (localStorage.getItem("notozApp_glisse_readability_enabled") === "true") {
+                        root.setAttribute("data-ios-glisse-readable", "true");
+                    } else {
+                        root.removeAttribute("data-ios-glisse-readable");
+                    }
                 } else {
                     root.removeAttribute("data-ios-glisse");
+                    root.removeAttribute("data-ios-glisse-readable");
                 }
                 root.style.setProperty("--md-seed", channels.join(","));
                 window.updateLGFilterReference = function () {
-                    const glisseOn =
+                    const glisseUnlocked =
                         root.getAttribute("data-ui") === "ios" &&
                         localStorage.getItem("notozApp_developer_mode") === "true" &&
                         localStorage.getItem("notozApp_glisse_ios_enabled") === "true";
+                    const lgOn = localStorage.getItem(lgFilterKey) === "true";
+                    const glisseOn =
+                        glisseUnlocked &&
+                        lgOn &&
+                        localStorage.getItem("notozApp_lg_engine") !== "og";
                     const filterEnabled =
                         !glisseOn &&
                         root.getAttribute("data-ui") === "ios" &&
-                        localStorage.getItem(lgFilterKey) === "true";
+                        lgOn;
                     if (!filterEnabled) {
                         root.removeAttribute("data-lg-filter");
                         root.style.setProperty("--lg-filter-url", "");
@@ -500,6 +515,15 @@
                         <span class="notifThumb"></span>
                     </button>
                 </div>
+                <div id="mobile-glisse-readable-entry" class="row developer-subpage-entry label settings-feature-label" hidden>
+                    <div>
+                        <span class="">Glisse Readability</span>
+                        <p class="developer-setting-hint">Adaptive smoked/crystal tint &amp; high-contrast text (Glisse only)</p>
+                    </div>
+                    <button id="mobile-glisse-readable-toggle" type="button" class="notifToggle" role="switch" aria-label="Glisse Readability" aria-checked="false" data-checked="false" onclick="toggleGlisseReadability(event)">
+                        <span class="notifThumb"></span>
+                    </button>
+                </div>
             </section>
             <section id="mobile-developer-export-page" aria-labelledby="mobile-developer-export-title" hidden>
                 <div class="header-main animate-slide-in">
@@ -652,6 +676,30 @@
                     toggle.setAttribute("aria-checked", String(val));
                     toggle.dataset.checked = String(val);
                 });
+                const devEnabled = window.isDeveloperOptionsEnabled ? window.isDeveloperOptionsEnabled() : false;
+                [
+                    "mobile-glisse-readable-entry",
+                    "desktop-glisse-readable-entry",
+                ].forEach((id) => {
+                    const entry = document.getElementById(id);
+                    if (entry) entry.hidden = !(devEnabled && val);
+                });
+                syncGlisseReadabilityUI(
+                    val && (window.isGlisseReadabilityEnabled ? window.isGlisseReadabilityEnabled() : (localStorage.getItem("notozApp_glisse_readability_enabled") === "true")),
+                );
+            }
+
+            function syncGlisseReadabilityUI(enabled) {
+                const val = Boolean(enabled);
+                [
+                    "mobile-glisse-readable-toggle",
+                    "desktop-glisse-readable-toggle",
+                ].forEach((id) => {
+                    const toggle = document.getElementById(id);
+                    if (!toggle) return;
+                    toggle.setAttribute("aria-checked", String(val));
+                    toggle.dataset.checked = String(val);
+                });
             }
 
             function syncDeveloperOptionsUI(enabled) {
@@ -734,6 +782,23 @@
                 window.refreshDeveloperTools?.();
             };
 
+            window.toggleGlisseReadability = function (event) {
+                event?.stopPropagation();
+                const current = window.isGlisseReadabilityEnabled
+                    ? window.isGlisseReadabilityEnabled()
+                    : (localStorage.getItem("notozApp_glisse_readability_enabled") === "true");
+                const next = !current;
+                if (window.setGlisseReadabilityEnabled) {
+                    window.setGlisseReadabilityEnabled(next);
+                } else {
+                    localStorage.setItem("notozApp_glisse_readability_enabled", String(next));
+                    window.GlisseIOS?.sync?.();
+                    window.dispatchEvent(new CustomEvent("glisse-readability-changed", { detail: { enabled: next } }));
+                }
+                syncGlisseReadabilityUI(next);
+                window.syncThemeToFrames?.();
+            };
+
             window.toggleDeveloperOptions = function (event) {
                 event?.stopPropagation();
                 const enabled = !window.isDeveloperOptionsEnabled();
@@ -769,6 +834,10 @@
                     window.updateLGFilterReference();
                 }
             });
+            window.addEventListener("glisse-readability-changed", (event) => {
+                syncGlisseReadabilityUI(Boolean(event.detail?.enabled));
+                window.syncThemeToFrames?.();
+            });
             window.addEventListener("storage", (event) => {
                 if (event.key === "notozApp_developer_mode") {
                     syncDeveloperOptionsUI(window.isDeveloperOptionsEnabled());
@@ -776,6 +845,8 @@
                     syncHfrHudUI(window.isHfrHudEnabled ? window.isHfrHudEnabled() : false);
                 } else if (event.key === "notozApp_glisse_ios_enabled") {
                     syncGlisseIosUI(window.isGlisseIosEnabled ? window.isGlisseIosEnabled() : false);
+                } else if (event.key === "notozApp_glisse_readability_enabled") {
+                    syncGlisseReadabilityUI(window.isGlisseReadabilityEnabled ? window.isGlisseReadabilityEnabled() : false);
                 }
             });
             syncDeveloperOptionsUI(window.isDeveloperOptionsEnabled());
@@ -1078,6 +1149,15 @@
                                     <p class="developer-setting-hint">Optical rim lighting, refraction bezels, spring press physics, search fields &amp; sheets</p>
                                 </div>
                                 <button id="desktop-glisse-ios-toggle" type="button" class="notifToggle" role="switch" aria-label="iOS 26 Liquid Glass (Glisse)" aria-checked="false" data-checked="false" onclick="toggleGlisseIos(event)">
+                                    <span class="notifThumb"></span>
+                                </button>
+                            </div>
+                            <div id="desktop-glisse-readable-entry" class="row developer-subpage-entry" hidden>
+                                <div>
+                                    <span class="label">Glisse Readability</span>
+                                    <p class="developer-setting-hint">Adaptive smoked/crystal tint &amp; high-contrast text (Glisse only)</p>
+                                </div>
+                                <button id="desktop-glisse-readable-toggle" type="button" class="notifToggle" role="switch" aria-label="Glisse Readability" aria-checked="false" data-checked="false" onclick="toggleGlisseReadability(event)">
                                     <span class="notifThumb"></span>
                                 </button>
                             </div>

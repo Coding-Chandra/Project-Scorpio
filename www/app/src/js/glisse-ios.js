@@ -21,8 +21,10 @@
 
     const DEV_MODE_KEY = "notozApp_developer_mode";
     const GLISSE_KEY = "notozApp_glisse_ios_enabled";
+    const GLISSE_READABLE_KEY = "notozApp_glisse_readability_enabled";
     const UI_KEY = "ui-theme";
     const LG_FILTER_KEY = "notozApp_lg_filter_enabled";
+    const LG_ENGINE_KEY = "notozApp_lg_engine";
 
     const SVG_NS = "http://www.w3.org/2000/svg";
     const VAST = 80000;
@@ -49,8 +51,18 @@
         try {
             return (
                 localStorage.getItem(DEV_MODE_KEY) === "true" &&
-                localStorage.getItem(GLISSE_KEY) === "true"
+                localStorage.getItem(GLISSE_KEY) === "true" &&
+                localStorage.getItem(LG_FILTER_KEY) !== "false" &&
+                localStorage.getItem(LG_ENGINE_KEY) !== "og"
             );
+        } catch {
+            return false;
+        }
+    }
+
+    function readStorageGlisseReadable() {
+        try {
+            return localStorage.getItem(GLISSE_READABLE_KEY) === "true";
         } catch {
             return false;
         }
@@ -60,9 +72,17 @@
         const root = document.documentElement;
         const ui = root.getAttribute("data-ui") || localStorage.getItem(UI_KEY) || "ios";
         const active = ui === "ios" && readStorageGlisseEnabled();
+        const readable = active && readStorageGlisseReadable();
         if (active) {
             if (root.getAttribute("data-ios-glisse") !== "true") {
                 root.setAttribute("data-ios-glisse", "true");
+            }
+            if (readable) {
+                if (root.getAttribute("data-ios-glisse-readable") !== "true") {
+                    root.setAttribute("data-ios-glisse-readable", "true");
+                }
+            } else if (root.hasAttribute("data-ios-glisse-readable")) {
+                root.removeAttribute("data-ios-glisse-readable");
             }
             if (root.hasAttribute("data-lg-filter")) {
                 root.removeAttribute("data-lg-filter");
@@ -73,6 +93,9 @@
         } else {
             if (root.hasAttribute("data-ios-glisse")) {
                 root.removeAttribute("data-ios-glisse");
+            }
+            if (root.hasAttribute("data-ios-glisse-readable")) {
+                root.removeAttribute("data-ios-glisse-readable");
             }
             if (typeof global.updateLGFilterReference === "function") {
                 // Avoid recursion if updateLGFilterReference calls syncRootAttribute
@@ -202,6 +225,129 @@
         root.appendChild(svgDefs);
         (document.body || document.documentElement).appendChild(root);
         return svgDefs;
+    }
+
+    function ensureMorphFilter() {
+        const defs = getSvgContainer();
+        const existing = document.getElementById("glisse-morph-glass");
+        if (existing) return "glisse-morph-glass";
+        const filter = svgEl("filter", {
+            id: "glisse-morph-glass",
+            x: "0%",
+            y: "0%",
+            width: "100%",
+            height: "100%",
+            filterUnits: "objectBoundingBox",
+            "color-interpolation-filters": "sRGB",
+        });
+        filter.append(
+            svgEl("feTurbulence", { type: "fractalNoise", baseFrequency: "0.012 0.012", numOctaves: 1, seed: 42, result: "noise" }),
+            svgEl("feDisplacementMap", { in: "SourceGraphic", in2: "noise", scale: 28, xChannelSelector: "R", yChannelSelector: "G", result: "disp" }),
+            svgEl("feColorMatrix", { in: "disp", type: "matrix", values: "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0", result: "r" }),
+            svgEl("feColorMatrix", { in: "disp", type: "matrix", values: "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0", result: "g" }),
+            svgEl("feColorMatrix", { in: "disp", type: "matrix", values: "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0", result: "b" }),
+            svgEl("feOffset", { in: "r", dx: -1.5, dy: 0, result: "rShift" }),
+            svgEl("feOffset", { in: "b", dx: 1.5, dy: 0, result: "bShift" }),
+            svgEl("feComposite", { in: "rShift", in2: "g", operator: "arithmetic", k2: 1, k3: 1, result: "rg" }),
+            svgEl("feComposite", { in: "rg", in2: "bShift", operator: "arithmetic", k2: 1, k3: 1, result: "rgb" }),
+            svgEl("feComposite", { in: "rgb", in2: "disp", operator: "arithmetic", k2: 0.72, k3: 0.28 }),
+        );
+        defs.appendChild(filter);
+        return "glisse-morph-glass";
+    }
+
+    // Glisse Dynamic Color & Luminance Adaptation for crisp readability over vivid/mixed wallpapers
+    let dynLastKey = "";
+    function applyDynamicThemeVars(r, g, b, isDark) {
+        const root = document.documentElement;
+        if (isDark) {
+            const tintR = Math.round(14 + r * 0.14);
+            const tintG = Math.round(14 + g * 0.14);
+            const tintB = Math.round(18 + b * 0.16);
+            root.style.setProperty("--lg-dyn-overlay", `rgba(${tintR}, ${tintG}, ${tintB}, 0.62)`);
+            root.style.setProperty("--lg-dyn-pill", `rgba(${tintR}, ${tintG}, ${tintB}, 0.34)`);
+            root.style.setProperty("--lg-dyn-fg", "#ffffff");
+            root.style.setProperty("--lg-dyn-muted", "rgba(245, 245, 250, 0.80)");
+            root.style.setProperty("--lg-dyn-danger", "#ff6961");
+            root.style.setProperty("--lg-dyn-blue", "#5ac8fa");
+            root.style.setProperty("--lg-dyn-text-shadow", "0 1px 2px rgba(0, 0, 0, 0.68)");
+        } else {
+            const tintR = Math.round(244 + (r - 244) * 0.08);
+            const tintG = Math.round(245 + (g - 245) * 0.08);
+            const tintB = Math.round(250 + (b - 250) * 0.08);
+            root.style.setProperty("--lg-dyn-overlay", `rgba(${tintR}, ${tintG}, ${tintB}, 0.66)`);
+            root.style.setProperty("--lg-dyn-pill", `rgba(${tintR}, ${tintG}, ${tintB}, 0.40)`);
+            root.style.setProperty("--lg-dyn-fg", "#0d0d12");
+            root.style.setProperty("--lg-dyn-muted", "rgba(28, 28, 34, 0.78)");
+            root.style.setProperty("--lg-dyn-danger", "#c91d14");
+            root.style.setProperty("--lg-dyn-blue", "#0051d5");
+            root.style.setProperty("--lg-dyn-text-shadow", "0 1px 1px rgba(255, 255, 255, 0.55)");
+        }
+    }
+
+    function clearDynamicThemeVars() {
+        dynLastKey = "";
+        const rootStyle = document.documentElement.style;
+        [
+            "--lg-dyn-overlay",
+            "--lg-dyn-pill",
+            "--lg-dyn-fg",
+            "--lg-dyn-muted",
+            "--lg-dyn-danger",
+            "--lg-dyn-blue",
+            "--lg-dyn-text-shadow",
+        ].forEach((p) => rootStyle.removeProperty(p));
+    }
+
+    function updateDynamicColors() {
+        const root = document.documentElement;
+        if (!isGlisseActive() || root.getAttribute("data-ios-glisse-readable") !== "true") {
+            clearDynamicThemeVars();
+            return;
+        }
+        const theme = root.getAttribute("data-theme") || "dark";
+        const isDark = theme !== "light";
+        const cs = getComputedStyle(root);
+        const wpVal = (cs.getPropertyValue("--wallpaper-image") || "").trim();
+        const wpActive = cs.getPropertyValue("--wallpaper-active").trim() === "1";
+        const key = `${theme}|${wpActive ? wpVal : "none"}`;
+        if (key === dynLastKey) return;
+        dynLastKey = key;
+
+        // Baseline immediate theme adaptation
+        applyDynamicThemeVars(isDark ? 18 : 244, isDark ? 18 : 245, isDark ? 24 : 250, isDark);
+
+        if (wpActive && wpVal && wpVal !== "none") {
+            const match = /url\(['"]?([^'")]+)['"]?\)/.exec(wpVal);
+            if (match?.[1]) {
+                const img = new Image();
+                img.crossOrigin = "anonymous";
+                img.onload = () => {
+                    try {
+                        const c = document.createElement("canvas");
+                        c.width = 16;
+                        c.height = 16;
+                        const ctx = c.getContext("2d", { willReadFrequently: true });
+                        if (!ctx) return;
+                        ctx.drawImage(img, 0, 0, 16, 16);
+                        const px = ctx.getImageData(0, 0, 16, 16).data;
+                        let sr = 0, sg = 0, sb = 0;
+                        const n = px.length / 4;
+                        for (let i = 0; i < px.length; i += 4) {
+                            sr += px[i];
+                            sg += px[i + 1];
+                            sb += px[i + 2];
+                        }
+                        if (n > 0 && isGlisseActive()) {
+                            applyDynamicThemeVars(sr / n, sg / n, sb / n, isDark);
+                        }
+                    } catch {
+                        // Cross-origin wallpaper fallback keeps baseline dynamic tint
+                    }
+                };
+                img.src = match[1];
+            }
+        }
     }
 
     function squarer(x, y, radius, exponent, edge) {
@@ -491,6 +637,7 @@
 
     function paintRim(element, moving = false) {
         if (!element || !element.isConnected) return;
+        if (element.classList?.contains("account-measuring") || element.hasAttribute("data-glisse-morphing")) return;
         const style = getComputedStyle(element);
         const shape = shapeOf(element, style);
         if (!shape) return;
@@ -500,10 +647,9 @@
         const edge = isAlong
             ? null
             : parseColour(style.getPropertyValue("--lg-edge").trim() || "transparent");
-        const density = Math.min(global.devicePixelRatio || 1, 2);
-        // Use 9-slice for larger panels so rim textures stay crisp & lightweight
-        const useSliced = moving || shape.width * shape.height > 18000;
-        const url = (useSliced ? slicedRim : rimPicture)(shape, shine, edge, density);
+        const density = shape.width * shape.height > 80000 ? 1 : Math.min(global.devicePixelRatio || 1, 2);
+        // Always emit direct PNG data URI (SVG-wrapped PNG data URIs fail in Android WebView CSS)
+        const url = rimPicture(shape, shine, edge, density);
         if (!url) return;
         element.style.setProperty("--lg-rim", `url("${url}")`);
         element.setAttribute("data-rim", "");
@@ -512,15 +658,20 @@
     // ------------------------------------------------------------------------
     // 4. BACKDROP BEZEL REFRACTION FILTER (Chromium SVG feDisplacementMap)
     // ------------------------------------------------------------------------
-    const refractsBackdrop = () => /Chrom(?:e|ium)\//.test(navigator.userAgent);
+    // Supports Chromium / Edge desktop, Android WebView, and DevTools iOS/mobile emulation while skipping real WebKit/Safari
+    const refractsBackdrop = () =>
+        /Chrom(?:e|ium)|Edg\//.test(navigator.userAgent) ||
+        !!global.chrome ||
+        /Google Inc\./i.test(navigator.vendor || "");
     const isFlat = (el) => el.closest('[data-glisse-refraction]')?.getAttribute("data-glisse-refraction") === "off";
 
     const GLASS_OPTS = {
-        strength: 2,
-        dispersion: 0.6,
-        depth: 0.3,
-        maxDepth: 36,
+        strength: 2.5,
+        dispersion: 0.8,
+        depth: 0.34,
+        maxDepth: 38,
     };
+    const MAX_REFRACT_AREA = 240000;
 
     const backdropFilterCache = new Map();
     const mapEncodeCache = new Map();
@@ -621,14 +772,18 @@
     ];
 
     function fitBackdropLens(element) {
-        if (!refractsBackdrop() || isFlat(element) || prefersReducedTransparency()) {
+        if (!refractsBackdrop() || isFlat(element) || prefersReducedTransparency() || element.classList?.contains("account-measuring")) {
             element.style.removeProperty("--lg-filter");
+            return;
+        }
+        if (element.hasAttribute("data-glisse-morphing")) {
+            element.style.setProperty("--lg-filter", `url("#${ensureMorphFilter()}") var(--lg-finish, saturate(1.9))`);
             return;
         }
         const style = getComputedStyle(element);
         const shape = shapeOf(element, style);
         if (!shape) return;
-        if (shape.width * shape.height > VAST) {
+        if (shape.width * shape.height > MAX_REFRACT_AREA) {
             element.style.removeProperty("--lg-filter");
             return;
         }
@@ -638,7 +793,7 @@
         const customDisp = parseFloat(style.getPropertyValue("--lg-glass-dispersion"));
         const dispersion = Number.isFinite(customDisp) ? Math.max(0, customDisp) : GLASS_OPTS.dispersion;
 
-        const density = 1; // Fast 1x displacement map keeps filter compilation < 2ms
+        const density = 1;
         const maps = buildBezelMaps(shape, density);
         if (!maps) return;
         const reach = strength * maps.depth;
@@ -732,8 +887,16 @@
     function observeGlass(el, { refract = true } = {}) {
         if (!el || trackedGlass.has(el)) return;
         let idleId = 0;
+        let settleTimer = 0;
+        let roRaf = 0;
         let lastSize = "";
         const update = (moving = false) => {
+            const isMorph = el.hasAttribute("data-glisse-morphing");
+            const nowExpanded = el.classList.contains("account-expanded");
+            if (refractsBackdrop() && isMorph) {
+                el.style.setProperty("--lg-filter", `url("#${ensureMorphFilter()}") var(--lg-finish, saturate(1.9))`);
+                return;
+            }
             if (!isGlisseActive() || !el.isConnected) return;
             paintRim(el, moving);
             if (refract && !moving) fitBackdropLens(el);
@@ -747,13 +910,72 @@
         };
         const ro = new ResizeObserver(() => {
             if (!isGlisseActive()) return;
+            if (!el.offsetWidth || !el.offsetHeight) return;
+            if (el.classList?.contains("account-measuring") || el.hasAttribute("data-glisse-morphing")) return;
             const sz = `${el.offsetWidth}x${el.offsetHeight}`;
-            if (sz === lastSize) return;
+            const firstPaint = !lastSize || !el.hasAttribute("data-rim");
+            if (sz === lastSize && !firstPaint) return;
             lastSize = sz;
-            paintRim(el, true);
-            scheduleFull();
+            if (firstPaint) {
+                update(false);
+                return;
+            }
+            if (roRaf) return;
+            roRaf = requestAnimationFrame(() => {
+                roRaf = 0;
+                if (el.classList?.contains("account-measuring") || el.hasAttribute("data-glisse-morphing")) return;
+                if (settleTimer) clearTimeout(settleTimer);
+                settleTimer = setTimeout(() => {
+                    settleTimer = 0;
+                    if (!el.hasAttribute("data-glisse-morphing")) update(false);
+                }, 120);
+            });
         });
         ro.observe(el);
+
+        // Wait cleanly for accountDropdown's WAAPI expand/collapse morph so sized SVG filters & rims never clip or stretch mid-flight
+        let acctObs = null;
+        let morphTimer = 0;
+        if (el.id === "accountDropdown") {
+            let wasExpanded = el.classList.contains("account-expanded");
+            let wasClosing = el.classList.contains("account-closing");
+            const finishMorph = () => {
+                if (morphTimer) {
+                    clearTimeout(morphTimer);
+                    morphTimer = 0;
+                }
+                el.removeAttribute("data-glisse-morphing");
+                lastSize = "";
+                update(false);
+            };
+            acctObs = new MutationObserver(() => {
+                if (!isGlisseActive() || el.classList.contains("account-measuring")) return;
+                const nowExpanded = el.classList.contains("account-expanded");
+                const nowClosing = el.classList.contains("account-closing");
+                if (nowExpanded === wasExpanded && nowClosing === wasClosing) return;
+                wasExpanded = nowExpanded;
+                wasClosing = nowClosing;
+
+                el.setAttribute("data-glisse-morphing", "");
+                if (refractsBackdrop()) {
+                    el.style.setProperty("--lg-filter", `url("#${ensureMorphFilter()}") var(--lg-finish, saturate(1.9))`);
+                } else {
+                    el.style.removeProperty("--lg-filter");
+                }
+                if (morphTimer) clearTimeout(morphTimer);
+                requestAnimationFrame(() => {
+                    const anims = typeof el.getAnimations === "function" ? el.getAnimations() : [];
+                    if (anims.length) {
+                        Promise.allSettled(anims.map((a) => a.finished)).then(() => {
+                            requestAnimationFrame(finishMorph);
+                        });
+                    }
+                });
+                morphTimer = setTimeout(finishMorph, 820);
+            });
+            acctObs.observe(el, { attributes: true, attributeFilter: ["class"] });
+        }
+
         paintRim(el, false);
         if (refract) scheduleFull();
 
@@ -761,7 +983,12 @@
             update: () => update(false),
             destroy() {
                 ro.disconnect();
+                acctObs?.disconnect();
+                if (roRaf) cancelAnimationFrame(roRaf);
+                if (settleTimer) clearTimeout(settleTimer);
+                if (morphTimer) clearTimeout(morphTimer);
                 if (idleId) cancelTimeoutOrIdle(idleId);
+                el.removeAttribute("data-glisse-morphing");
                 el.style.removeProperty("--lg-rim");
                 el.style.removeProperty("--lg-filter");
                 el.removeAttribute("data-rim");
@@ -986,7 +1213,11 @@
         }
 
         let current = null;
-        const itemSelector = isContext ? '[role="menuitem"]' : ".btn, [role='menuitem']";
+        const itemSelector = isContext
+            ? '[role="menuitem"]'
+            : menu.classList.contains("ui-picker-menu")
+                ? ".ui-picker-option, [role='menuitem']"
+                : ".btn, [role='menuitem']";
 
         const highlight = (row) => {
             if (!isGlisseActive()) return;
@@ -1380,7 +1611,6 @@
             ".multi-select-download-btn",
             ".multi-select-delete-btn",
             "#selectionToolbar",
-            ".editor-toolbar-glass-layer",
             "#accountDropdown",
             ".dialog-panel",
             "#custom-modal-overlay .modal-box",
@@ -1391,6 +1621,7 @@
             "#dev-log-toast",
             "#switch-to-android-notif",
             "#modalCloseBtn",
+            ".modal-caption",
             ".back-btn",
             ".modal-btn",
             ".dev-log-button",
@@ -1399,21 +1630,24 @@
             ".lf-ui-key",
             ".lf-ui-modal",
             ".lf-ui-btn",
+            ".ui-picker-trigger",
+            ".gradient-picker-content",
+            ".emoji-picker-content",
+            ".payment-sheet",
+            "#toast",
         ];
 
-        const noRefract = new Set(["accountDropdown", "editor-toolbar-glass-layer"]);
         document.querySelectorAll(glassSelectors.join(",")).forEach((el) => {
-            observeGlass(el, {
-                refract:
-                    !noRefract.has(el.id) &&
-                    !el.classList.contains("desktop-settings-sidebar") &&
-                    !el.classList.contains("editor-toolbar-glass-layer"),
-            });
+            observeGlass(el, { refract: true });
         });
 
-        // Desktop grouped toolbar capsules vs mobile individual button spring feel inside outer pill
+        // Desktop grouped toolbar capsules vs mobile floating glass toolbar + individual button rims
         if (global.innerWidth <= 1024) {
-            document.querySelectorAll(".toolbar button").forEach((btn) => {
+            document.querySelectorAll(".toolbar").forEach((tb) => {
+                observeGlass(tb, { refract: true });
+            });
+            document.querySelectorAll(".toolbar .btn, .toolbar button, #selectionToolbar .selection-btn").forEach((btn) => {
+                observeGlass(btn, { refract: false });
                 attachPress(btn);
             });
         } else {
@@ -1421,10 +1655,17 @@
                 observeGlass(grp, { refract: true });
                 attachPress(grp);
             });
+            document.querySelectorAll(".toolbar .btn, .toolbar button").forEach((btn) => {
+                attachPress(btn);
+            });
         }
 
         // Interactive press squash & stretch
         const pressSelectors = [
+            "#mobileNavBar .mobile-nav-left",
+            "#mobileNavBar .mobile-nav-title",
+            "#mobileNavBar .mobile-nav-right",
+            "#mobileNavBar button",
             ".mobile-nav-left",
             ".mobile-nav-right",
             ".mobile-nav-new-note",
@@ -1434,6 +1675,7 @@
             ".multi-select-done-btn",
             ".multi-select-download-btn",
             ".multi-select-delete-btn",
+            ".selection-toolbar button",
             ".dialog-btn",
             ".modal-btn",
             ".image-action-sheet-cancel",
@@ -1450,6 +1692,10 @@
             ".lf-ui-key",
             ".lf-ui-btn",
             ".stan-btn-action",
+            ".ui-picker-trigger",
+            ".gradient-picker-close",
+            ".emoji-picker-close",
+            ".sheet-close",
         ];
         document.querySelectorAll(pressSelectors.join(",")).forEach((el) => attachPress(el));
 
@@ -1462,19 +1708,19 @@
         const settingsSearchInput = document.getElementById("desktop-settings-search-input");
         if (settingsSearchShell && settingsSearchInput) attachSearchField(settingsSearchShell, settingsSearchInput);
 
-        // Pop-up menus & context menu
-        document.querySelectorAll(".dropdown-menu, #imageContextMenu").forEach((menu) => {
+        // Pop-up menus & context menus (clear liquid glass + high reflection + bezel refraction everywhere)
+        document.querySelectorAll(".dropdown-menu, #imageContextMenu, .context-menu, .ui-picker-menu").forEach((menu) => {
             observeGlass(menu, { refract: true });
             attachMenu(menu);
         });
 
-        // Action sheet
+        // Action sheets (app image picker + donate payment sheet)
         const imgSheetOverlay = document.getElementById("imageSourceActionSheet");
         const imgSheetPanel = imgSheetOverlay?.querySelector(".image-action-sheet");
         if (imgSheetOverlay && imgSheetPanel) {
             attachSheet(imgSheetOverlay, imgSheetPanel, () => global.app?.closeImageSourceSheet?.());
             const card = imgSheetPanel.querySelector(".image-action-sheet-card");
-            if (card) observeGlass(card, { refract: false });
+            if (card) observeGlass(card, { refract: true });
         }
 
         // Switches
@@ -1512,11 +1758,14 @@
         trackedSwitches.clear();
         for (const item of trackedSegmented.values()) item.destroy();
         trackedSegmented.clear();
+        clearDynamicThemeVars();
         applyBackdrops();
     }
 
     function refreshAllRims() {
         if (!isGlisseActive()) return;
+        dynLastKey = "";
+        updateDynamicColors();
         for (const [el, item] of trackedGlass.entries()) {
             if (!el.isConnected) {
                 item.destroy();
@@ -1532,13 +1781,41 @@
             teardownAll();
             return;
         }
+        updateDynamicColors();
         scanAndEnhance();
         if (!domObserver && document.body) {
+            const watchTargets =
+                ".mobile-nav-left, .mobile-nav-title, .mobile-nav-right, .editor-toolbar-glass-layer, .toolbar, .toolbar-group, #selectionToolbar, #multiSelectBar, .notif, .modal-box, .dialog-panel, .dropdown-menu, .context-menu, .ui-picker-menu, .payment-sheet, .gradient-picker-modal, .emoji-picker-modal, .lf-ui-modal, .notifToggle, .avatar-mode-toggle, .lf-setup-pin-options, .image-action-toast, #dev-log-toast, #switch-to-android-notif, #toast, .toast";
             domObserver = new MutationObserver((records) => {
                 for (const r of records) {
-                    if (r.addedNodes.length) {
+                    if (r.target && (r.target.id === "glisse-svg-defs" || r.target.closest?.("#glisse-svg-defs"))) continue;
+                    if (
+                        r.target &&
+                        (r.target.id === "mobileNavBar" ||
+                            r.target.closest?.("#mobileNavBar, .editor-toolbar-glass-layer, .toolbar, #selectionToolbar"))
+                    ) {
                         scheduleScan();
                         return;
+                    }
+                    if (!r.addedNodes.length) continue;
+                    for (const node of r.addedNodes) {
+                        if (node.nodeType !== 1) continue;
+                        const cl = node.classList;
+                        if (
+                            cl &&
+                            (cl.contains("lg-menu-plate") ||
+                                cl.contains("lg-sheet-handle") ||
+                                cl.contains("lg-thumb-face") ||
+                                cl.contains("lg-search-icon-injected") ||
+                                cl.contains("lg-input-clear") ||
+                                cl.contains("lg-segmented-thumb-el"))
+                        ) {
+                            continue;
+                        }
+                        if (node.matches?.(watchTargets) || node.querySelector?.(watchTargets)) {
+                            scheduleScan();
+                            return;
+                        }
                     }
                 }
             });
@@ -1569,6 +1846,8 @@
             if (currentVal === r.oldValue) continue;
             if (r.attributeName === "data-ui" || r.attributeName === "data-ios-glisse") {
                 needsSync = true;
+            } else if (r.attributeName === "data-ios-glisse-readable") {
+                needsRimRefresh = true;
             } else if (r.attributeName === "data-theme") {
                 needsRimRefresh = true;
             }
@@ -1579,21 +1858,31 @@
     rootObserver.observe(document.documentElement, {
         attributes: true,
         attributeOldValue: true,
-        attributeFilter: ["data-ui", "data-theme", "data-ios-glisse"],
+        attributeFilter: ["data-ui", "data-theme", "data-ios-glisse", "data-ios-glisse-readable"],
     });
 
     // Listen for cross-window / iframe / Dev Tools events
     global.addEventListener("glisse-ios-changed", () => syncGlisseIosState());
+    global.addEventListener("glisse-readability-changed", () => syncGlisseIosState());
+    global.addEventListener("lg-engine-changed", () => syncGlisseIosState());
     global.addEventListener("developer-options-changed", () => syncGlisseIosState());
     global.addEventListener("storage", (e) => {
-        if ([DEV_MODE_KEY, GLISSE_KEY, UI_KEY, "notozApp_theme", LG_FILTER_KEY].includes(e.key)) {
+        if ([DEV_MODE_KEY, GLISSE_KEY, GLISSE_READABLE_KEY, UI_KEY, "notozApp_theme", LG_FILTER_KEY, LG_ENGINE_KEY].includes(e.key)) {
             syncGlisseIosState();
         }
     });
     global.addEventListener("message", (e) => {
         if (e.origin !== global.location.origin) return;
         const data = e.data || {};
-        if (data.type === "SET_IOS_GLISSE" || data.type === "SET_UI_THEME" || data.type === "SET_THEME" || data.type === "INIT_THEME") {
+        if (
+            data.type === "SET_IOS_GLISSE" ||
+            data.type === "SET_GLISSE_READABILITY" ||
+            data.type === "SET_LG_FILTER" ||
+            data.type === "SET_LG_ENGINE" ||
+            data.type === "SET_UI_THEME" ||
+            data.type === "SET_THEME" ||
+            data.type === "INIT_THEME"
+        ) {
             requestAnimationFrame(() => syncGlisseIosState());
         }
     });

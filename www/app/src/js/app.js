@@ -99,12 +99,22 @@ const Utils = {
 // ============================================================================
 
 function _b64Encode(buf) {
-    return btoa(String.fromCharCode(...new Uint8Array(buf)));
+    const bytes = new Uint8Array(buf);
+    let binary = '';
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+    }
+    return btoa(binary);
 }
 
 function _b64Decode(str) {
     const bin = atob(str || '');
-    return new Uint8Array([...bin].map(c => c.charCodeAt(0)));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+        bytes[i] = bin.charCodeAt(i);
+    }
+    return bytes;
 }
 
 const OLD_STATIC_SALT = 'notesapp_v1_salt';

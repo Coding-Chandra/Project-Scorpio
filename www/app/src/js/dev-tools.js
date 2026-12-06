@@ -305,14 +305,20 @@
             "Experimental",
             "Preview unreleased UI experiments in Notoz. Changes take effect immediately.",
         );
+        const isMobile = target.id.startsWith("mobile-");
         const row = document.getElementById(
-            target.id.startsWith("mobile-")
-                ? "mobile-glisse-ios-entry"
-                : "desktop-glisse-ios-entry",
+            isMobile ? "mobile-glisse-ios-entry" : "desktop-glisse-ios-entry",
         );
         if (row) {
             row.hidden = false;
             panel.appendChild(row);
+        }
+        const readRow = document.getElementById(
+            isMobile ? "mobile-glisse-readable-entry" : "desktop-glisse-readable-entry",
+        );
+        if (readRow) {
+            readRow.hidden = !Boolean(window.isGlisseIosEnabled?.());
+            panel.appendChild(readRow);
         }
         const status = element("p", "developer-options-status");
         const actions = element("div", "dev-tools-actions");
@@ -434,14 +440,18 @@
                 view.status.textContent = "";
             } else if (view.category === "experimental") {
                 const ui = document.documentElement.getAttribute("data-ui") || "ios";
-                const active = Boolean(window.isGlisseIosEnabled?.());
+                const unlocked = Boolean(window.isGlisseIosEnabled?.());
+                const engine = window.getLiquidGlassEngine ? window.getLiquidGlassEngine() : "og";
                 if (ui !== "ios") {
                     view.status.textContent = `Current UI theme is "${ui}". Switch UI theme to iOS to preview Glisse iOS 26 Liquid Glass.`;
                     if (view.switchBtn) view.switchBtn.hidden = false;
+                } else if (!unlocked) {
+                    view.status.textContent = "iOS theme is active (Classic mode). Enable the toggle above to unlock Glisse in Theme → Liquid Glass.";
+                    if (view.switchBtn) view.switchBtn.hidden = true;
                 } else {
-                    view.status.textContent = active
-                        ? "Glisse iOS 26 Liquid Glass is active across iOS buttons, search bars, menus, sheets, and dialogs."
-                        : "iOS theme is active (Classic mode). Enable the toggle above to preview Glisse iOS 26 Liquid Glass.";
+                    view.status.textContent = engine === "og"
+                        ? "Glisse unlocked in Theme → Liquid Glass. Currently using OG Notoz (In-house researched, Light)."
+                        : "Glisse iOS 26 Liquid Glass is active across iOS buttons, search bars, menus, sheets, and dialogs.";
                     if (view.switchBtn) view.switchBtn.hidden = true;
                 }
             }

@@ -1,8 +1,8 @@
 /**
  * Notoz App Version Definition
- * Version: 2.6.016
+ * Version: 2.6.089
  */
-const VERSION = '2.6.016';
+const VERSION = '2.6.089';
 
 if (typeof window !== 'undefined') {
   window.__NOTOZ_VERSION = VERSION;

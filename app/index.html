@@ -21,14 +21,25 @@
         localStorage.removeItem(legacyLGFilterKey);
         const ui = localStorage.getItem("ui-theme") || "ios";
         root.setAttribute("data-ui", ui);
-        const glisseIosActive =
+        const lgEnabledBoot = localStorage.getItem(lgFilterKey) === "true";
+        const glisseUnlockedBoot =
           ui === "ios" &&
           localStorage.getItem("notozApp_developer_mode") === "true" &&
           localStorage.getItem("notozApp_glisse_ios_enabled") === "true";
+        const glisseIosActive =
+          glisseUnlockedBoot &&
+          lgEnabledBoot &&
+          localStorage.getItem("notozApp_lg_engine") !== "og";
         if (glisseIosActive) {
           root.setAttribute("data-ios-glisse", "true");
+          if (localStorage.getItem("notozApp_glisse_readability_enabled") === "true") {
+            root.setAttribute("data-ios-glisse-readable", "true");
+          } else {
+            root.removeAttribute("data-ios-glisse-readable");
+          }
         } else {
           root.removeAttribute("data-ios-glisse");
+          root.removeAttribute("data-ios-glisse-readable");
         }
         root.setAttribute(
           "data-view-mode",
@@ -43,14 +54,19 @@
             : savedMode || "dark";
         root.setAttribute("data-theme", mode);
         window.updateLGFilterReference = function () {
-          const glisseOn =
+          const glisseUnlocked =
             root.getAttribute("data-ui") === "ios" &&
             localStorage.getItem("notozApp_developer_mode") === "true" &&
             localStorage.getItem("notozApp_glisse_ios_enabled") === "true";
+          const lgOn = localStorage.getItem(lgFilterKey) === "true";
+          const glisseOn =
+            glisseUnlocked &&
+            lgOn &&
+            localStorage.getItem("notozApp_lg_engine") !== "og";
           const enabled =
             !glisseOn &&
             root.getAttribute("data-ui") === "ios" &&
-            localStorage.getItem(lgFilterKey) === "true";
+            lgOn;
           if (!enabled) {
             root.removeAttribute("data-lg-filter");
             root.style.setProperty("--lg-filter-url", "");
@@ -935,6 +951,16 @@
           case "SET_LG_FILTER": {
             if (typeof e.data.enabled !== "boolean") break;
             localStorage.setItem("notozApp_lg_filter_enabled", String(e.data.enabled));
+            window.GlisseIOS?.sync?.();
+            window.updateLGFilterReference();
+            break;
+          }
+
+          case "SET_LG_ENGINE": {
+            if (e.data.engine === "og" || e.data.engine === "glisse") {
+              localStorage.setItem("notozApp_lg_engine", e.data.engine);
+            }
+            window.GlisseIOS?.sync?.();
             window.updateLGFilterReference();
             break;
           }
@@ -942,6 +968,14 @@
           case "SET_IOS_GLISSE": {
             window.GlisseIOS?.sync?.();
             window.updateLGFilterReference();
+            break;
+          }
+
+          case "SET_GLISSE_READABILITY": {
+            if (typeof e.data.enabled === "boolean") {
+              localStorage.setItem("notozApp_glisse_readability_enabled", String(e.data.enabled));
+            }
+            window.GlisseIOS?.sync?.();
             break;
           }
 

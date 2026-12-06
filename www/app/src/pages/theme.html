@@ -718,6 +718,42 @@ h2:nth-of-type(2) { animation-delay: 0.15s; }
       aria-describedby="lgFilterStatus"
       onclick="toggleLGFilter()"></button>
   </div>
+  <div class="row filter-option" id="glisseReadabilityRow" hidden>
+    <div class="filter-option-copy">
+      <span class="label">Glisse Readability</span>
+      <span class="filter-option-description">Adaptive glass tint &amp; text contrast (Glisse only).</span>
+      <span class="filter-option-status" id="glisseReadabilityStatus">Off</span>
+    </div>
+    <button
+      id="glisseReadabilityToggle"
+      class="filter-option-switch"
+      type="button"
+      role="switch"
+      aria-checked="false"
+      aria-label="Glisse Readability"
+      aria-describedby="glisseReadabilityStatus"
+      onclick="toggleGlisseReadability()"></button>
+  </div>
+</div>
+
+<div id="lgEngineSection" hidden>
+  <h2>Liquid Glass Engine</h2>
+  <div class="card">
+    <div class="row" id="lg-engine-og" onclick="setLGEngine('og')">
+      <div class="filter-option-copy">
+        <span class="label">OG Notoz</span>
+        <span class="filter-option-description">In-house researched, Light</span>
+      </div>
+      <span class="check"></span>
+    </div>
+    <div class="row" id="lg-engine-glisse" onclick="setLGEngine('glisse')">
+      <div class="filter-option-copy">
+        <span class="label">Glisse</span>
+        <span class="filter-option-description">Uses framework, Heavy</span>
+      </div>
+      <span class="check"></span>
+    </div>
+  </div>
 </div>
 
 </div>
@@ -732,6 +768,8 @@ const MODE_KEY = "notozApp_theme";
 const SEED_KEY = "md3e-seed";
 const MONET_KEY = "md3e-monet-enabled";
 const LG_FILTER_KEY = "notozApp_lg_filter_enabled";
+const LG_ENGINE_KEY = "notozApp_lg_engine";
+const GLISSE_READABLE_KEY = "notozApp_glisse_readability_enabled";
 const LEGACY_LG_FILTER_KEY = "notozApp_lg_filter_all_themes";
 if (localStorage.getItem(LG_FILTER_KEY) === null) {
   const legacyValue = localStorage.getItem(LEGACY_LG_FILTER_KEY);
@@ -831,25 +869,76 @@ function toggleLGFilter() {
   );
 }
 
+function setLGEngine(engine) {
+  const next = engine === "glisse" ? "glisse" : "og";
+  localStorage.setItem(LG_ENGINE_KEY, next);
+  applyLGFilter(localStorage.getItem(LG_FILTER_KEY) === "true");
+  window.parent.postMessage(
+    { type: "SET_LG_ENGINE", engine: next },
+    window.location.origin
+  );
+}
+
+function toggleGlisseReadability() {
+  const toggle = document.getElementById("glisseReadabilityToggle");
+  const enabled = toggle?.getAttribute("aria-checked") !== "true";
+  localStorage.setItem(GLISSE_READABLE_KEY, String(enabled));
+  applyLGFilter(localStorage.getItem(LG_FILTER_KEY) === "true");
+  window.parent.postMessage(
+    { type: "SET_GLISSE_READABILITY", enabled },
+    window.location.origin
+  );
+}
+
 function applyLGFilter(enabled) {
-  const glisseOn =
+  const currentUi = localStorage.getItem(UI_KEY) || "ios";
+  const glisseUnlocked =
     localStorage.getItem("notozApp_developer_mode") === "true" &&
     localStorage.getItem("notozApp_glisse_ios_enabled") === "true" &&
-    localStorage.getItem(UI_KEY) === "ios";
+    currentUi === "ios";
+  const engine = glisseUnlocked && localStorage.getItem(LG_ENGINE_KEY) !== "og" ? "glisse" : "og";
+  const lgEnabled = Boolean(enabled) && currentUi === "ios";
+  const glisseOn = glisseUnlocked && lgEnabled && engine === "glisse";
+  const readableOn = glisseOn && localStorage.getItem(GLISSE_READABLE_KEY) === "true";
+
+  const engineSection = document.getElementById("lgEngineSection");
+  if (engineSection) engineSection.hidden = !glisseUnlocked;
+  document.getElementById("lg-engine-og")?.classList.toggle("selected", engine === "og");
+  document.getElementById("lg-engine-glisse")?.classList.toggle("selected", engine === "glisse");
+
   if (glisseOn) {
     document.documentElement.setAttribute("data-ios-glisse", "true");
   } else {
     document.documentElement.removeAttribute("data-ios-glisse");
   }
-  const active = !glisseOn && enabled && localStorage.getItem(UI_KEY) === "ios";
+  if (readableOn) {
+    document.documentElement.setAttribute("data-ios-glisse-readable", "true");
+  } else {
+    document.documentElement.removeAttribute("data-ios-glisse-readable");
+  }
+  const readRow = document.getElementById("glisseReadabilityRow");
+  if (readRow) readRow.hidden = !glisseOn;
+  document.getElementById("glisseReadabilityToggle")?.setAttribute("aria-checked", String(readableOn));
+  const readStatus = document.getElementById("glisseReadabilityStatus");
+  if (readStatus) readStatus.textContent = readableOn ? "On" : "Off";
+
+  const active = !glisseOn && lgEnabled;
   if (active) {
     document.documentElement.setAttribute("data-lg-filter", "ios");
   } else {
     document.documentElement.removeAttribute("data-lg-filter");
   }
-  document.getElementById("lgFilterToggle")?.setAttribute("aria-checked", String(glisseOn ? true : active));
+  document.getElementById("lgFilterToggle")?.setAttribute("aria-checked", String(lgEnabled));
   const status = document.getElementById("lgFilterStatus");
-  if (status) status.textContent = glisseOn ? "Replaced by iOS 26 Liquid Glass (Glisse)" : (active ? "On" : "Off");
+  if (status) {
+    if (!lgEnabled) {
+      status.textContent = "Off";
+    } else if (glisseUnlocked) {
+      status.textContent = engine === "glisse" ? "On (Glisse · Heavy)" : "On (OG Notoz · Light)";
+    } else {
+      status.textContent = "On";
+    }
+  }
   const filter = active
     ? (document.documentElement.getAttribute("data-theme") === "light"
       ? "lg-filter-l"
@@ -901,6 +990,19 @@ function applySeed(hex) {
   }
   updateMonetUI(isMonet);
 }
+
+window.addEventListener("storage", (e) => {
+  if (
+    e.key === "notozApp_developer_mode" ||
+    e.key === "notozApp_glisse_ios_enabled" ||
+    e.key === LG_FILTER_KEY ||
+    e.key === LG_ENGINE_KEY ||
+    e.key === GLISSE_READABLE_KEY ||
+    e.key === UI_KEY
+  ) {
+    applyLGFilter(localStorage.getItem(LG_FILTER_KEY) === "true");
+  }
+});
 </script>
 <script src="../js/glisse-ios.js"></script>
 </body>
