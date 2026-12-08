@@ -3,29 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Donate</title>
+  <title>Support Notoz</title>
   <link rel="icon" type="image/png" href="../assets/icons/logo.png">
   <link rel="apple-touch-icon" href="../assets/icons/logo.png">
   <link rel="stylesheet" href="../css/glisse-ios.css">
-  <script>
-    (function () {
-      const root = document.documentElement;
-      const ui = localStorage.getItem("ui-theme") || "ios";
-      root.setAttribute("data-ui", ui);
-      const mode = localStorage.getItem("notozApp_theme");
-      if (mode) root.setAttribute("data-theme", mode);
-      if (ui === "md3e") {
-        const hex = localStorage.getItem("md3e-seed");
-        if (hex) {
-          const v = hex.replace("#", "");
-          root.style.setProperty(
-            "--md-seed",
-            `${parseInt(v.slice(0,2),16)},${parseInt(v.slice(2,4),16)},${parseInt(v.slice(4,6),16)}`
-          );
-        }
-      }
-    })();
-  </script>
+  <script src="../js/subpage-theme.js"></script>
   <!-- QR Code library -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 

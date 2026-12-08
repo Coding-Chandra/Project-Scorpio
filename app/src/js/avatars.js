@@ -401,19 +401,30 @@ const AvatarPickerDialog = {
         this.activeAnimation = null;
     },
 
+    isNoAnim() {
+        return (
+            document.documentElement.getAttribute('data-perf-no-animations') === 'true' ||
+            Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+        );
+    },
+
     playAnimation(element, keyframes, duration, easing) {
         if (!element) return;
-
-        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const finalDuration = reducedMotion ? Math.min(duration, 120) : duration;
-        const finalEasing = reducedMotion ? 'ease-out' : easing;
-
         this.cancelActiveAnimation(element);
+
+        if (this.isNoAnim()) {
+            element.style.willChange = 'auto';
+            const last = keyframes && keyframes.length ? keyframes[keyframes.length - 1] : null;
+            if (last?.opacity !== undefined) element.style.opacity = last.opacity;
+            if (last?.transform !== undefined) element.style.transform = last.transform;
+            return;
+        }
+
         element.style.willChange = 'transform, opacity';
 
         const animation = element.animate(keyframes, {
-            duration: finalDuration,
-            easing: finalEasing,
+            duration,
+            easing,
             fill: 'forwards'
         });
 
@@ -431,6 +442,11 @@ const AvatarPickerDialog = {
 
     animatePickerOpen(content) {
         if (!content) return;
+        if (this.isNoAnim()) {
+            content.style.opacity = '1';
+            content.style.transform = 'none';
+            return;
+        }
         content.style.opacity = '0';
         content.style.transform = 'scale(0.85) translateY(20px)';
         
@@ -442,17 +458,17 @@ const AvatarPickerDialog = {
         });
     },
 
-    closeGradientPicker() {
-        const modal = document.getElementById('gradientPickerModal');
+    closePicker(modalId, contentSelector) {
+        const modal = document.getElementById(modalId);
         if (!modal) return;
-        
-        const content = modal.querySelector('.gradient-picker-content');
-        if (content) {
+
+        const content = modal.querySelector(contentSelector);
+        if (content && !this.isNoAnim()) {
             this.playAnimation(content, [
                 { opacity: '1', transform: 'scale(1) translateY(0)' },
                 { opacity: '0', transform: 'scale(0.85) translateY(20px)' }
             ], 250, 'cubic-bezier(.22, 1.12, .28, 1)');
-            
+
             setTimeout(() => {
                 modal.remove();
             }, 250);
@@ -461,23 +477,12 @@ const AvatarPickerDialog = {
         }
     },
 
+    closeGradientPicker() {
+        this.closePicker('gradientPickerModal', '.gradient-picker-content');
+    },
+
     closeEmojiPicker() {
-        const modal = document.getElementById('emojiPickerModal');
-        if (!modal) return;
-        
-        const content = modal.querySelector('.emoji-picker-content');
-        if (content) {
-            this.playAnimation(content, [
-                { opacity: '1', transform: 'scale(1) translateY(0)' },
-                { opacity: '0', transform: 'scale(0.85) translateY(20px)' }
-            ], 250, 'cubic-bezier(.22, 1.12, .28, 1)');
-            
-            setTimeout(() => {
-                modal.remove();
-            }, 250);
-        } else {
-            modal.remove();
-        }
+        this.closePicker('emojiPickerModal', '.emoji-picker-content');
     }
 };
 

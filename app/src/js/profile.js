@@ -1841,12 +1841,13 @@ async function restoreBackupFromFile() {
 
 // Dynamic notification system (mirrors settings.js so export/import/etc. all
 // surface consistent, dismissible, swipeable toasts app-wide)
-function shouldShowNotifications() {
-    return localStorage.getItem('app_notifications_disabled') !== 'true';
+function shouldShowNotifications(type = 'info') {
+    return localStorage.getItem('app_notifications_disabled') !== 'true' &&
+        localStorage.getItem(`app_notification_${type}_disabled`) !== 'true';
 }
 
 function showNotification(title, message, type = 'info') {
-    if (!shouldShowNotifications()) return;
+    if (!shouldShowNotifications(type)) return;
     let container = document.getElementById('notification-container');
     if (!container) {
         container = document.createElement('div');
@@ -1894,7 +1895,7 @@ function showNotification(title, message, type = 'info') {
             </svg>
 
         </button>
-        <div style="font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px;">
+        <div style="font-weight: 600; margin-bottom: 2px; display: flex; align-items: center; gap: 8px;">
             ${type === 'success' ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
                 <path d="M12 2a4 4 0 0 0-4 4c0 2.38-1.19 4.39-2.3 6.09C4.65 13.7 3.5 15.28 3.5 17.5a2.5 2.5 0 0 0 2.5 2.5h12a2.5 2.5 0 0 0 2.5-2.5c0-2.22-1.15-3.8-2.2-5.41C17.19 10.39 16 8.38 16 6a4 4 0 0 0-4-4zm-3 19a3 3 0 0 0 6 0z"/>
                 </svg>` :
@@ -2107,6 +2108,22 @@ const ProfileDialog = {
         };
     },
 
+    closeTimer: null,
+
+    isNoAnim() {
+        return (
+            document.documentElement.getAttribute('data-perf-no-animations') === 'true' ||
+            Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+        );
+    },
+
+    cancelPendingClose() {
+        if (this.closeTimer) {
+            clearTimeout(this.closeTimer);
+            this.closeTimer = null;
+        }
+    },
+
     cancelActiveAnimation() {
         if (!this.modalBox) return;
         const animations = this.modalBox.getAnimations ? this.modalBox.getAnimations() : [];
@@ -2122,18 +2139,21 @@ const ProfileDialog = {
 
     playAnimation(keyframes, duration, easing) {
         if (!this.modalBox) return;
-
-        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const finalDuration = reducedMotion ? Math.min(duration, 120) : duration;
-        const finalEasing = reducedMotion ? 'ease-out' : easing;
-
         this.cancelActiveAnimation();
+
+        if (this.isNoAnim()) {
+            this.modalBox.style.willChange = 'auto';
+            const last = keyframes && keyframes.length ? keyframes[keyframes.length - 1] : null;
+            this.modalBox.style.transform = last?.transform || '';
+            return;
+        }
+
         this.modalBox.style.willChange = 'transform';
         this.modalBox.style.transformOrigin = 'center center';
 
         const animation = this.modalBox.animate(keyframes, {
-            duration: finalDuration,
-            easing: finalEasing,
+            duration,
+            easing,
             fill: 'forwards'
         });
 
@@ -2151,6 +2171,16 @@ const ProfileDialog = {
 
     openWithAnimation(source) {
         if (!this.overlay || !this.modalBox) return;
+        this.cancelPendingClose();
+        this.cancelActiveAnimation();
+
+        if (this.isNoAnim()) {
+            this.setSource(source);
+            this.modalBox.style.transformOrigin = 'center center';
+            this.modalBox.style.transform = '';
+            this.overlay.classList.remove('hidden');
+            return;
+        }
 
         const sourceObj = this.setSource(source);
         const rect = this.modalBox.getBoundingClientRect();
@@ -2178,6 +2208,23 @@ const ProfileDialog = {
 
     closeWithAnimation() {
         if (!this.overlay || this.overlay.classList.contains('hidden') || !this.modalBox) return;
+        this.cancelPendingClose();
+
+        const finalizeClose = () => {
+            this.closeTimer = null;
+            this.overlay.classList.add('hidden');
+            this.overlay.style.display = 'none';
+            if (this.modalBox) {
+                this.modalBox.style.transform = '';
+                this.modalBox.style.transformOrigin = 'center center';
+            }
+        };
+
+        if (this.isNoAnim()) {
+            this.cancelActiveAnimation();
+            finalizeClose();
+            return;
+        }
 
         const sourceObj = this.setSource(this.lastSourceEl);
         const rect = this.modalBox.getBoundingClientRect();
@@ -2194,14 +2241,7 @@ const ProfileDialog = {
             { transform: `translate(${(sourceObj.x - (rect ? rect.left + rect.width / 2 : 0))}px, ${(sourceObj.y - (rect ? rect.top + rect.height / 2 : 0))}px) scale(0.08, 0.06)` }
         ], 520, 'cubic-bezier(.22, 1.12, .28, 1)');
 
-        setTimeout(() => {
-            this.overlay.classList.add('hidden');
-            this.overlay.style.display = 'none';
-            if (this.modalBox) {
-                this.modalBox.style.transform = '';
-                this.modalBox.style.transformOrigin = 'center center';
-            }
-        }, 520);
+        this.closeTimer = setTimeout(finalizeClose, 520);
     }
 };
 

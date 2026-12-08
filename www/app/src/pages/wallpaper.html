@@ -1271,6 +1271,11 @@ function buildPresetGrid() {
 
 function handlePresetTap(hex) {
   if (hex === 'monet') {
+    const prevWasMonet = localStorage.getItem('md3e-monet-enabled') === 'true';
+    const currentSeed = localStorage.getItem(MD3E_SEED_KEY);
+    if (!prevWasMonet && currentSeed && /^#[0-9a-f]{6}$/i.test(currentSeed)) {
+      localStorage.setItem('md3e-last-preset-seed', currentSeed);
+    }
     localStorage.setItem('md3e-monet-enabled', 'true');
     let monetSeed = null;
     try {
@@ -1305,6 +1310,7 @@ function handlePresetTap(hex) {
 
   // Preset hex clicked -> switch back to preset color
   localStorage.setItem('md3e-monet-enabled', 'false');
+  localStorage.setItem('md3e-last-preset-seed', hex);
   localStorage.setItem(MD3E_SEED_KEY, hex);
   applySeedVar(hex);
   applyResolvedTheme();

@@ -186,7 +186,7 @@
         }
 
         if (typeof window.showNotification === 'function') {
-            window.showNotification(title, detail + ' Tap here to log out now.', severity === 'error' ? 'error' : 'info');
+            window.showNotification(title, detail + ' Tap here to log out now.', severity);
             const container = document.getElementById('notification-container');
             const item = container && container.lastElementChild;
             if (item) {

@@ -394,39 +394,22 @@
       this.hudEl.setAttribute('role', 'region');
       this.hudEl.setAttribute('aria-label', 'Performance Telemetry HUD');
       this.hudEl.innerHTML = `
-        <div class="hfr-hud-badge" style="cursor: move; user-select: none; display: flex; align-items: center; justify-content: space-between;">
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <div class="hfr-hud-dot"></div>
-            <span class="hfr-hud-title">120/144Hz Pro Motion</span>
-          </div>
-          <button class="hfr-hud-close-btn" type="button" aria-label="Close HUD" title="Close HUD (manage in Dev Options)" style="background: none; border: none; color: rgba(255, 255, 255, 0.7); font-size: 16px; font-weight: bold; cursor: pointer; padding: 2px 6px; line-height: 1;">✕</button>
-        </div>
-        <div class="hfr-hud-grid">
-          <div class="hfr-hud-metric">
-            <span class="hfr-hud-label">FPS</span>
-            <span class="hfr-hud-value hfr-val-fps">--</span>
-          </div>
-          <div class="hfr-hud-metric">
-            <span class="hfr-hud-label">Display VSync</span>
-            <span class="hfr-hud-value hfr-val-rate">Detecting…</span>
-          </div>
-          <div class="hfr-hud-metric">
-            <span class="hfr-hud-label">Frame Budget</span>
-            <span class="hfr-hud-value hfr-val-time">-- ms</span>
-          </div>
-          <div class="hfr-hud-metric">
-            <span class="hfr-hud-label">Dropped Frames</span>
-            <span class="hfr-hud-value hfr-val-drops">0</span>
-          </div>
-        </div>
-        <div class="hfr-hud-status">
-          <span class="hfr-hud-status-chip">GPU Layer: Isolated</span>
-          <span class="hfr-hud-status-chip">Heap Alloc/Frame: 0B</span>
+        <div class="hfr-hud-pill">
+          <span class="hfr-hud-dot" aria-hidden="true"></span>
+          <span class="hfr-hud-stat"><span class="hfr-hud-value hfr-val-fps">--</span><span class="hfr-hud-unit">fps</span></span>
+          <span class="hfr-hud-sep" aria-hidden="true">/</span>
+          <span class="hfr-hud-stat"><span class="hfr-hud-value hfr-val-rate">-- Hz</span></span>
+          <span class="hfr-hud-sep" aria-hidden="true">·</span>
+          <span class="hfr-hud-stat"><span class="hfr-hud-value hfr-val-time">--ms</span></span>
+          <span class="hfr-hud-sep" aria-hidden="true">·</span>
+          <span class="hfr-hud-stat"><span class="hfr-hud-value hfr-val-drops">0</span><span class="hfr-hud-unit">d</span></span>
+          <button class="hfr-hud-close-btn" type="button" aria-label="Close HUD" title="Close HUD (manage in Dev Tools)">&times;</button>
         </div>
       `;
 
       container.appendChild(this.hudEl);
 
+      this.dotEl = this.hudEl.querySelector('.hfr-hud-dot');
       this.fpsEl = this.hudEl.querySelector('.hfr-val-fps');
       this.rateEl = this.hudEl.querySelector('.hfr-val-rate');
       this.frameTimeEl = this.hudEl.querySelector('.hfr-val-time');
@@ -453,8 +436,8 @@
     }
 
     _setupDraggable() {
-      const badge = this.hudEl.querySelector('.hfr-hud-badge');
-      if (!badge) return;
+      const handle = this.hudEl.querySelector('.hfr-hud-pill') || this.hudEl;
+      if (!handle) return;
 
       let dragging = false;
       let startX = 0, startY = 0;
@@ -484,7 +467,7 @@
         dragging = false;
       };
 
-      badge.addEventListener('touchstart', (e) => {
+      handle.addEventListener('touchstart', (e) => {
         if (e.target.closest('.hfr-hud-close-btn')) return;
         const touch = e.touches[0];
         onStart(touch.clientX, touch.clientY);
@@ -500,7 +483,7 @@
       this._boundTouchEnd = onEnd;
       window.addEventListener('touchend', this._boundTouchEnd, { passive: true });
 
-      badge.addEventListener('mousedown', (e) => {
+      handle.addEventListener('mousedown', (e) => {
         if (e.target.closest('.hfr-hud-close-btn')) return;
         onStart(e.clientX, e.clientY);
       });
@@ -568,16 +551,13 @@
         if (!rate) rate = 60;
 
         this.fpsEl.textContent = liveFps;
-        this.rateEl.textContent = rate ? rate + ' Hz' : '-- Hz';
-        this.frameTimeEl.textContent = liveDt.toFixed(2) + ' ms';
+        this.rateEl.textContent = rate ? rate + 'Hz' : '--Hz';
+        this.frameTimeEl.textContent = liveDt.toFixed(1) + 'ms';
         this.dropsEl.textContent = (motionTelemetry ? motionTelemetry.droppedFrames : 0) + droppedCount;
 
         const targetBudget = rate >= 120 ? 8.33 : (rate >= 90 ? 11.11 : 16.67);
-        if (liveDt > targetBudget * 1.25) {
-          this.frameTimeEl.style.color = '#ff453a';
-        } else {
-          this.frameTimeEl.style.color = '#30d158';
-        }
+        const slow = liveDt > targetBudget * 1.25;
+        this.hudEl.dataset.hfrState = slow ? 'warn' : 'ok';
       }, 200);
     }
 

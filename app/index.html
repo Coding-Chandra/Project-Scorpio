@@ -185,7 +185,8 @@
         };
 
         let storedSeed = localStorage.getItem("md3e-seed") || "#6750A4";
-        if (ui === "md3e" && window.NotozNativeBridge && typeof window.NotozNativeBridge.getMonetColorsJson === "function") {
+        const monetPref = localStorage.getItem("md3e-monet-enabled");
+        if (ui === "md3e" && monetPref !== "false" && window.NotozNativeBridge && typeof window.NotozNativeBridge.getMonetColorsJson === "function") {
           try {
             const raw = window.NotozNativeBridge.getMonetColorsJson();
             if (raw) {
@@ -193,6 +194,7 @@
               if (monet && monet.supported && monet.seedHex) {
                 storedSeed = monet.seedHex;
                 localStorage.setItem("md3e-seed", storedSeed);
+                localStorage.setItem("md3e-monet-enabled", "true");
               }
             }
           } catch (ignored) {}
@@ -544,7 +546,7 @@
               </div>
 
               <div class="toolbar-group toolbar-group-right">
-                <button onclick="app.cyclePaperStyle()" title="Toggle: Blank → Lines → Grid" id="styleBtn" class="icon-btn">
+                <button onclick="app.cyclePaperStyle()" title="Toggle: Blank → Lines" id="styleBtn" class="icon-btn">
                   <svg viewBox="0 0 24 24">
                     <path d="M3 5h18v2H3V5zm0 6h18v2H3v-2zm0 6h18v2H3v-2z"/>
                   </svg>
@@ -900,10 +902,13 @@
 
         switch (e.data.type) {
           case "SET_MD3E_COLOR": {
-            const hex = e.data.color;
+            const hex = e.data.color || e.data.seed;
 
             if (!hex) return;
 
+            if (typeof e.data.isMonet === "boolean") {
+              localStorage.setItem("md3e-monet-enabled", String(e.data.isMonet));
+            }
             localStorage.setItem("md3e-seed", hex);
 
             setMdSeed(hex);

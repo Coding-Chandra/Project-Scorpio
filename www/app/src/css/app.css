@@ -2019,7 +2019,7 @@
         }
 
         /* =====================================================
-           LINED & GRID PAPER - ENDLESS & PERFECTLY ALIGNED
+           LINED PAPER - ENDLESS & PERFECTLY ALIGNED
            ===================================================== */
 
         /* Remove background from container */
@@ -2072,54 +2072,26 @@
             padding-bottom: 0;
         }
 
-        /* Grid style */
-        .editor-inputs.style-grid {
-            background-image: none;
-            background-color: transparent;
-        }
-
-        .editor-inputs.style-grid .note-content-editable {
-            background-image:
-                linear-gradient(rgba(230,230,240,0.85) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(230,230,240,0.85) 1px, transparent 1px);
-            background-size: 25px 25px;
-            background-repeat: repeat;
-            background-attachment: local;
-            padding-left: 10px;
-            padding-right: 10px;
-            padding-top: 10px;
-        }
-
-        [data-theme="dark"] .editor-inputs.style-grid .note-content-editable {
-            background-image:
-                linear-gradient(rgba(70,70,80,0.9) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(70,70,80,0.9) 1px, transparent 1px);
-        }
-
         /* Adjust headings to fit 30px lines while staying readable */
-        .editor-inputs.style-lined .note-content-editable h1,
-        .editor-inputs.style-grid .note-content-editable h1 {
+        .editor-inputs.style-lined .note-content-editable h1 {
             line-height: 30px;
             margin: 0;
             padding: 0;
         }
 
-        .editor-inputs.style-lined .note-content-editable h2,
-        .editor-inputs.style-grid .note-content-editable h2 {
+        .editor-inputs.style-lined .note-content-editable h2 {
             line-height: 30px;
             margin: 0;
             padding: 0;
         }
 
-        .editor-inputs.style-lined .note-content-editable h3,
-        .editor-inputs.style-grid .note-content-editable h3 {
+        .editor-inputs.style-lined .note-content-editable h3 {
             line-height: 30px;
             margin: 0;
             padding: 0;
         }
 
-        .editor-inputs.style-lined .note-content-editable p,
-        .editor-inputs.style-grid .note-content-editable p {
+        .editor-inputs.style-lined .note-content-editable p {
             margin: 0;
             line-height: 30px;
         }
@@ -3181,9 +3153,9 @@ html[data-ui="nothing"] .skeleton-note-meta {
 
 .notif {
   position: relative;
-  padding: 16px 20px;
-  padding-right: 40px; /* room for the close button */
-  border-radius: 22px;
+  padding: 12px 16px;
+  padding-right: 38px; /* room for the close button */
+  border-radius: 18px;
   background: var(--notification-bg);
   color: var(--text-main);
   font-size: 14px;
@@ -3216,8 +3188,8 @@ html[data-ui="nothing"] .skeleton-note-meta {
 
 .notif-close {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: 8px;
+  right: 8px;
   width: 22px;
   height: 22px;
   display: flex;
@@ -3247,13 +3219,13 @@ html[data-ui="nothing"] .skeleton-note-meta {
 }
 
 html[data-ui="md3e"] .notif{
- padding: 16px 20px;
+ padding: 12px 16px;
  border-radius: 16px;
  backdrop-filter: blur(var(--blur-m)) saturate(1.5);
 }
 
 html[data-ui="nothing"] .notif{
-  padding: 16px 20px;
+  padding: 12px 16px;
   border-radius: 16px;
   backdrop-filter: blur(var(--blur-m)) saturate(1.5);
 }

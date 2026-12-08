@@ -679,3 +679,14 @@ html[data-ui="md3e"] .animate-slide-in {
 html[data-ui="nothing"] .animate-slide-in {
   animation: listItemBounceIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
+
+html[data-perf-no-animations="true"] *,
+html[data-perf-no-animations="true"] *::before,
+html[data-perf-no-animations="true"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  transition-delay: 0ms !important;
+  scroll-behavior: auto !important;
+}

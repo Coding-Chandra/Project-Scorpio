@@ -33,11 +33,11 @@ jobs:
       - run: npm run copy-web
       - run: node scripts/make-ota.mjs www ${{ steps.v.outputs.version }} https://github.com/${{ github.repository }}/releases/download/ota
 
-      - name: Read checksum
+      - name: Read manifest
         id: meta
         run: |
-          CHECKSUM=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("ota-out/latest.json")).checksum || "")')
-          echo "checksum=$CHECKSUM" >> "$GITHUB_OUTPUT"
+          MANIFEST=$(node -e 'process.stdout.write(JSON.stringify(JSON.parse(require("fs").readFileSync("ota-out/latest.json", "utf8"))))')
+          echo "manifest=$MANIFEST" >> "$GITHUB_OUTPUT"
 
       # Rolling "ota" release holds the latest zip + latest.json.
       # latest.json URL: https://github.com/<you>/<repo>/releases/download/ota/latest.json
@@ -46,8 +46,7 @@ jobs:
         with:
           tag_name: ota
           name: OTA (rolling) - v${{ steps.v.outputs.version }}
-          body: |
-            {"version":"${{ steps.v.outputs.version }}","native":"1","checksum":"${{ steps.meta.outputs.checksum }}","url":"https://github.com/${{ github.repository }}/releases/download/ota/notoz-${{ steps.v.outputs.version }}.zip"}
+          body: ${{ steps.meta.outputs.manifest }}
           files: ota-out/*
           draft: false
           prerelease: false

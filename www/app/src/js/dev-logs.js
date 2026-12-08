@@ -8,6 +8,9 @@
     const GLISSE_READABLE_KEY = "notozApp_glisse_readability_enabled";
     const LG_FILTER_KEY = "notozApp_lg_filter_enabled";
     const LG_ENGINE_KEY = "notozApp_lg_engine";
+    const PERF_NO_ANIM_KEY = "notozApp_perf_no_animations";
+    const PERF_REDUCE_BLUR_KEY = "notozApp_perf_reduce_blur";
+    const PERF_REDUCE_SHADOWS_KEY = "notozApp_perf_reduce_shadows";
     const MAX_LOGS = 500;
     const MAX_MESSAGE_LENGTH = 1600;
     const originalConsole = {};
@@ -155,11 +158,75 @@
         }
     }
 
+    function isPerfOptionEnabled(key) {
+        try {
+            return localStorage.getItem(key) === "true";
+        } catch (error) {
+            reportStorageError(error);
+            return false;
+        }
+    }
+
+    function syncPerformanceAttrs() {
+        const root = document.documentElement;
+        if (!root) return;
+        const map = [
+            [PERF_NO_ANIM_KEY, "data-perf-no-animations"],
+            [PERF_REDUCE_BLUR_KEY, "data-perf-reduce-blur"],
+            [PERF_REDUCE_SHADOWS_KEY, "data-perf-reduce-shadows"],
+        ];
+        map.forEach(([storageKey, attr]) => {
+            if (isPerfOptionEnabled(storageKey)) root.setAttribute(attr, "true");
+            else root.removeAttribute(attr);
+        });
+    }
+
+    function setPerfOptionEnabled(key, enabled) {
+        const value = Boolean(enabled);
+        try {
+            localStorage.setItem(key, String(value));
+        } catch (error) {
+            reportStorageError(error);
+            return false;
+        }
+        syncPerformanceAttrs();
+        if (typeof window.GlisseIOS?.sync === "function") {
+            window.GlisseIOS.sync();
+        }
+        document.querySelectorAll("iframe").forEach((frame) => {
+            try {
+                frame.contentWindow?.postMessage({ type: "SET_PERF_OPTIONS" }, window.location.origin);
+            } catch {}
+        });
+        window.dispatchEvent(new CustomEvent("perf-options-changed", {
+            detail: {
+                noAnimations: isPerfOptionEnabled(PERF_NO_ANIM_KEY),
+                reduceBlur: isPerfOptionEnabled(PERF_REDUCE_BLUR_KEY),
+                reduceShadows: isPerfOptionEnabled(PERF_REDUCE_SHADOWS_KEY),
+            },
+        }));
+        return true;
+    }
+
     window.isDeveloperOptionsEnabled = isDeveloperModeEnabled;
     window.isHfrHudEnabled = isHfrHudEnabled;
     window.isGlisseIosEnabled = isGlisseIosEnabled;
     window.getLiquidGlassEngine = getLiquidGlassEngine;
     window.isGlisseReadabilityEnabled = isGlisseReadabilityEnabled;
+    window.isPerfNoAnimationsEnabled = () => isPerfOptionEnabled(PERF_NO_ANIM_KEY);
+    window.setPerfNoAnimationsEnabled = (v) => setPerfOptionEnabled(PERF_NO_ANIM_KEY, v);
+    window.isPerfReduceBlurEnabled = () => isPerfOptionEnabled(PERF_REDUCE_BLUR_KEY);
+    window.setPerfReduceBlurEnabled = (v) => setPerfOptionEnabled(PERF_REDUCE_BLUR_KEY, v);
+    window.isPerfReduceShadowsEnabled = () => isPerfOptionEnabled(PERF_REDUCE_SHADOWS_KEY);
+    window.setPerfReduceShadowsEnabled = (v) => setPerfOptionEnabled(PERF_REDUCE_SHADOWS_KEY, v);
+    window.syncPerformanceAttrs = syncPerformanceAttrs;
+
+    syncPerformanceAttrs();
+    window.addEventListener("storage", (e) => {
+        if ([PERF_NO_ANIM_KEY, PERF_REDUCE_BLUR_KEY, PERF_REDUCE_SHADOWS_KEY].includes(e.key)) {
+            syncPerformanceAttrs();
+        }
+    });
 
     window.setDeveloperOptionsEnabled = function (enabled) {
         const value = Boolean(enabled);
@@ -223,6 +290,11 @@
         if (typeof window.GlisseIOS?.sync === "function") {
             window.GlisseIOS.sync();
         }
+        document.querySelectorAll("iframe").forEach((frame) => {
+            try {
+                frame.contentWindow?.postMessage({ type: "SET_PERF_OPTIONS" }, window.location.origin);
+            } catch {}
+        });
         window.updateLGFilterReference?.();
         window.dispatchEvent(
             new CustomEvent("glisse-ios-changed", { detail: { enabled: value } }),
@@ -247,6 +319,11 @@
         if (typeof window.GlisseIOS?.sync === "function") {
             window.GlisseIOS.sync();
         }
+        document.querySelectorAll("iframe").forEach((frame) => {
+            try {
+                frame.contentWindow?.postMessage({ type: "SET_PERF_OPTIONS" }, window.location.origin);
+            } catch {}
+        });
         window.updateLGFilterReference?.();
         window.dispatchEvent(
             new CustomEvent("lg-engine-changed", { detail: { engine: next } }),
@@ -274,6 +351,11 @@
         if (typeof window.GlisseIOS?.sync === "function") {
             window.GlisseIOS.sync();
         }
+        document.querySelectorAll("iframe").forEach((frame) => {
+            try {
+                frame.contentWindow?.postMessage({ type: "SET_PERF_OPTIONS" }, window.location.origin);
+            } catch {}
+        });
         window.dispatchEvent(
             new CustomEvent("glisse-readability-changed", { detail: { enabled: value } }),
         );
@@ -399,7 +481,11 @@
         toast.textContent = message;
         toast.style.display = "block";
 
-        if (typeof toast.animate === "function") {
+        const noAnim =
+            isPerfOptionEnabled(PERF_NO_ANIM_KEY) ||
+            Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+
+        if (!noAnim && typeof toast.animate === "function") {
             toast.animate(
                 [
                     {
@@ -416,7 +502,7 @@
         }
 
         toastTimer = setTimeout(() => {
-            if (typeof toast.animate !== "function") {
+            if (noAnim || typeof toast.animate !== "function") {
                 toast.style.display = "none";
                 return;
             }

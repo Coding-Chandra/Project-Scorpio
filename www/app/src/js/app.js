@@ -685,8 +685,9 @@ const AppDialog = {
     playAnimation(keyframes, duration, easing) {
         if (!this.panel) return;
 
-        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const finalDuration = reducedMotion ? Math.min(duration, 120) : duration;
+        const noAnim = document.documentElement.getAttribute('data-perf-no-animations') === 'true';
+        const reducedMotion = noAnim || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        const finalDuration = noAnim ? 1 : (reducedMotion ? Math.min(duration, 120) : duration);
         const finalEasing = reducedMotion ? 'ease-out' : easing;
 
         this.cancelActiveAnimation();
@@ -2098,7 +2099,8 @@ app.renderEditor = function () {
     }
 
     inputArea.className = 'editor-inputs';
-    if (note.paper_style) inputArea.classList.add(`style-${note.paper_style}`);
+    const paperStyle = ['blank', 'lined'].includes(note.paper_style) ? note.paper_style : 'blank';
+    if (paperStyle !== 'blank') inputArea.classList.add(`style-${paperStyle}`);
 
     const editorFolderDisplay = document.getElementById('editorFolderDisplay');
     if (editorFolderDisplay) {
@@ -2261,7 +2263,7 @@ async function cyclePaperStyle() {
     const note = app.getActiveNote();
     if (!note) return;
 
-    const styles = ['blank', 'lined', 'grid'];
+    const styles = ['blank', 'lined'];
     const currentStyle = note.paper_style || 'blank';
     const currentIndex = styles.indexOf(currentStyle);
     const nextIndex = (currentIndex + 1) % styles.length;
@@ -3001,7 +3003,8 @@ app.openAccountDropdown = function (dropdown, trigger) {
         return;
     }
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const noAnim = document.documentElement.getAttribute('data-perf-no-animations') === 'true';
+    const reducedMotion = noAnim || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const ui = document.documentElement.getAttribute('data-ui') || 'ios';
     const duration = ui === 'nothing' ? 560 : ui === 'md3e' ? 640 : 720;
     const easing = ui === 'ios'
@@ -3125,7 +3128,8 @@ app.closeAccountDropdown = function (dropdown, trigger) {
         return;
     }
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const noAnim = document.documentElement.getAttribute('data-perf-no-animations') === 'true';
+    const reducedMotion = noAnim || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const ui = document.documentElement.getAttribute('data-ui') || 'ios';
     const duration = ui === 'nothing' ? 360 : ui === 'md3e' ? 420 : 460;
     const easing = ui === 'ios' ? 'cubic-bezier(.4,0,1,1)' : 'cubic-bezier(.2,0,0,1)';

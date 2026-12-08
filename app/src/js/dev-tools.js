@@ -4,6 +4,21 @@
     const DB_NAME = "notozApp";
     const views = new Map();
     let appVersion = "Unknown";
+    let nativeApkVersion = null;
+
+    function isNativeRuntime() {
+        if (window.Capacitor?.isNativePlatform?.()) return true;
+        if (typeof window.isNativePlatform === "function") {
+            return Boolean(window.isNativePlatform());
+        }
+        return Boolean(window.isNativePlatform);
+    }
+
+    function formatVersionLabel(ver) {
+        if (!ver || ver === "Unknown") return "Unknown";
+        const s = String(ver).trim();
+        return s.startsWith("v") ? s : `v${s}`;
+    }
 
     function assertEnabled() {
         if (!window.isDeveloperOptionsEnabled?.()) {
@@ -257,9 +272,19 @@
             "Runtime details and authentication health. Account identifiers and note content are not shown.",
         );
         const metrics = element("div", "dev-tools-metrics");
-        const version = metric(metrics, "App version", appVersion);
+        const isNative = isNativeRuntime();
+        const version = metric(
+            metrics,
+            isNative ? "OTA app version" : "App version",
+            formatVersionLabel(appVersion),
+        );
+        const apkVersion = isNative
+            ? metric(metrics, "APK version", nativeApkVersion || "Checking…")
+            : null;
         const platform = metric(metrics, "Platform", navigator.platform || "Unknown");
-        const browser = metric(metrics, "Browser", navigator.userAgent || "Unknown");
+        const browser = isNative
+            ? null
+            : metric(metrics, "Browser", navigator.userAgent || "Unknown");
         const network = metric(metrics, "Network", navigator.onLine ? "Online" : "Offline");
         const auth = metric(metrics, "Authentication");
         const serviceWorker = metric(metrics, "Service worker");
@@ -272,6 +297,7 @@
         return {
             category: "environment",
             version,
+            apkVersion,
             platform,
             browser,
             network,
@@ -285,17 +311,20 @@
         const panel = card(
             target,
             "Performance",
-            "Show live frame-rate and VSync telemetry while using the app.",
+            "Tune rendering speed, animations, glass effects, and compositor overhead.",
         );
-        const row = document.getElementById(
-            target.id.startsWith("mobile-")
-                ? "mobile-hfr-hud-entry"
-                : "desktop-hfr-hud-entry",
-        );
-        if (row) {
-            row.hidden = false;
-            panel.appendChild(row);
-        }
+        const isMobile = target.id.startsWith("mobile-");
+        [
+            isMobile ? "mobile-perf-no-animations-entry" : "desktop-perf-no-animations-entry",
+            isMobile ? "mobile-perf-reduce-blur-entry" : "desktop-perf-reduce-blur-entry",
+            isMobile ? "mobile-perf-reduce-shadows-entry" : "desktop-perf-reduce-shadows-entry",
+        ].forEach((id) => {
+            const row = document.getElementById(id);
+            if (row) {
+                row.hidden = false;
+                panel.appendChild(row);
+            }
+        });
         return { category: "performance" };
     }
 
@@ -303,9 +332,16 @@
         const panel = card(
             target,
             "Experimental",
-            "Preview unreleased UI experiments in Notoz. Changes take effect immediately.",
+            "Preview unreleased UI and telemetry experiments in Notoz. Changes take effect immediately.",
         );
         const isMobile = target.id.startsWith("mobile-");
+        const hudRow = document.getElementById(
+            isMobile ? "mobile-hfr-hud-entry" : "desktop-hfr-hud-entry",
+        );
+        if (hudRow) {
+            hudRow.hidden = false;
+            panel.appendChild(hudRow);
+        }
         const row = document.getElementById(
             isMobile ? "mobile-glisse-ios-entry" : "desktop-glisse-ios-entry",
         );
@@ -398,6 +434,9 @@
 
     async function refresh() {
         assertEnabled();
+        if (appVersion === "Unknown" || (isNativeRuntime() && !nativeApkVersion)) {
+            await loadVersion();
+        }
         const user = await getCurrentUser();
         const storage = user?.id
             ? await readStorage(user.id)
@@ -431,9 +470,30 @@
                     : "Not available";
                 view.status.textContent = user?.id ? "" : "Sign in to inspect this account's local notes.";
             } else if (view.category === "environment") {
-                view.version.textContent = appVersion;
+                const isNative = isNativeRuntime();
+                const versionLabelEl = view.version.previousElementSibling;
+                if (versionLabelEl) {
+                    versionLabelEl.textContent = isNative ? "OTA app version" : "App version";
+                }
+                view.version.textContent = formatVersionLabel(appVersion);
+                if (view.apkVersion) {
+                    const apkRow = view.apkVersion.closest(".dev-tools-metric");
+                    if (apkRow) apkRow.hidden = !isNative;
+                    view.apkVersion.textContent = nativeApkVersion || "Unavailable";
+                } else if (isNative) {
+                    const apkEl = metric(view.version.closest(".dev-tools-metrics"), "APK version", nativeApkVersion || "Unavailable");
+                    const versionRow = view.version.closest(".dev-tools-metric");
+                    if (versionRow?.parentElement && apkEl?.parentElement) {
+                        versionRow.after(apkEl.parentElement);
+                    }
+                    view.apkVersion = apkEl;
+                }
+                if (view.browser) {
+                    const browserRow = view.browser.closest(".dev-tools-metric");
+                    if (browserRow) browserRow.hidden = isNative;
+                    if (!isNative) view.browser.textContent = navigator.userAgent || "Unknown";
+                }
                 view.platform.textContent = navigator.platform || "Unknown";
-                view.browser.textContent = navigator.userAgent || "Unknown";
                 view.network.textContent = navigator.onLine ? "Online" : "Offline";
                 view.auth.textContent = environment.auth;
                 view.serviceWorker.textContent = environment.serviceWorker;
@@ -479,9 +539,11 @@
             const report = {
                 generatedAt: new Date().toISOString(),
                 appVersion,
+                ...(nativeApkVersion ? { apkVersion: nativeApkVersion } : {}),
                 environment: {
+                    native: isNativeRuntime(),
                     platform: navigator.platform || "Unknown",
-                    userAgent: navigator.userAgent || "Unknown",
+                    ...(isNativeRuntime() ? {} : { userAgent: navigator.userAgent || "Unknown" }),
                     language: navigator.language || "Unknown",
                     online: navigator.onLine,
                     serviceWorkerSupported: "serviceWorker" in navigator,
@@ -533,6 +595,33 @@
             appVersion = data.version || "Unknown";
         } catch (error) {
             console.warn("[Dev Tools] Could not read app version:", error);
+        }
+
+        const plugins = window.Capacitor?.Plugins || {};
+        if (isNativeRuntime()) {
+            try {
+                const updater = plugins.CapacitorUpdater;
+                if (updater && typeof updater.current === "function") {
+                    const current = await updater.current();
+                    const otaVer = current?.bundle?.version;
+                    if (otaVer && otaVer !== "builtin") {
+                        appVersion = otaVer;
+                    }
+                }
+            } catch (_) {}
+
+            try {
+                const appPlugin = plugins.App;
+                if (appPlugin && typeof appPlugin.getInfo === "function") {
+                    const info = await appPlugin.getInfo();
+                    if (info?.version) {
+                        const baseVer = formatVersionLabel(info.version);
+                        nativeApkVersion = info.build ? `${baseVer} (build ${info.build})` : baseVer;
+                    }
+                }
+            } catch (error) {
+                console.warn("[Dev Tools] Could not read native APK version:", error);
+            }
         }
     }
 

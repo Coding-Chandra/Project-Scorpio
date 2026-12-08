@@ -50,20 +50,6 @@
   }
 }
 
-@keyframes presetPop {
-  0% {
-    transform: scale(0.8);
-    opacity: 0;
-  }
-  70% {
-    transform: scale(1.08);
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
 @keyframes rowPress {
   0% {
     transform: scale(1);
@@ -552,63 +538,46 @@ h2:nth-of-type(2) { animation-delay: 0.15s; }
 
 #md3ePresets {
   display: none;
-  padding: 14px 16px;
-  gap: 14px;
-  opacity: 0;
-  animation: slideDown 0.3s ease-out forwards;
-  animation-delay: 0.2s;
 }
 
 #md3ePresets.visible {
-  display: flex;
-  opacity: 1;
+  display: block;
 }
 
-.preset-row {
+.preset-choice {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 14px;
+  gap: 10px;
+  position: relative;
+  z-index: 1;
 }
 
-.label-preset {
-  font-size: 14px;
-  color: var(--text-dim);
-  white-space: nowrap;
-}
-
-.preset {
-  width: 28px;
-  height: 28px;
+.preset-swatch {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
   border-radius: 50%;
   border: 2px solid transparent;
   cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-  animation: presetPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-  opacity: 0;
+  flex: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.preset:nth-child(2) { animation-delay: 0.1s; }
-.preset:nth-child(3) { animation-delay: 0.15s; }
-.preset:nth-child(4) { animation-delay: 0.2s; }
-.preset:nth-child(5) { animation-delay: 0.25s; }
-.preset:nth-child(6) { animation-delay: 0.3s; }
-
-.preset:active {
-  transform: scale(0.85);
+.preset-swatch:active {
+  transform: scale(0.88);
 }
 
-.preset.active {
+.preset-swatch.active {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.2);
-  animation: checkmarkScale 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
-.preset.blue   { background: #4285F4; }
-.preset.green  { background: #46707c; }
-.preset.purple { background: #6750A4; }
-.preset.sand   { background: #C2B280; }
-.preset.mono   { background: #555555; }
+.preset-swatch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
 
 /* =====================================================
    ACCESSIBILITY
@@ -627,11 +596,6 @@ h2:nth-of-type(2) { animation-delay: 0.15s; }
    ===================================================== */
 
 @media (max-width: 768px) {
-  .preset {
-    width: 24px;
-    height: 24px;
-  }
-
   .row {
     padding: 10px 16px;
     min-height: 44px;
@@ -656,26 +620,6 @@ h2:nth-of-type(2) { animation-delay: 0.15s; }
     <span class="check"></span>
   </div>
 
-  <div class="row" id="md3ePresets">
-    <div style="display:flex; flex-direction:column; gap:10px; width:100%;">
-      <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
-        <span class="label-preset" style="font-weight:600;">MD3E Palette:</span>
-        <button id="monetSwitchBtn" type="button" onclick="toggleMonetTheme()" style="background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.22); border-radius:14px; padding:4px 11px; font-size:12px; color:var(--text); cursor:pointer; display:flex; align-items:center; gap:6px; transition:all 0.2s ease;">
-          <span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:conic-gradient(from 180deg at 50% 50%, #4285F4 0deg, #34A853 90deg, #FBBC05 180deg, #EA4335 270deg, #4285F4 360deg);"></span>
-          <span id="monetSwitchLabel">System Monet</span>
-        </button>
-      </div>
-      <div class="preset-row">
-        <span class="label-preset">Presets:</span>
-        <div class="preset blue"   onclick="setPreset('#4285F4')" title="Ocean"></div>
-        <div class="preset green"  onclick="setPreset('#46707c')" title="Slate"></div>
-        <div class="preset purple" onclick="setPreset('#6750A4')" title="Violet"></div>
-        <div class="preset sand"   onclick="setPreset('#C2B280')" title="Sand"></div>
-        <div class="preset mono"   onclick="setPreset('#555555')" title="Graphite"></div>
-      </div>
-    </div>
-  </div>
-
   <div class="row" id="ui-nothing" onclick="setUI('nothing')">
     <span class="label">Nothing OS</span>
     <span class="check"></span>
@@ -696,6 +640,29 @@ h2:nth-of-type(2) { animation-delay: 0.15s; }
   <div class="row" id="mode-system" onclick="setMode('system')">
     <span class="label">System</span>
     <span class="check"></span>
+  </div>
+</div>
+
+<div id="md3ePaletteSection" hidden>
+  <h2>Material You Palette</h2>
+  <div class="card" id="md3ePresets">
+    <div class="row">
+      <span class="label">Presets</span>
+      <div class="preset-choice">
+        <button class="preset-swatch" type="button" data-seed="#4285F4" style="background:#4285F4" title="Ocean" aria-label="Ocean preset" aria-pressed="false" onclick="setPreset('#4285F4')"></button>
+        <button class="preset-swatch" type="button" data-seed="#46707c" style="background:#46707c" title="Slate" aria-label="Slate preset" aria-pressed="false" onclick="setPreset('#46707c')"></button>
+        <button class="preset-swatch" type="button" data-seed="#6750A4" style="background:#6750A4" title="Violet" aria-label="Violet preset" aria-pressed="false" onclick="setPreset('#6750A4')"></button>
+        <button class="preset-swatch" type="button" data-seed="#C2B280" style="background:#C2B280" title="Sand" aria-label="Sand preset" aria-pressed="false" onclick="setPreset('#C2B280')"></button>
+        <button class="preset-swatch" type="button" data-seed="#555555" style="background:#555555" title="Graphite" aria-label="Graphite preset" aria-pressed="false" onclick="setPreset('#555555')"></button>
+      </div>
+    </div>
+    <div class="row" id="monetPreset" onclick="toggleMonetTheme()">
+      <div class="filter-option-copy">
+        <span class="label">System Monet</span>
+        <span class="filter-option-description" id="monetPresetStatus">Use device dynamic colors.</span>
+      </div>
+      <span class="check"></span>
+    </div>
   </div>
 </div>
 
@@ -766,6 +733,7 @@ h2:nth-of-type(2) { animation-delay: 0.15s; }
 const UI_KEY = "ui-theme";
 const MODE_KEY = "notozApp_theme";
 const SEED_KEY = "md3e-seed";
+const LAST_PRESET_KEY = "md3e-last-preset-seed";
 const MONET_KEY = "md3e-monet-enabled";
 const LG_FILTER_KEY = "notozApp_lg_filter_enabled";
 const LG_ENGINE_KEY = "notozApp_lg_engine";
@@ -803,34 +771,27 @@ function setMode(v) {
 }
 
 function updateMonetUI(isMonet) {
-  const btn = document.getElementById("monetSwitchBtn");
-  const label = document.getElementById("monetSwitchLabel");
-  if (!btn) return;
-  if (isMonet) {
-    btn.style.background = "rgba(66, 133, 244, 0.28)";
-    btn.style.borderColor = "rgba(66, 133, 244, 0.75)";
-    btn.style.boxShadow = "0 0 10px rgba(66, 133, 244, 0.4)";
-    if (label) label.textContent = "System Monet (Active)";
-    document.querySelectorAll(".preset").forEach(p => p.classList.remove("active"));
-  } else {
-    btn.style.background = "rgba(255,255,255,0.12)";
-    btn.style.borderColor = "rgba(255,255,255,0.22)";
-    btn.style.boxShadow = "none";
-    if (label) label.textContent = "System Monet";
-  }
+  document.getElementById("monetPreset")?.classList.toggle("selected", isMonet);
+  const status = document.getElementById("monetPresetStatus");
+  if (status) status.textContent = isMonet ? "Using device dynamic colors." : "Use device dynamic colors.";
 }
 
 function toggleMonetTheme() {
   const currentlyMonet = localStorage.getItem(MONET_KEY) === "true";
   if (currentlyMonet) {
-    // Switch back to preset colors
+    // Switch back to saved preset color (not Monet's overwritten seed)
     localStorage.setItem(MONET_KEY, "false");
-    const lastSeed = localStorage.getItem(SEED_KEY) || "#6750A4";
+    const lastSeed = localStorage.getItem(LAST_PRESET_KEY) || "#6750A4";
+    localStorage.setItem(SEED_KEY, lastSeed);
     applySeed(lastSeed);
     updateMonetUI(false);
-    window.parent.postMessage({ type: "SET_MD3E_COLOR", color: lastSeed, isMonet: false }, window.location.origin);
+    window.parent.postMessage({ type: "SET_MD3E_COLOR", color: lastSeed, seed: lastSeed, isMonet: false }, window.location.origin);
   } else {
-    // Switch to system Monet dynamic colors
+    // Preserve current non-Monet seed before applying system Monet
+    const currentSeed = localStorage.getItem(SEED_KEY);
+    if (currentSeed && /^#[0-9a-f]{6}$/i.test(currentSeed)) {
+      localStorage.setItem(LAST_PRESET_KEY, currentSeed);
+    }
     localStorage.setItem(MONET_KEY, "true");
     let monetSeed = null;
     try {
@@ -847,16 +808,17 @@ function toggleMonetTheme() {
     localStorage.setItem(SEED_KEY, monetSeed);
     applySeed(monetSeed);
     updateMonetUI(true);
-    window.parent.postMessage({ type: "SET_MD3E_COLOR", color: monetSeed, isMonet: true }, window.location.origin);
+    window.parent.postMessage({ type: "SET_MD3E_COLOR", color: monetSeed, seed: monetSeed, isMonet: true }, window.location.origin);
   }
 }
 
 function setPreset(hex) {
   localStorage.setItem(MONET_KEY, "false");
+  localStorage.setItem(LAST_PRESET_KEY, hex);
   localStorage.setItem(SEED_KEY, hex);
   applySeed(hex);
   updateMonetUI(false);
-  window.parent.postMessage({ type: "SET_MD3E_COLOR", color: hex, isMonet: false }, window.location.origin);
+  window.parent.postMessage({ type: "SET_MD3E_COLOR", color: hex, seed: hex, isMonet: false }, window.location.origin);
 }
 
 function toggleLGFilter() {
@@ -960,7 +922,7 @@ function applyUI(v) {
   document.getElementById("lgFilterSection").hidden = v !== "ios";
   applyLGFilter(localStorage.getItem(LG_FILTER_KEY) === "true");
   
-  // Show/hide presets with animation
+  document.getElementById("md3ePaletteSection").hidden = v !== "md3e";
   const presetsRow = document.getElementById("md3ePresets");
   if (v === "md3e") {
     presetsRow.classList.add("visible");
@@ -984,10 +946,11 @@ function applySeed(hex) {
     "--md-seed",
     `${parseInt(v.slice(0, 2), 16)},${parseInt(v.slice(2, 4), 16)},${parseInt(v.slice(4, 6), 16)}`
   );
-  document.querySelectorAll(".preset").forEach(p => p.classList.remove("active"));
-  if (!isMonet) {
-    document.querySelector(`.preset[onclick*="${hex}"]`)?.classList.add("active");
-  }
+  document.querySelectorAll("#md3ePresets [data-seed]").forEach(p => {
+    const selected = !isMonet && p.getAttribute("data-seed") === hex;
+    p.classList.toggle("active", selected);
+    p.setAttribute("aria-pressed", String(selected));
+  });
   updateMonetUI(isMonet);
 }
 
@@ -1001,6 +964,26 @@ window.addEventListener("storage", (e) => {
     e.key === UI_KEY
   ) {
     applyLGFilter(localStorage.getItem(LG_FILTER_KEY) === "true");
+  }
+  if (e.key === SEED_KEY || e.key === MONET_KEY) {
+    applySeed(localStorage.getItem(SEED_KEY) || "#6750A4");
+  }
+});
+
+window.addEventListener("message", (event) => {
+  if (event.origin !== window.location.origin) return;
+  const data = event.data || {};
+  if (data.type === "SET_MD3E_COLOR") {
+    if (typeof data.isMonet === "boolean") {
+      localStorage.setItem(MONET_KEY, String(data.isMonet));
+    }
+    const nextSeed = data.seed || data.color || localStorage.getItem(SEED_KEY) || "#6750A4";
+    localStorage.setItem(SEED_KEY, nextSeed);
+    applySeed(nextSeed);
+  } else if (data.type === "INIT_THEME") {
+    if (data.ui) applyUI(data.ui);
+    if (data.theme) applyMode(data.theme);
+    if (data.seed) applySeed(data.seed);
   }
 });
 </script>

@@ -339,7 +339,10 @@ const AnimationUtils = {
    * @returns {boolean}
    */
   prefersReducedMotion: () => {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return (
+      document.documentElement.getAttribute('data-perf-no-animations') === 'true' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
   },
 
   /**

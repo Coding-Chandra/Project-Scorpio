@@ -8,27 +8,9 @@
     <link rel="icon" type="image/png" href="../assets/icons/logo.png">
     <link rel="apple-touch-icon" href="../assets/icons/logo.png">
     <link rel="stylesheet" href="../css/glisse-ios.css">
-    <script>
-    (function () {
-      const root = document.documentElement;
-      const ui = localStorage.getItem("ui-theme") || "ios";
-      root.setAttribute("data-ui", ui);
-      const mode = localStorage.getItem("notozApp_theme");
-      if (mode) root.setAttribute("data-theme", mode);
-      if (ui === "md3e") {
-        const hex = localStorage.getItem("md3e-seed");
-        if (hex) {
-          const v = hex.replace("#", "");
-          root.style.setProperty(
-            "--md-seed",
-            `${parseInt(v.slice(0,2),16)},${parseInt(v.slice(2,4),16)},${parseInt(v.slice(4,6),16)}`
-          );
-        }
-      }
-    })();
-  </script>
+    <link rel="stylesheet" href="../css/subpage-themes.css">
+    <script src="../js/subpage-theme.js"></script>
     <style>
-        @import url(./src/assets/fonts/SFR.ttf);
 
         :root {
             /* Apple Dark Mode Palette */
@@ -252,26 +234,6 @@
         </div>
     </div>
 
-<script>
-    const updateTheme = (t) => {
-        if (t) document.documentElement.setAttribute('data-theme', t);
-    };
-
-    // 1. Check local storage (for solo view)
-    updateTheme(localStorage.getItem('notozApp_theme') || 'light');
-
-    // 2. Catch the message from account.html (for iframe view)
-    window.addEventListener('message', (e) => {
-        if (e.origin === window.location.origin && e.data?.type === 'INIT_THEME') {
-            updateTheme(e.data.theme);
-        }
-    });
-
-    // 3. Sync if user changes theme in another tab
-    window.addEventListener('storage', (e) => {
-        if (e.key === 'notozApp_theme') updateTheme(e.newValue);
-    });
-</script>
 <script src="../js/glisse-ios.js"></script>
 </body>
 </html>

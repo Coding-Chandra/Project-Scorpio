@@ -313,12 +313,14 @@ summary:focus-visible,
 }
 
 #mobile-settings-list[hidden],
+#mobile-notifications-page[hidden],
 #mobile-security-page[hidden],
 #mobile-locked-folder-page[hidden] {
     display: none !important;
 }
 
 #mobile-security-page .header-main h1,
+#mobile-notifications-page .header-main h1,
 #mobile-locked-folder-page .header-main h1 {
     font-size: 28px;
 }
@@ -375,6 +377,14 @@ button.locked-folder-notif-toggle {
     cursor: pointer;
 }
 
+button.notification-type-toggle {
+    appearance: none;
+    -webkit-appearance: none;
+    padding: 0;
+    flex: 0 0 auto;
+    cursor: pointer;
+}
+
 .notifToggle[data-checked="true"] {
     background: var(--toggle-on);
 }
@@ -398,9 +408,9 @@ button.locked-folder-notif-toggle {
 /* --- Notifications / Toast System --- */
 .notif {
     position: relative;
-    padding: 16px 20px;
-    padding-right: 40px;
-    border-radius: 22px;
+    padding: 12px 16px;
+    padding-right: 38px;
+    border-radius: 18px;
     background: var(--notification-bg);
     color: var(--text-main);
     font-size: 14px;
@@ -427,8 +437,8 @@ button.locked-folder-notif-toggle {
 
 .notif-close {
     position: absolute;
-    top: 10px;
-    right: 10px;
+    top: 8px;
+    right: 8px;
     width: 22px;
     height: 22px;
     display: flex;
@@ -1105,7 +1115,7 @@ html[data-ui="nothing"] .notifToggle[data-checked="true"] .notifThumb {
 }
 
 html[data-ui="nothing"] .notif {
-    padding: 16px 20px;
+    padding: 12px 16px;
     border-radius: 16px;
     backdrop-filter: blur(var(--blur-m)) saturate(1.5);
 }
@@ -1179,7 +1189,7 @@ html[data-ui="md3e"][data-theme="dark"] .btn-secondary:active {
 }
 
 html[data-ui="md3e"] .notif {
-    padding: 16px 20px;
+    padding: 12px 16px;
     border-radius: 16px;
     backdrop-filter: blur(var(--blur-m)) saturate(1.5);
 }
@@ -3149,4 +3159,116 @@ html[data-ui="md3e"] #desktop-hfr-hud-entry {
         display: grid;
         grid-template-columns: 1fr;
     }
+}
+
+/* ============================================
+   OTA CHANGELOG MODAL CARDS (Theme Synced)
+   ============================================ */
+.ota-changelog-summary {
+    margin: 0 0 10px 0;
+    color: var(--text-dim);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.ota-changelog-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 240px;
+    overflow-y: auto;
+    text-align: left;
+    padding-right: 2px;
+}
+
+.ota-changelog-card {
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--text-main) 6%, transparent);
+    border: 1px solid var(--sep, rgba(128, 128, 128, 0.2));
+}
+
+.ota-changelog-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 0.5px solid var(--sep, rgba(128, 128, 128, 0.2));
+}
+
+.ota-changelog-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.ota-changelog-date {
+    color: var(--text-dim);
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.ota-changelog-items {
+    margin: 0;
+    padding-left: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    color: var(--text-main);
+    font-size: 12.5px;
+    line-height: 1.4;
+}
+
+.ota-changelog-items li::marker {
+    color: var(--accent);
+}
+
+/* Material You 3 Expressive (MD3E) Seed Sync */
+html[data-ui="md3e"] .ota-changelog-card {
+    border-radius: 18px;
+    border: none;
+    background: color-mix(in srgb, rgb(var(--md-seed, 103, 80, 164)) 12%, var(--bg-main));
+    font-family: "Google Sans", sans-serif;
+}
+
+html[data-ui="md3e"] .ota-changelog-badge {
+    background: color-mix(in srgb, rgb(var(--md-seed, 103, 80, 164)) 20%, transparent);
+    color: rgb(var(--md-seed, 103, 80, 164));
+}
+
+html[data-ui="md3e"][data-theme="dark"] .ota-changelog-badge {
+    color: color-mix(in srgb, rgb(var(--md-seed, 208, 188, 255)) 78%, white);
+}
+
+html[data-ui="md3e"] .ota-changelog-items li::marker {
+    color: rgb(var(--md-seed, 103, 80, 164));
+}
+
+/* Nothing OS Monospace & Red Marker Sync */
+html[data-ui="nothing"] .ota-changelog-card {
+    border-radius: 14px;
+    border: 1px solid var(--sep, rgba(128, 128, 128, 0.25));
+    background: color-mix(in srgb, var(--text-main) 4%, transparent);
+}
+
+html[data-ui="nothing"] .ota-changelog-head {
+    border-bottom-style: dashed;
+}
+
+html[data-ui="nothing"] .ota-changelog-badge {
+    font-family: "NType82", "Space Mono", ui-monospace, monospace;
+    background: rgba(215, 25, 33, 0.14);
+    color: #d71921;
+}
+
+html[data-ui="nothing"] .ota-changelog-items li::marker {
+    color: #d71921;
 }

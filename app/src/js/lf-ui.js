@@ -350,9 +350,13 @@
                 return isMobile();
             }
 
+            const isNoAnim = () =>
+                document.documentElement.getAttribute('data-perf-no-animations') === 'true' ||
+                window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
             function animateKeypad(show) {
                 if (
-                    window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+                    isNoAnim() ||
                     typeof pad.animate !== 'function'
                 ) {
                     return null;
@@ -500,7 +504,7 @@
 
                 completing = true;
 
-                if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                if (isNoAnim()) {
                     finish(result);
                     return;
                 }
@@ -510,7 +514,7 @@
             }
 
             function animateFailure() {
-                if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                if (isNoAnim()) {
                     return;
                 }
 

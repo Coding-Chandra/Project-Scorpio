@@ -201,8 +201,17 @@ window.changePassword = changePassword;
 // Completion is guaranteed by a fallback timer: `animationend` never fires if the keyframes
 // are missing, reduced-motion is on, or the element is hidden. It also bubbles up from
 // child elements, so only the element's own animation counts.
+const isPerfNoAnim = () =>
+    document.documentElement.getAttribute('data-perf-no-animations') === 'true' ||
+    Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
 const animate = (element, animationName, duration = 300, onComplete = null) => {
     if (!element) return;
+    if (isPerfNoAnim()) {
+        element.style.animation = '';
+        if (onComplete) onComplete();
+        return;
+    }
 
     let done = false;
     let fallbackTimer = null;
@@ -297,7 +306,7 @@ window.openPortal = (url) => {
 
     const reveal = () => {
         if (openId !== portalOpenId) return;
-        frame.style.transition = 'opacity 0.4s ease-out';
+        frame.style.transition = isPerfNoAnim() ? 'none' : 'opacity 0.4s ease-out';
         frame.style.opacity = '1';
     };
 
@@ -332,9 +341,19 @@ window.closePortal = () => {
     const nav = layer.querySelector('.portal-nav');
     if (nav) animate(nav, 'drawerSlideOut', 300);
 
+    clearTimeout(portalCloseTimer);
+    if (isPerfNoAnim()) {
+        portalCloseTimer = null;
+        layer.classList.remove('active');
+        if (frame) {
+            frame.style.opacity = '0';
+            frame.src = 'about:blank';
+        }
+        return;
+    }
+
     // Timer-driven on purpose. This used to wait for `animationend`, which can fail to
     // fire and leave the portal stuck open.
-    clearTimeout(portalCloseTimer);
     portalCloseTimer = setTimeout(() => {
         layer.classList.remove('active');
         if (frame) frame.style.opacity = '0';
@@ -429,6 +448,15 @@ const SettingsDialog = {
         };
     },
 
+    closeTimer: null,
+
+    cancelPendingClose() {
+        if (this.closeTimer) {
+            clearTimeout(this.closeTimer);
+            this.closeTimer = null;
+        }
+    },
+
     cancelActiveAnimation() {
         if (!this.modalBox) return;
         const animations = this.modalBox.getAnimations ? this.modalBox.getAnimations() : [];
@@ -444,18 +472,21 @@ const SettingsDialog = {
 
     playAnimation(keyframes, duration, easing) {
         if (!this.modalBox) return;
-
-        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const finalDuration = reducedMotion ? Math.min(duration, 120) : duration;
-        const finalEasing = reducedMotion ? 'ease-out' : easing;
-
         this.cancelActiveAnimation();
+
+        if (isPerfNoAnim()) {
+            this.modalBox.style.willChange = 'auto';
+            const last = keyframes && keyframes.length ? keyframes[keyframes.length - 1] : null;
+            this.modalBox.style.transform = last?.transform || '';
+            return;
+        }
+
         this.modalBox.style.willChange = 'transform';
         this.modalBox.style.transformOrigin = 'center center';
 
         const animation = this.modalBox.animate(keyframes, {
-            duration: finalDuration,
-            easing: finalEasing,
+            duration,
+            easing,
             fill: 'forwards'
         });
 
@@ -473,6 +504,16 @@ const SettingsDialog = {
 
     openWithAnimation(source) {
         if (!this.overlay || !this.modalBox) return;
+        this.cancelPendingClose();
+        this.cancelActiveAnimation();
+
+        if (isPerfNoAnim()) {
+            this.setSource(source);
+            this.modalBox.style.transformOrigin = 'center center';
+            this.modalBox.style.transform = '';
+            this.overlay.classList.add('show');
+            return;
+        }
 
         const sourceObj = this.setSource(source);
         const rect = this.modalBox.getBoundingClientRect();
@@ -500,6 +541,28 @@ const SettingsDialog = {
 
     closeWithAnimation() {
         if (!this.overlay || !this.overlay.classList.contains('show') || !this.modalBox) return;
+        this.cancelPendingClose();
+
+        const finalizeClose = () => {
+            this.closeTimer = null;
+            this.overlay.classList.remove('show');
+            this.overlay.style.display = 'none';
+            if (this.modalBox) {
+                this.modalBox.style.transform = '';
+                this.modalBox.style.transformOrigin = 'center center';
+                this.modalBox.classList.remove('change-password-modal');
+            }
+            inputContainer.innerHTML = '';
+            confirmBtn.disabled = false;
+            confirmBtn.innerText = 'Confirm';
+            confirmBtn.style.background = '';
+        };
+
+        if (isPerfNoAnim()) {
+            this.cancelActiveAnimation();
+            finalizeClose();
+            return;
+        }
 
         const sourceObj = this.setSource(this.lastSourceEl);
         const rect = this.modalBox.getBoundingClientRect();
@@ -516,19 +579,7 @@ const SettingsDialog = {
             { transform: `translate(${(sourceObj.x - (rect ? rect.left + rect.width / 2 : 0))}px, ${(sourceObj.y - (rect ? rect.top + rect.height / 2 : 0))}px) scale(0.08, 0.06)` }
         ], 520, 'cubic-bezier(.22, 1.12, .28, 1)');
 
-        setTimeout(() => {
-            this.overlay.classList.remove('show');
-            this.overlay.style.display = 'none';
-            if (this.modalBox) {
-                this.modalBox.style.transform = '';
-                this.modalBox.style.transformOrigin = 'center center';
-                this.modalBox.classList.remove('change-password-modal');
-            }
-            inputContainer.innerHTML = '';
-            confirmBtn.disabled = false;
-            confirmBtn.innerText = 'Confirm';
-            confirmBtn.style.background = '';
-        }, 520);
+        this.closeTimer = setTimeout(finalizeClose, 520);
     }
 };
 
@@ -537,6 +588,7 @@ window.closeCustomModal = () => {
 };
 
 window.openModal = (title, message, btnText, btnColor, actionFn, sourceEl) => {
+    SettingsDialog.cancelPendingClose();
     document.getElementById('modal-title').innerText = title;
     document.getElementById('modal-message').innerText = message;
     confirmBtn.innerText = btnText;
@@ -906,12 +958,13 @@ function showDeleteStep5() {
     };
 }
 
-function shouldShowNotifications() {
-    return localStorage.getItem('app_notifications_disabled') !== 'true';
+function shouldShowNotifications(type = 'info') {
+    return localStorage.getItem('app_notifications_disabled') !== 'true' &&
+        localStorage.getItem(`app_notification_${type}_disabled`) !== 'true';
 }
 
 function showNotification(title, message, type = 'info') {
-    if (!shouldShowNotifications()) return;
+    if (!shouldShowNotifications(type)) return;
     let container = document.getElementById('notification-container');
     if (!container) {
         container = document.createElement('div');
@@ -1258,6 +1311,28 @@ function isNotificationsEnabled() {
     return localStorage.getItem('app_notifications_disabled') !== 'true';
 }
 
+function isNotificationTypeEnabled(type) {
+    return localStorage.getItem(`app_notification_${type}_disabled`) !== 'true';
+}
+
+function syncNotificationTypeToggles() {
+    document.querySelectorAll('[data-notification-type]').forEach(toggle => {
+        const enabled = isNotificationTypeEnabled(toggle.dataset.notificationType);
+        toggle.dataset.checked = String(enabled);
+        toggle.setAttribute('aria-checked', String(enabled));
+    });
+}
+
+window.toggleNotificationType = function (type, event) {
+    event?.stopPropagation();
+    if (!['info', 'success', 'warning', 'error'].includes(type)) {
+        console.warn('[Settings] Ignored unsupported notification type:', type);
+        return;
+    }
+    localStorage.setItem(`app_notification_${type}_disabled`, String(isNotificationTypeEnabled(type)));
+    syncNotificationTypeToggles();
+};
+
 window.toggleAppNotifications = function () {
     const enabled = !isNotificationsEnabled();
     localStorage.setItem('app_notifications_disabled', enabled ? 'false' : 'true');
@@ -1317,15 +1392,23 @@ function applyWallpaperUI() {
 function updateSettingsNotificationUI() {
     const enabled = isNotificationsEnabled();
     const statusEl = document.getElementById('notificationRowStatus');
-    const thumb = document.getElementById('notificationRowThumb');
     const toggle = document.getElementById('notificationRowToggle');
-
-    if (!statusEl || !thumb || !toggle) return;
-
-    statusEl.textContent = enabled ? 'Enabled' : 'Disabled';
-    // Theme-aware toggle background/thumb colors (use CSS variables)
-    toggle.setAttribute('data-checked', enabled ? 'true' : 'false');
+    const desktopStatus = document.getElementById('desktop-notification-status');
+    const desktopToggle = document.getElementById('desktop-notification-toggle');
+    [toggle, desktopToggle].forEach(element => {
+        if (element) {
+            element.dataset.checked = String(enabled);
+            element.setAttribute('aria-checked', String(enabled));
+        }
+    });
+    if (statusEl) statusEl.textContent = enabled ? 'Enabled' : 'Disabled';
+    if (desktopStatus) desktopStatus.textContent = enabled ? 'Enabled' : 'Disabled';
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+    updateSettingsNotificationUI();
+    syncNotificationTypeToggles();
+}, { once: true });
 
 window.addEventListener("message", (event) => {
     if (event.origin !== window.location.origin) return;
@@ -1411,8 +1494,17 @@ window.addEventListener("message", (event) => {
             let color = String(event.data.color || event.data.seed || '');
             if (color && !color.startsWith('#')) color = '#' + color;
             if (!/^#[0-9a-f]{6}$/i.test(color)) break;
+            if (typeof event.data.isMonet === "boolean") {
+                localStorage.setItem("md3e-monet-enabled", String(event.data.isMonet));
+            }
             applyMD3EAccent(color);
             syncThemeToFrames();
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage(
+                    { type: "SET_MD3E_COLOR", color, seed: color, isMonet: event.data.isMonet },
+                    window.location.origin
+                );
+            }
             showNotification(
                 "Accent Color Updated",
                 `Color set to ${color}.`,

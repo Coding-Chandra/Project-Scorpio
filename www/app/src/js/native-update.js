@@ -12,6 +12,8 @@ const GITHUB_REPO = 'Coding-Chandra/Project-Scorpio';
 const API_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases/tags/ota`;
 const MANIFEST_URL =
   `https://github.com/${GITHUB_REPO}/releases/download/ota/latest.json`;
+const RAW_CHANGELOG_URL =
+  `https://raw.githubusercontent.com/${GITHUB_REPO}/main/changelog.json`;
 
 let pending = null;            // { version, url, native, apkUrl }
 let needsFullApk = false;
@@ -69,6 +71,72 @@ async function installedWebVersion() {
   }
 
   return 'Unknown';
+}
+
+function normalizeChangelog(raw) {
+  if (Array.isArray(raw)) {
+    return raw
+      .map(item => String(item ?? '').trim().replace(/^[-*•]\s+/, ''))
+      .filter(Boolean);
+  }
+  if (typeof raw === 'string') {
+    return raw
+      .split(/\r?\n/)
+      .map(line => line.trim().replace(/^[-*•]\s+/, ''))
+      .filter(Boolean);
+  }
+  return [];
+}
+
+async function fetchChangelogForVersion(version) {
+  const cleanVer = String(version || '').replace(/^v/, '');
+  if (!cleanVer) return [];
+  const http = getPlugins().CapacitorHttp;
+  const pick = (list) => {
+    if (!Array.isArray(list)) return [];
+    const hit = list.find(e => String(e?.version || '').replace(/^v/, '') === cleanVer);
+    return normalizeChangelog(hit?.highlights);
+  };
+
+  try {
+    if (http && typeof http.get === 'function') {
+      const res = await Promise.race([
+        http.get({
+          url: `${RAW_CHANGELOG_URL}?t=${Date.now()}`,
+          headers: { 'Accept': 'application/json', 'Cache-Control': 'no-cache' },
+          connectTimeout: 3000,
+          readTimeout: 3000
+        }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3500))
+      ]);
+      if (res && res.status >= 200 && res.status < 300) {
+        const parsed = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
+        const items = pick(parsed);
+        if (items.length) return items;
+      }
+    }
+  } catch (_) {}
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    try {
+      const res = await fetch(`${RAW_CHANGELOG_URL}?t=${Date.now()}`, { cache: 'no-store', signal: controller.signal });
+      if (res.ok) return pick(await res.json());
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch (_) {}
+
+  return [];
+}
+
+async function withFallbackChangelog(manifest) {
+  if (!manifest || (Array.isArray(manifest.changelog) && manifest.changelog.length)) {
+    return manifest;
+  }
+  const fallback = await fetchChangelogForVersion(manifest.version);
+  return { ...manifest, changelog: fallback };
 }
 
 async function fetchManifest() {
@@ -130,12 +198,13 @@ async function fetchManifest() {
           const parsed = JSON.parse(apiData.body.trim());
           if (parsed && parsed.version) {
             console.log('[Native Update] Resolved OTA manifest from release body:', parsed.version);
-            return {
+            return await withFallbackChangelog({
               version: String(parsed.version).replace(/^v/, ''),
               native: String(parsed.native || '1'),
               checksum: parsed.checksum || '',
-              url: parsed.url || `https://github.com/${GITHUB_REPO}/releases/download/ota/notoz-${parsed.version}.zip`
-            };
+              url: parsed.url || `https://github.com/${GITHUB_REPO}/releases/download/ota/notoz-${parsed.version}.zip`,
+              changelog: normalizeChangelog(parsed.changelog)
+            });
           }
         } catch (_) {}
       }
@@ -153,12 +222,13 @@ async function fetchManifest() {
           bundles.sort((a, b) => (isNewer(a.version, b.version) ? -1 : 1));
           const best = bundles[0];
           console.log('[Native Update] Resolved OTA manifest from assets:', best.version);
-          return {
+          return await withFallbackChangelog({
             version: best.version,
             url: best.url,
             native: '1',
-            checksum: ''
-          };
+            checksum: '',
+            changelog: normalizeChangelog(apiData.body)
+          });
         }
       }
     }
@@ -195,12 +265,13 @@ async function fetchManifest() {
 
       if (res && res.status >= 200 && res.status < 300) {
         const data = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
-        return {
+        return await withFallbackChangelog({
           version: String(data.version).replace(/^v/, ''),
           native: String(data.native || '1'),
           checksum: data.checksum || '',
-          url: data.url
-        };
+          url: data.url,
+          changelog: normalizeChangelog(data.changelog)
+        });
       }
     }
   } catch (err) {
@@ -307,8 +378,23 @@ export async function performNativeUpdate(onProgress) {
       downloadOpts.checksum = pending.checksum;
     }
     const bundle = await updater.download(downloadOpts);
-    onProgress?.(100);
-    await updater.set(bundle);   // swaps bundle + reloads the WebView
+    onProgress?.(100, 'restarting');
+
+    const nativeBridge = typeof window !== 'undefined' ? window.NotozNativeBridge : null;
+    const canColdRestart = Boolean(nativeBridge && typeof nativeBridge.scheduleAppRestart === 'function');
+
+    if (canColdRestart) {
+      // Schedule full process kill + relaunch on the native Android Looper before updater.set() destroys the JS context.
+      nativeBridge.scheduleAppRestart(500);
+      try {
+        await updater.set(bundle);
+      } catch (err) {
+        nativeBridge.cancelScheduledRestart?.();
+        throw err;
+      }
+    } else {
+      await updater.set(bundle);   // fallback for older APK shells without Phoenix restart bridge
+    }
   } finally {
     if (listener && typeof listener.remove === 'function') {
       listener.remove();

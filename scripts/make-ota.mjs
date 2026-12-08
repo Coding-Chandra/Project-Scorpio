@@ -11,7 +11,7 @@
 // know they need a full APK instead of an OTA zip.
 
 import { execSync } from 'node:child_process';
-import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 
@@ -23,6 +23,33 @@ if (!version || !baseUrl) {
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
 const native = process.env.NATIVE_VERSION || pkg.nativeVersion || '1';
+const cleanVer = String(version).replace(/^v/, '');
+
+function resolveChangelog() {
+  try {
+    if (existsSync('changelog.json')) {
+      const entries = JSON.parse(readFileSync('changelog.json', 'utf8'));
+      if (Array.isArray(entries)) {
+        const match = entries.find((e) => String(e?.version || '').replace(/^v/, '') === cleanVer);
+        if (match && Array.isArray(match.highlights) && match.highlights.length > 0) {
+          return match.highlights.map((item) => String(item).trim()).filter(Boolean);
+        }
+      }
+    }
+  } catch (_) {}
+
+  try {
+    const raw = execSync('git log -n 8 --pretty=format:%s', { encoding: 'utf8' });
+    const lines = raw
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter((s) => s && !/^ota:\s*release web update/i.test(s))
+      .slice(0, 6);
+    if (lines.length > 0) return lines;
+  } catch (_) {}
+
+  return [`Web update v${cleanVer}`];
+}
 
 const out = 'ota-out';
 mkdirSync(out, { recursive: true });
@@ -40,12 +67,14 @@ if (process.platform === 'win32') {
 // Compute SHA-256 checksum of the generated zip bundle (required by Capgo updater)
 const zipBytes = readFileSync(zipPath);
 const checksum = createHash('sha256').update(zipBytes).digest('hex');
+const changelog = resolveChangelog();
 
 const manifest = {
   version,
   native,
   checksum,
   url: `${baseUrl.replace(/\/$/, '')}/${zipName}`,
+  changelog,
 };
 writeFileSync(path.join(out, 'latest.json'), JSON.stringify(manifest, null, 2));
 console.log('OTA bundle ready with checksum:', manifest);

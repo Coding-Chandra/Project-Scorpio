@@ -55,6 +55,9 @@
   const reducedMotion = window.matchMedia
     ? window.matchMedia('(prefers-reduced-motion: reduce)')
     : { matches: false };
+  const isReducedMotion = () =>
+    document.documentElement.getAttribute('data-perf-no-animations') === 'true' ||
+    Boolean(reducedMotion.matches);
 
 
   /* ---------------------------------------------
@@ -512,7 +515,7 @@
 
       const canAnimate =
         this.ui.isMobile &&
-        !reducedMotion.matches &&
+        !isReducedMotion() &&
         from !== view &&
         PANE_ID[from] && PANE_ID[view] &&
         typeof Element.prototype.animate === 'function';
@@ -866,7 +869,7 @@
       gs.top.style.display = 'flex';
       gs.dest.style.display = 'flex';
     }
-    if (reducedMotion.matches) { endGesture(gs); return; }
+    if (isReducedMotion()) { endGesture(gs); return; }
 
     // Where everything is right now, then hand over from inline drag values to animations
     const frame0 = gFrame(gs, p0);

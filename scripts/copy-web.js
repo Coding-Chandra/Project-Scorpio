@@ -19,6 +19,7 @@ const WWW = path.join(ROOT, 'www');
 const EXCLUDE = new Set([
   'node_modules', 'android', 'www', '.git', '.github', 'scripts',
   'package.json', 'package-lock.json',
+  'SECURITY-REVIEW.md',
   'capacitor.config.json', 'capacitor.config.ts',
   'structure.ini', 'working of sw'
 ]);
@@ -34,7 +35,7 @@ const WWW_ONLY = new Set([
 function shouldSkip(name) {
   if (name.startsWith('.') && name !== '.well-known') return true;
   if (name.endsWith('.backup.old') || name.endsWith('.bak') || name.endsWith('.old') || name.endsWith('.tmp')) return true;
-  if (name === 'structure.ini' || name === 'working of sw' || name === 'Thumbs.db' || name === '.DS_Store') return true;
+  if (name === 'structure.ini' || name === 'working of sw' || name === 'Thumbs.db' || name === '.DS_Store' || name === 'avatar-test.html') return true;
   if (name === 'notoz-recovery' || name === 'node_modules') return true;
   return false;
 }

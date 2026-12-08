@@ -1,0 +1,53 @@
+[
+  {
+    "version": "2.6.093",
+    "date": "2026-12-08",
+    "highlights": [
+      "Added the HFR Motion demo with interactive 120Hz/144Hz components, spring tuning, stress testing, and live telemetry",
+      "Added native notification settings with per-type controls and a Locked Folder notifications switch",
+      "Slightly reduced notification toast spacing while preserving their existing content and behavior"
+    ]
+  },
+  {
+    "version": "2.6.092",
+    "date": "2026-12-08",
+    "highlights": [
+      "Cold kill-and-relaunch OTA update strategy on Android with clean native restart",
+      "Theme-synced OTA changelog modal in Settings and What's New preview inside update dialogs",
+      "Dynamic backdrop-aware text contrast and Clear Liquid Glass polish across menus, dialogs, Locked Folder PIN screens, and Emoji picker (plus notification blur fix)",
+      "Minimal compact Liquid Glass HFR Telemetry HUD across iOS, MD3E, and Nothing themes (moved to Dev Tools -> Experimental)",
+      "Dev Tools -> Performance toggles: Remove animations everywhere, Disable backdrop blur with semi-opaque fallbacks, and Simplify shadows",
+      "Unified avatar picker buttons and restored plain iOS blue Settings navigation back buttons",
+      "Dev Tools Environment displays native APK version alongside OTA version (Browser row removed on APK)",
+      "Fixed MD3E color lock after enabling Android System Monet, synced themes across Support/About/Privacy/Terms pages, and renamed Sponsor Me to Support Notoz"
+    ]
+  },
+  {
+    "version": "2.6.089",
+    "date": "2026-12-06",
+    "highlights": [
+      "Clear iOS 26 Liquid Glass (Glisse) engine, OG vs Glisse selector, and Readability option"
+    ]
+  },
+  {
+    "version": "2.6.016",
+    "date": "2026-12-06",
+    "highlights": [
+      "Glisse iOS 26 mobile layout, wallpaper canvas integration, and rim optics fixes"
+    ]
+  },
+  {
+    "version": "2.6.015",
+    "date": "2026-12-04",
+    "highlights": [
+      "Introduced experimental Glisse iOS 26 Liquid Glass theme"
+    ]
+  },
+  {
+    "version": "2.5.017",
+    "date": "2026-11-17",
+    "highlights": [
+      "SHA-256 checksum verification for OTA bundle downloads"
+    ]
+  }
+]

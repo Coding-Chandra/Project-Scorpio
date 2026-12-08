@@ -13,12 +13,13 @@
    for the toast in/out animation.
 ===================================================== */
 
-function shouldShowNotifications() {
-    return localStorage.getItem('app_notifications_disabled') !== 'true';
+function shouldShowNotifications(type = 'info') {
+    return localStorage.getItem('app_notifications_disabled') !== 'true' &&
+        localStorage.getItem(`app_notification_${type}_disabled`) !== 'true';
 }
 
 function showNotification(title, message, type = 'info') {
-    if (!shouldShowNotifications()) return;
+    if (!shouldShowNotifications(type)) return;
 
     let container = document.getElementById('notification-container');
     if (!container) {
@@ -66,7 +67,7 @@ function showNotification(title, message, type = 'info') {
             <line x1="18" y1="6" x2="6" y2="18"/>
             </svg>
         </button>
-        <div style="font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px;">
+        <div style="font-weight: 600; margin-bottom: 2px; display: flex; align-items: center; gap: 8px;">
             ${type === 'success' ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
                 <path d="M12 2a4 4 0 0 0-4 4c0 2.38-1.19 4.39-2.3 6.09C4.65 13.7 3.5 15.28 3.5 17.5a2.5 2.5 0 0 0 2.5 2.5h12a2.5 2.5 0 0 0 2.5-2.5c0-2.22-1.15-3.8-2.2-5.41C17.19 10.39 16 8.38 16 6a4 4 0 0 0-4-4zm-3 19a3 3 0 0 0 6 0z"/>
                 </svg>` :

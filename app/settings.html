@@ -216,17 +216,12 @@
                         <svg class="chevron" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
                     </div>
                 </div>
-                <div class="row" onclick="toggleAppNotifications()" style="justify-content:space-between; gap: 8px;">
+                <div class="row clickable mobile-settings-entry" role="button" tabindex="0" aria-controls="mobile-notifications-page" aria-expanded="false" onclick="openMobileSettingsPage('notifications')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMobileSettingsPage('notifications');}">
                     <span class="label settings-feature-label">
                         <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 10.5a5.5 5.5 0 0 1 11 0v2.3l1.8 3.2H4.7l1.8-3.2z"/><path d="M9.5 19h5"/></svg>
                         Notifications
                     </span>
-                    <div style="display:flex; align-items: center;gap: 10px; flex-direction: column-reverse; cursor: pointer;">
-                        <span id="notificationRowStatus" class="value" style="font-size: 14px;" hidden>Loading...</span>
-                        <span id="notificationRowToggle" class="notifToggle" aria-hidden="true">
-                            <span id="notificationRowThumb" class="notifThumb"></span>
-                        </span>
-                    </div>
+                    <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
                 </div>
         
             </div>
@@ -266,6 +261,13 @@
                         <svg id="updateCacheIcon" class="chevron" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
                     </div>
                 </div>
+                <div class="row clickable" id="updateChangelogBtn" onclick="showOtaChangelogModal?.(this)">
+                    <span class="label settings-feature-label">
+                        <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>
+                        What's New (Changelog)
+                    </span>
+                    <svg class="chevron" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
                 <div class="row" style="cursor: default;">
                     <span id="buildNumberDisplay" class="settings-feature-label" style="color: var(--text-dim); font-size: 12px; opacity: 0.7;">
                         <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8h3v3H8zm5 5h3v3h-3zM4 9H2m20 0h-2M4 15H2m20 0h-2M9 4V2m6 2V2m-6 20v-2m6 2v-2"/></svg>
@@ -278,7 +280,7 @@
                 <div class="row clickable" onclick="openPortal('./src/pages/donate.html')">
                     <span class="label settings-feature-label">
                         <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 4.3-8.8 10.2-8.8 10.2S3.2 13.1 3.2 8.8A4.3 4.3 0 0 1 12 6.7a4.3 4.3 0 0 1 8.8 2.1Z"/></svg>
-                        Sponsor Me
+                        Support Notoz
                     </span>
                     <div style="display:flex; align-items:center;">
                         <svg class="chevron" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
@@ -333,6 +335,46 @@
             </div>
     
             </div>
+            <section id="mobile-notifications-page" aria-labelledby="mobile-notifications-title" hidden>
+                <div class="header-main animate-slide-in">
+                    <h1 id="mobile-notifications-title">Notifications</h1><br>
+                    <button class="back-btn" type="button" onclick="closeMobileSettingsPage()">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.83 19a 1 1 0 0 1-.78-.37l-4.83-6a 1 1 0 0 1 0-1.27l5-6a 1 1 0 0 1 1.54 1.28L10.29 12l4.32 5.36a 1 1 0 0 1-.78 1.64"/></svg>
+                        Settings
+                    </button>
+                </div>
+                <div class="settings-group">
+                    <div class="row">
+                        <span class="label settings-feature-label">All notifications</span>
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <span id="notificationRowStatus" class="value" style="font-size:14px;" hidden>Loading...</span>
+                            <button id="notificationRowToggle" type="button" class="notifToggle" role="switch" aria-label="All notifications" aria-checked="true" data-checked="true" onclick="toggleAppNotifications()">
+                                <span id="notificationRowThumb" class="notifThumb"></span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <span class="label settings-feature-label">Information</span>
+                        <button type="button" class="notifToggle notification-type-toggle" data-notification-type="info" role="switch" aria-label="Information notifications" aria-checked="true" data-checked="true" onclick="toggleNotificationType('info', event)"><span class="notifThumb"></span></button>
+                    </div>
+                    <div class="row">
+                        <span class="label settings-feature-label">Success</span>
+                        <button type="button" class="notifToggle notification-type-toggle" data-notification-type="success" role="switch" aria-label="Success notifications" aria-checked="true" data-checked="true" onclick="toggleNotificationType('success', event)"><span class="notifThumb"></span></button>
+                    </div>
+                    <div class="row">
+                        <span class="label settings-feature-label">Warnings</span>
+                        <button type="button" class="notifToggle notification-type-toggle" data-notification-type="warning" role="switch" aria-label="Warning notifications" aria-checked="true" data-checked="true" onclick="toggleNotificationType('warning', event)"><span class="notifThumb"></span></button>
+                    </div>
+                    <div class="row">
+                        <span class="label settings-feature-label">Errors</span>
+                        <button type="button" class="notifToggle notification-type-toggle" data-notification-type="error" role="switch" aria-label="Error notifications" aria-checked="true" data-checked="true" onclick="toggleNotificationType('error', event)"><span class="notifThumb"></span></button>
+                    </div>
+                    <div class="row">
+                        <span class="label settings-feature-label">Locked Folder notifications</span>
+                        <button type="button" class="notifToggle locked-folder-notif-toggle" data-locked-folder-notifications role="switch" aria-label="Locked Folder notifications" aria-checked="true" data-checked="true" onclick="toggleLockedFolderNotifications(event)"><span class="notifThumb"></span></button>
+                    </div>
+                </div>
+            </section>
             <section id="mobile-security-page" aria-labelledby="mobile-security-title" hidden>
                 <div class="header-main animate-slide-in">
                     <h1 id="mobile-security-title">Security</h1><br>
@@ -490,12 +532,30 @@
                     <button class="back-btn" type="button" onclick="openMobileSettingsPage('developer-options')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.83 19a 1 1 0 0 1-.78-.37l-4.83-6a 1 1 0 0 1 0-1.27l5-6a 1 1 0 0 1 1.54 1.28L10.29 12l4.32 5.36a 1 1 0 0 1-.78 1.64"></path></svg>Dev Tools</button>
                 </div>
                 <div id="mobile-dev-performance-view"></div>
-                <div id="mobile-hfr-hud-entry" class="row developer-subpage-entry label settings-feature-label" hidden>
+                <div id="mobile-perf-no-animations-entry" class="row developer-subpage-entry label settings-feature-label" hidden>
                     <div>
-                        <span class="">Performance HUD (HFR Telemetry)</span>
-                        <p class="developer-setting-hint">Live 120/144Hz FPS & VSync overlay</p>
+                        <span class="">Remove animations everywhere</span>
+                        <p class="developer-setting-hint">Disable transitions, springs, and keyframe motion across all pages</p>
                     </div>
-                    <button id="mobile-hfr-hud-toggle" type="button" class="notifToggle" role="switch" aria-label="Performance HUD" aria-checked="false" data-checked="false" onclick="toggleHfrHud(event)">
+                    <button id="mobile-perf-no-animations-toggle" type="button" class="notifToggle" role="switch" aria-label="Remove animations everywhere" aria-checked="false" data-checked="false" onclick="togglePerfNoAnimations(event)">
+                        <span class="notifThumb"></span>
+                    </button>
+                </div>
+                <div id="mobile-perf-reduce-blur-entry" class="row developer-subpage-entry label settings-feature-label" hidden>
+                    <div>
+                        <span class="">Disable backdrop blur &amp; refraction</span>
+                        <p class="developer-setting-hint">Skip GPU blur passes and SVG glass lenses to boost frame rate</p>
+                    </div>
+                    <button id="mobile-perf-reduce-blur-toggle" type="button" class="notifToggle" role="switch" aria-label="Disable backdrop blur and refraction" aria-checked="false" data-checked="false" onclick="togglePerfReduceBlur(event)">
+                        <span class="notifThumb"></span>
+                    </button>
+                </div>
+                <div id="mobile-perf-reduce-shadows-entry" class="row developer-subpage-entry label settings-feature-label" hidden>
+                    <div>
+                        <span class="">Simplify shadows &amp; glow layers</span>
+                        <p class="developer-setting-hint">Remove heavy box and text shadows to reduce compositor overdraw</p>
+                    </div>
+                    <button id="mobile-perf-reduce-shadows-toggle" type="button" class="notifToggle" role="switch" aria-label="Simplify shadows and glow layers" aria-checked="false" data-checked="false" onclick="togglePerfReduceShadows(event)">
                         <span class="notifThumb"></span>
                     </button>
                 </div>
@@ -506,6 +566,15 @@
                     <button class="back-btn" type="button" onclick="openMobileSettingsPage('developer-options')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.83 19a 1 1 0 0 1-.78-.37l-4.83-6a 1 1 0 0 1 0-1.27l5-6a 1 1 0 0 1 1.54 1.28L10.29 12l4.32 5.36a 1 1 0 0 1-.78 1.64"></path></svg>Dev Tools</button>
                 </div>
                 <div id="mobile-dev-experimental-view"></div>
+                <div id="mobile-hfr-hud-entry" class="row developer-subpage-entry label settings-feature-label" hidden>
+                    <div>
+                        <span class="">Performance HUD (HFR Telemetry)</span>
+                        <p class="developer-setting-hint">Live 120/144Hz FPS &amp; VSync compact overlay</p>
+                    </div>
+                    <button id="mobile-hfr-hud-toggle" type="button" class="notifToggle" role="switch" aria-label="Performance HUD" aria-checked="false" data-checked="false" onclick="toggleHfrHud(event)">
+                        <span class="notifThumb"></span>
+                    </button>
+                </div>
                 <div id="mobile-glisse-ios-entry" class="row developer-subpage-entry label settings-feature-label" hidden>
                     <div>
                         <span class="">iOS 26 Liquid Glass (Glisse)</span>
@@ -549,6 +618,7 @@
             function openMobileSettingsPage(pageName) {
                 const list = document.getElementById("mobile-settings-list");
                 const pageIds = {
+                    notifications: "mobile-notifications-page",
                     security: "mobile-security-page",
                     "locked-folder": "mobile-locked-folder-page",
                     "developer-options": "mobile-developer-options-page",
@@ -629,6 +699,7 @@
             function closeMobileSettingsPage() {
                 const list = document.getElementById("mobile-settings-list");
                 const pages = [
+                    document.getElementById("mobile-notifications-page"),
                     document.getElementById("mobile-security-page"),
                     document.getElementById("mobile-locked-folder-page"),
                     document.getElementById("mobile-developer-options-page"),
@@ -702,6 +773,25 @@
                 });
             }
 
+            function syncPerfOptionsUI() {
+                const noAnim = window.isPerfNoAnimationsEnabled ? window.isPerfNoAnimationsEnabled() : (localStorage.getItem("notozApp_perf_no_animations") === "true");
+                const reduceBlur = window.isPerfReduceBlurEnabled ? window.isPerfReduceBlurEnabled() : (localStorage.getItem("notozApp_perf_reduce_blur") === "true");
+                const reduceShadows = window.isPerfReduceShadowsEnabled ? window.isPerfReduceShadowsEnabled() : (localStorage.getItem("notozApp_perf_reduce_shadows") === "true");
+                [
+                    ["mobile-perf-no-animations-toggle", noAnim],
+                    ["desktop-perf-no-animations-toggle", noAnim],
+                    ["mobile-perf-reduce-blur-toggle", reduceBlur],
+                    ["desktop-perf-reduce-blur-toggle", reduceBlur],
+                    ["mobile-perf-reduce-shadows-toggle", reduceShadows],
+                    ["desktop-perf-reduce-shadows-toggle", reduceShadows],
+                ].forEach(([id, val]) => {
+                    const toggle = document.getElementById(id);
+                    if (!toggle) return;
+                    toggle.setAttribute("aria-checked", String(Boolean(val)));
+                    toggle.dataset.checked = String(Boolean(val));
+                });
+            }
+
             function syncDeveloperOptionsUI(enabled) {
                 [
                     "mobile-developer-options-toggle",
@@ -718,6 +808,12 @@
                         ".developer-options-entry, .developer-options-nav-item, .developer-logs-nav-item",
                     ),
                     ...[
+                        "mobile-perf-no-animations-entry",
+                        "desktop-perf-no-animations-entry",
+                        "mobile-perf-reduce-blur-entry",
+                        "desktop-perf-reduce-blur-entry",
+                        "mobile-perf-reduce-shadows-entry",
+                        "desktop-perf-reduce-shadows-entry",
                         "mobile-hfr-hud-entry",
                         "desktop-hfr-hud-entry",
                         "mobile-glisse-ios-entry",
@@ -729,6 +825,7 @@
 
                 syncHfrHudUI(window.isHfrHudEnabled ? window.isHfrHudEnabled() : (localStorage.getItem("notozApp_hfr_hud_enabled") === "true"));
                 syncGlisseIosUI(window.isGlisseIosEnabled ? window.isGlisseIosEnabled() : (Boolean(enabled) && localStorage.getItem("notozApp_glisse_ios_enabled") === "true"));
+                syncPerfOptionsUI();
 
                 if (
                     !enabled &&
@@ -799,6 +896,30 @@
                 window.syncThemeToFrames?.();
             };
 
+            window.togglePerfNoAnimations = function (event) {
+                event?.stopPropagation();
+                const current = window.isPerfNoAnimationsEnabled ? window.isPerfNoAnimationsEnabled() : (localStorage.getItem("notozApp_perf_no_animations") === "true");
+                window.setPerfNoAnimationsEnabled?.(!current);
+                syncPerfOptionsUI();
+                window.syncThemeToFrames?.();
+            };
+
+            window.togglePerfReduceBlur = function (event) {
+                event?.stopPropagation();
+                const current = window.isPerfReduceBlurEnabled ? window.isPerfReduceBlurEnabled() : (localStorage.getItem("notozApp_perf_reduce_blur") === "true");
+                window.setPerfReduceBlurEnabled?.(!current);
+                syncPerfOptionsUI();
+                window.syncThemeToFrames?.();
+            };
+
+            window.togglePerfReduceShadows = function (event) {
+                event?.stopPropagation();
+                const current = window.isPerfReduceShadowsEnabled ? window.isPerfReduceShadowsEnabled() : (localStorage.getItem("notozApp_perf_reduce_shadows") === "true");
+                window.setPerfReduceShadowsEnabled?.(!current);
+                syncPerfOptionsUI();
+                window.syncThemeToFrames?.();
+            };
+
             window.toggleDeveloperOptions = function (event) {
                 event?.stopPropagation();
                 const enabled = !window.isDeveloperOptionsEnabled();
@@ -838,6 +959,10 @@
                 syncGlisseReadabilityUI(Boolean(event.detail?.enabled));
                 window.syncThemeToFrames?.();
             });
+            window.addEventListener("perf-options-changed", () => {
+                syncPerfOptionsUI();
+                window.syncThemeToFrames?.();
+            });
             window.addEventListener("storage", (event) => {
                 if (event.key === "notozApp_developer_mode") {
                     syncDeveloperOptionsUI(window.isDeveloperOptionsEnabled());
@@ -847,6 +972,8 @@
                     syncGlisseIosUI(window.isGlisseIosEnabled ? window.isGlisseIosEnabled() : false);
                 } else if (event.key === "notozApp_glisse_readability_enabled") {
                     syncGlisseReadabilityUI(window.isGlisseReadabilityEnabled ? window.isGlisseReadabilityEnabled() : false);
+                } else if (event.key?.startsWith("notozApp_perf_")) {
+                    syncPerfOptionsUI();
                 }
             });
             syncDeveloperOptionsUI(window.isDeveloperOptionsEnabled());
@@ -985,18 +1112,38 @@
                         <section class="desktop-native-section" data-native-section="notifications">
                             <div class="desktop-sub-intro">
                                 <h2>Notifications</h2>
-                                <p>Control whether Notoz can send application notifications.</p>
+                                <p>Choose which notifications Notoz can show.</p>
                             </div>
 
                             <div class="settings-group">
-                                <div class="row" onclick="toggleDesktopAppNotifications()">
-                                    <span class="label">Notifications</span>
-                                    <div style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                                <div class="row">
+                                    <span class="label">All notifications</span>
+                                    <div style="display:flex; align-items:center; gap:10px;">
                                         <span id="desktop-notification-status" class="value" style="font-size:14px;" hidden>Loading...</span>
-                                        <span id="desktop-notification-toggle" class="notifToggle" aria-label="Toggle notifications">
+                                        <button id="desktop-notification-toggle" type="button" class="notifToggle" role="switch" aria-label="All notifications" aria-checked="true" data-checked="true" onclick="toggleDesktopAppNotifications()">
                                             <span class="notifThumb"></span>
-                                        </span>
+                                        </button>
                                     </div>
+                                </div>
+                                <div class="row">
+                                    <span class="label">Information</span>
+                                    <button type="button" class="notifToggle notification-type-toggle" data-notification-type="info" role="switch" aria-label="Information notifications" aria-checked="true" data-checked="true" onclick="toggleNotificationType('info', event)"><span class="notifThumb"></span></button>
+                                </div>
+                                <div class="row">
+                                    <span class="label">Success</span>
+                                    <button type="button" class="notifToggle notification-type-toggle" data-notification-type="success" role="switch" aria-label="Success notifications" aria-checked="true" data-checked="true" onclick="toggleNotificationType('success', event)"><span class="notifThumb"></span></button>
+                                </div>
+                                <div class="row">
+                                    <span class="label">Warnings</span>
+                                    <button type="button" class="notifToggle notification-type-toggle" data-notification-type="warning" role="switch" aria-label="Warning notifications" aria-checked="true" data-checked="true" onclick="toggleNotificationType('warning', event)"><span class="notifThumb"></span></button>
+                                </div>
+                                <div class="row">
+                                    <span class="label">Errors</span>
+                                    <button type="button" class="notifToggle notification-type-toggle" data-notification-type="error" role="switch" aria-label="Error notifications" aria-checked="true" data-checked="true" onclick="toggleNotificationType('error', event)"><span class="notifThumb"></span></button>
+                                </div>
+                                <div class="row">
+                                    <span class="label">Locked Folder notifications</span>
+                                    <button type="button" class="notifToggle locked-folder-notif-toggle" data-locked-folder-notifications role="switch" aria-label="Locked Folder notifications" aria-checked="true" data-checked="true" onclick="toggleLockedFolderNotifications(event)"><span class="notifThumb"></span></button>
                                 </div>
                             </div>
                         </section>
@@ -1078,6 +1225,12 @@
                                         </svg>
                                     </div>
                                 </div>
+                                <div class="row clickable" id="desktop-changelog-button" onclick="showOtaChangelogModal?.(this)">
+                                    <span class="label">What's New (Changelog)</span>
+                                    <svg class="chevron" viewBox="0 0 24 24">
+                                        <path d="M9 18l6-6-6-6"/>
+                                    </svg>
+                                </div>
                             </div>
                             <div class="settings-group">
                                 <div class="row" style="cursor:default;">
@@ -1127,22 +1280,49 @@
                             <button class="back-btn" type="button" onclick="openDesktopSettingsSection('developer-options')">Dev Tools</button>
                         </section>
                         <section class="desktop-native-section" data-native-section="dev-performance">
-                            <div class="desktop-sub-intro"><h2>Performance</h2><p>Inspect live frame-rate telemetry.</p></div>
+                            <div class="desktop-sub-intro"><h2>Performance</h2><p>Tune rendering speed, animations, glass effects, and compositor overhead.</p></div>
                             <div id="desktop-dev-performance-view"></div>
-                            <div id="desktop-hfr-hud-entry" class="row developer-subpage-entry" hidden>
+                            <div id="desktop-perf-no-animations-entry" class="row developer-subpage-entry" hidden>
                                 <div>
-                                    <span class="label">Performance HUD (HFR Telemetry)</span>
-                                    <p class="developer-setting-hint">Live 120/144Hz FPS & VSync overlay</p>
+                                    <span class="label">Remove animations everywhere</span>
+                                    <p class="developer-setting-hint">Disable transitions, springs, and keyframe motion across all pages</p>
                                 </div>
-                                <button id="desktop-developer-hfr-hud-toggle" type="button" class="notifToggle" role="switch" aria-label="Performance HUD" aria-checked="false" data-checked="false" onclick="toggleHfrHud(event)">
+                                <button id="desktop-perf-no-animations-toggle" type="button" class="notifToggle" role="switch" aria-label="Remove animations everywhere" aria-checked="false" data-checked="false" onclick="togglePerfNoAnimations(event)">
+                                    <span class="notifThumb"></span>
+                                </button>
+                            </div>
+                            <div id="desktop-perf-reduce-blur-entry" class="row developer-subpage-entry" hidden>
+                                <div>
+                                    <span class="label">Disable backdrop blur &amp; refraction</span>
+                                    <p class="developer-setting-hint">Skip GPU blur passes and SVG glass lenses to boost frame rate</p>
+                                </div>
+                                <button id="desktop-perf-reduce-blur-toggle" type="button" class="notifToggle" role="switch" aria-label="Disable backdrop blur and refraction" aria-checked="false" data-checked="false" onclick="togglePerfReduceBlur(event)">
+                                    <span class="notifThumb"></span>
+                                </button>
+                            </div>
+                            <div id="desktop-perf-reduce-shadows-entry" class="row developer-subpage-entry" hidden>
+                                <div>
+                                    <span class="label">Simplify shadows &amp; glow layers</span>
+                                    <p class="developer-setting-hint">Remove heavy box and text shadows to reduce compositor overdraw</p>
+                                </div>
+                                <button id="desktop-perf-reduce-shadows-toggle" type="button" class="notifToggle" role="switch" aria-label="Simplify shadows and glow layers" aria-checked="false" data-checked="false" onclick="togglePerfReduceShadows(event)">
                                     <span class="notifThumb"></span>
                                 </button>
                             </div>
                             <button class="back-btn" type="button" onclick="openDesktopSettingsSection('developer-options')">Dev Tools</button>
                         </section>
                         <section class="desktop-native-section" data-native-section="dev-experimental">
-                            <div class="desktop-sub-intro"><h2>Experimental</h2><p>Preview unreleased UI experiments in Notoz.</p></div>
+                            <div class="desktop-sub-intro"><h2>Experimental</h2><p>Preview unreleased UI and telemetry experiments in Notoz.</p></div>
                             <div id="desktop-dev-experimental-view"></div>
+                            <div id="desktop-hfr-hud-entry" class="row developer-subpage-entry" hidden>
+                                <div>
+                                    <span class="label">Performance HUD (HFR Telemetry)</span>
+                                    <p class="developer-setting-hint">Live 120/144Hz FPS &amp; VSync compact overlay</p>
+                                </div>
+                                <button id="desktop-developer-hfr-hud-toggle" type="button" class="notifToggle" role="switch" aria-label="Performance HUD" aria-checked="false" data-checked="false" onclick="toggleHfrHud(event)">
+                                    <span class="notifThumb"></span>
+                                </button>
+                            </div>
                             <div id="desktop-glisse-ios-entry" class="row developer-subpage-entry" hidden>
                                 <div>
                                     <span class="label">iOS 26 Liquid Glass (Glisse)</span>
@@ -1368,6 +1548,9 @@
                     const data = event.data || {};
 
                     if (data.type === "SET_MD3E_COLOR") {
+                        if (typeof data.isMonet === "boolean") {
+                            localStorage.setItem("md3e-monet-enabled", String(data.isMonet));
+                        }
                         applyAppearance({ ui: "md3e", seed: data.seed || data.color });
                     } else if (data.type === "SET_UI_THEME") {
                         applyAppearance({ ui: data.theme });
@@ -1559,8 +1742,8 @@
                     "dev-sync": ["Sync diagnostics", "Inspect pending sync work."],
                     "dev-storage": ["Storage health", "Inspect this device's local note storage."],
                     "dev-environment": ["Environment & connectivity", "Review runtime and connection status."],
-                    "dev-performance": ["Performance", "Inspect live frame-rate telemetry."],
-                    "dev-experimental": ["Experimental", "Preview unreleased UI experiments."],
+                    "dev-performance": ["Performance", "Tune animations, backdrop blur, and compositor speed."],
+                    "dev-experimental": ["Experimental", "Preview unreleased UI and telemetry experiments."],
                     "dev-logs": ["Logs", "Review live application logs."],
                     "dev-export": ["Diagnostic report", "Export troubleshooting information."],
                     account: ["Account", "Manage your current Notoz session and account."],

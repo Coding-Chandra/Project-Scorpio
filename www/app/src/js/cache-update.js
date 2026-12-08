@@ -30,6 +30,11 @@ function shouldShowNotifications() {
   return localStorage.getItem('app_notifications_disabled') !== 'true';
 }
 
+function shouldShowNotificationType(type) {
+  return shouldShowNotifications() &&
+    localStorage.getItem(`app_notification_${type}_disabled`) !== 'true';
+}
+
 /**
  * Init
  */
@@ -268,30 +273,217 @@ async function cleanupMiddleCaches(appCaches, newestCache) {
  */
 function updateButtonUI(hasUpdate = false) {
   const updateText = document.getElementById('updateCacheText');
+  const desktopStatus = document.getElementById('desktop-update-status');
 
-  if (!updateText) return;
+  if (updateText) {
+    if (hasUpdate) {
+      updateText.textContent = 'Update available';
+      updateText.style.color = 'var(--accent)';
+      updateText.style.fontWeight = '600';
+    } else {
+      updateText.textContent = 'Check for updates';
+      updateText.style.color = '';
+      updateText.style.fontWeight = '';
+    }
+  }
 
-  if (hasUpdate) {
-    updateText.textContent = 'Update available';
-    updateText.style.color = 'var(--accent)';
-    updateText.style.fontWeight = '600';
-  } else {
-    updateText.textContent = 'Check for updates';
-    updateText.style.color = '';
-    updateText.style.fontWeight = '';
+  if (desktopStatus) {
+    desktopStatus.textContent = hasUpdate ? 'Update available' : 'Check for Updates';
+    desktopStatus.style.color = hasUpdate ? 'var(--accent)' : '';
+    desktopStatus.style.fontWeight = hasUpdate ? '600' : '';
   }
 }
 
 /**
  * Open update modal
  */
-window.showUpdateCacheModal = () => {
+function renderOtaChangelogBlock(container, summaryText, entries) {
+  if (!container) return;
+  container.textContent = '';
+
+  if (summaryText) {
+    const summary = document.createElement('p');
+    summary.className = 'ota-changelog-summary';
+    summary.textContent = summaryText;
+    container.appendChild(summary);
+  }
+
+  const valid = Array.isArray(entries)
+    ? entries.filter(e => e && Array.isArray(e.highlights) && e.highlights.length > 0)
+    : [];
+  if (!valid.length) return;
+
+  const list = document.createElement('div');
+  list.className = 'ota-changelog-list';
+
+  valid.forEach(entry => {
+    const card = document.createElement('div');
+    card.className = 'ota-changelog-card';
+
+    const head = document.createElement('div');
+    head.className = 'ota-changelog-head';
+
+    const verText = entry.version ? `v${String(entry.version).replace(/^v/, '')}` : '';
+    if (entry.badge || verText) {
+      const badge = document.createElement('span');
+      badge.className = 'ota-changelog-badge';
+      badge.textContent = entry.badge ? `${entry.badge}${verText ? ` · ${verText}` : ''}` : verText;
+      head.appendChild(badge);
+    }
+
+    if (entry.date) {
+      const dateEl = document.createElement('span');
+      dateEl.className = 'ota-changelog-date';
+      dateEl.textContent = String(entry.date);
+      head.appendChild(dateEl);
+    }
+
+    if (head.childNodes.length) card.appendChild(head);
+
+    const ul = document.createElement('ul');
+    ul.className = 'ota-changelog-items';
+    entry.highlights.forEach(line => {
+      const li = document.createElement('li');
+      li.textContent = String(line);
+      ul.appendChild(li);
+    });
+    card.appendChild(ul);
+    list.appendChild(card);
+  });
+
+  container.appendChild(list);
+}
+
+const REMOTE_CHANGELOG_URL = 'https://raw.githubusercontent.com/Coding-Chandra/Project-Scorpio/main/changelog.json';
+
+function parseVersionFromCacheName(name) {
+  const match = String(name || '').match(/v?(\d+\.\d+\.\d+)/);
+  return match ? match[1] : '';
+}
+
+async function fetchLocalChangelog(targetVersion = '') {
+  const cleanTarget = String(targetVersion || '').replace(/^v/, '');
+  let localFallback = [];
+  for (const url of ['../changelog.json', './changelog.json', '/changelog.json']) {
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          if (!cleanTarget || data.some(e => String(e?.version || '').replace(/^v/, '') === cleanTarget)) {
+            return data;
+          }
+          if (!localFallback.length) localFallback = data;
+        }
+      }
+    } catch (_) {}
+  }
+
+  if (cleanTarget) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3500);
+      try {
+        const res = await fetch(`${REMOTE_CHANGELOG_URL}?t=${Date.now()}`, { cache: 'no-store', signal: controller.signal });
+        if (res.ok) {
+          const remote = await res.json();
+          if (Array.isArray(remote)) return remote;
+        }
+      } finally {
+        clearTimeout(timer);
+      }
+    } catch (_) {}
+  }
+  return localFallback;
+}
+
+async function resolveIncomingHighlights(targetVersion, directItems = []) {
+  if (Array.isArray(directItems) && directItems.length) return directItems;
+  const cleanVer = String(targetVersion || '').replace(/^v/, '');
+  if (!cleanVer) return [];
+  const entries = await fetchLocalChangelog(cleanVer);
+  const match = entries.find(e => String(e?.version || '').replace(/^v/, '') === cleanVer);
+  return Array.isArray(match?.highlights) ? match.highlights : [];
+}
+
+async function renderIncomingChangelog(msgEl, summaryText, targetVersion, directItems = []) {
+  if (!msgEl) return;
+  const cleanVer = String(targetVersion || '').replace(/^v/, '');
+  const highlights = await resolveIncomingHighlights(cleanVer, directItems);
+  if (!highlights.length) return;
+
+  const overlay = document.getElementById('custom-modal-overlay');
+  if (!overlay?.classList.contains('show')) return;
+  const titleEl = document.getElementById('modal-title');
+  const titleText = titleEl?.textContent || '';
+  if (titleText && !/App Update Available|Update Ready/i.test(titleText)) return;
+
+  renderOtaChangelogBlock(msgEl, summaryText, [
+    {
+      badge: "What's New",
+      version: cleanVer,
+      highlights
+    }
+  ]);
+}
+
+const MAX_CHANGELOG_ENTRIES = 5; // 1 current/incoming + past 4 releases
+
+async function showOtaChangelogModal(sourceEl = null) {
+  if (typeof window.openModal !== 'function') return;
+  const localEntries = await fetchLocalChangelog();
+  const nativePending = window.__nativeUpdate?.updateAvailable ? window.__nativeUpdate.pending : null;
+  const entries = [];
+
+  if (nativePending?.version && Array.isArray(nativePending.changelog) && nativePending.changelog.length) {
+    entries.push({
+      badge: 'Available',
+      version: nativePending.version,
+      highlights: nativePending.changelog
+    });
+  }
+
+  const pendingVer = nativePending?.version ? String(nativePending.version).replace(/^v/, '') : '';
+  const currentVer = parseVersionFromCacheName(ACTIVE_CACHE_NAME) || String(BUILD_NUMBER || '').replace(/^v/, '');
+  localEntries.forEach(item => {
+    const v = String(item?.version || '').replace(/^v/, '');
+    if (pendingVer && v === pendingVer && entries.length) return;
+    entries.push({
+      badge: !entries.length && (!currentVer || v === currentVer) ? 'Current' : '',
+      version: v,
+      date: item?.date || '',
+      highlights: Array.isArray(item?.highlights) ? item.highlights : []
+    });
+  });
+
+  const visibleEntries = entries.slice(0, MAX_CHANGELOG_ENTRIES);
+
+  window.openModal(
+    'OTA Changelog',
+    visibleEntries.length ? '' : 'No release notes found for this build.',
+    'Done',
+    'var(--accent)',
+    () => {
+      if (typeof window.closeCustomModal === 'function') {
+        window.closeCustomModal();
+      }
+    },
+    sourceEl
+  );
+
+  const msgEl = document.getElementById('modal-message');
+  if (visibleEntries.length) {
+    renderOtaChangelogBlock(msgEl, 'Recent OTA updates & release highlights:', visibleEntries);
+  }
+}
+
+window.showUpdateCacheModal = (sourceEl = null) => {
   if (typeof window.openModal !== 'function') {
     alert('Modal system not ready');
     return;
   }
 
-  const sourceEl = document.getElementById('updateCacheBtn');
+  const anchorEl = sourceEl || document.getElementById('updateCacheBtn');
   const nativeState = window.__nativeUpdate;
   const hasUpdate = isNative() ? Boolean(nativeState?.updateAvailable) : updateAvailable;
 
@@ -299,20 +491,38 @@ window.showUpdateCacheModal = () => {
     const sizeText = !isNative() && pendingUpdateSize?.totalBytes
       ? ` (${formatBytes(pendingUpdateSize.totalBytes)})`
       : '';
-    const verText = isNative() && nativeState?.pending?.version
-      ? ` (v${nativeState.pending.version})`
-      : '';
+    const newVersion = isNative()
+      ? String(nativeState?.pending?.version || '').replace(/^v/, '')
+      : parseVersionFromCacheName(LATEST_CACHE_NAME);
+    const verText = newVersion ? ` (v${newVersion})` : '';
+    const summaryText = `A new version is ready${verText}${!verText ? sizeText : ''}.`;
+    const changelog = isNative() && Array.isArray(nativeState?.pending?.changelog)
+      ? nativeState.pending.changelog
+      : [];
 
     window.openModal(
       'App Update Available',
-      `A new version is ready${verText || sizeText}.`,
+      summaryText,
       'Update Now',
       'var(--accent)',
       async () => {
         await performUpdate();
       },
-      sourceEl
+      anchorEl
     );
+
+    const msgEl = document.getElementById('modal-message');
+    if (changelog.length) {
+      renderOtaChangelogBlock(msgEl, summaryText, [
+        {
+          badge: "What's New",
+          version: newVersion,
+          highlights: changelog
+        }
+      ]);
+    } else if (newVersion) {
+      renderIncomingChangelog(msgEl, summaryText, newVersion, changelog);
+    }
 
   } else {
     window.openModal(
@@ -323,7 +533,7 @@ window.showUpdateCacheModal = () => {
       async () => {
         await manualUpdateCheck();
       },
-      sourceEl
+      anchorEl
     );
   }
 };
@@ -434,9 +644,13 @@ async function manualUpdateCheck() {
 
         if (titleEl) titleEl.innerText = 'Update Ready';
         if (msgEl) {
-          msgEl.innerText = nativeState.needsFullApk
+          const ver = String(nativeState.pending?.version || '').replace(/^v/, '');
+          const items = Array.isArray(nativeState.pending?.changelog) ? nativeState.pending.changelog : [];
+          const summary = nativeState.needsFullApk
             ? 'A newer native shell is required. Tap to download the APK.'
-            : `A new version (v${nativeState.pending?.version || ''}) is available.`;
+            : `A new version (v${ver}) is available.`;
+          msgEl.innerText = summary;
+          await renderIncomingChangelog(msgEl, summary, ver, items);
         }
       } else {
         if (titleEl) titleEl.innerText = 'No Updates';
@@ -476,9 +690,18 @@ async function manualUpdateCheck() {
       const sizeText = pendingUpdateSize?.totalBytes
         ? ` (${formatBytes(pendingUpdateSize.totalBytes)})`
         : '';
+      const newVersion = parseVersionFromCacheName(LATEST_CACHE_NAME);
+      const verText = newVersion ? ` (v${newVersion})` : '';
+      const summary = `A new version is available${verText}${sizeText}.`;
 
       document.getElementById('modal-title').innerText = 'Update Ready';
-      document.getElementById('modal-message').innerText = `A new version is available${sizeText}.`;
+      const msgEl = document.getElementById('modal-message');
+      if (msgEl) {
+        msgEl.innerText = summary;
+        if (newVersion) {
+          await renderIncomingChangelog(msgEl, summary, newVersion, []);
+        }
+      }
 
     } else {
       document.getElementById('modal-title').innerText = 'No Updates';
@@ -527,7 +750,13 @@ async function performUpdate() {
     }
     try {
       updateProgressUI('downloading', 'Downloading update package...', { downloadedFiles: 0, totalFiles: 100 });
-      return await performNativeUpdate(p => updateProgressUI('downloading', 'Downloading update package...', { downloadedFiles: p, totalFiles: 100 }));
+      return await performNativeUpdate((p, stage) => {
+        if (stage === 'restarting') {
+          updateProgressUI('installing', 'Applying update & restarting app...', { downloadedFiles: 100, totalFiles: 100 });
+        } else {
+          updateProgressUI('downloading', 'Downloading update package...', { downloadedFiles: p, totalFiles: 100 });
+        }
+      });
     } catch (err) {
       console.error('[Native Update] performUpdate failed:', err);
       if (confirmBtn) {
@@ -720,7 +949,7 @@ window.performTotalSelfDestruct = async () => {
  * Notification
  */
 function showNotification(title, message, type = 'info') {
-  if (!shouldShowNotifications()) return;
+  if (!shouldShowNotificationType(type)) return;
 
   let container = document.getElementById('notification-container');
 
@@ -798,6 +1027,7 @@ if (typeof window !== 'undefined') {
   window.updateProgressUI = updateProgressUI;
   window.performUpdate = performUpdate;
   window.manualUpdateCheck = manualUpdateCheck;
+  window.showOtaChangelogModal = showOtaChangelogModal;
 }
 
 

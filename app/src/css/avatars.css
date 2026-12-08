@@ -341,12 +341,12 @@
 .change-gradient-btn,
 .change-initials-btn {
     padding: 10px 16px;
-    border: 1px solid var(--border);
-    background: var(--bg-input);
+    border: 1px solid var(--sep, rgba(128, 128, 128, 0.26));
+    background: var(--bg-active, rgba(128, 128, 128, 0.14));
     color: var(--text-main);
     font-size: 14px;
     font-weight: 500;
-    border-radius: 8px;
+    border-radius: 999px;
     cursor: pointer;
     transition: all 0.2s ease-out;
 }
