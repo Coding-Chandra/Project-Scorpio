@@ -342,13 +342,64 @@ export async function checkNativeUpdate() {
   }
 }
 
+async function resolveLatestApkAssetUrl() {
+  if (pending?.apkUrl && /\.apk(\?|$)/i.test(pending.apkUrl)) {
+    return pending.apkUrl;
+  }
+  const endpoints = [
+    `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`,
+    pending?.native ? `https://api.github.com/repos/${GITHUB_REPO}/releases/tags/v${String(pending.native).replace(/^v/, '')}` : null,
+  ].filter(Boolean);
+
+  for (const apiUrl of endpoints) {
+    try {
+      const res = await fetch(apiUrl, { cache: 'no-store' });
+      if (!res.ok) continue;
+      const release = await res.json();
+      const assets = Array.isArray(release?.assets) ? release.assets : [];
+      const apks = assets.filter(a => typeof a?.name === 'string' && a.name.toLowerCase().endsWith('.apk') && a.browser_download_url);
+      if (apks.length > 0) {
+        const preferred = apks.find(a => /release/i.test(a.name)) || apks[0];
+        return preferred.browser_download_url;
+      }
+    } catch (_) {}
+  }
+  return null;
+}
+
 export async function performNativeUpdate(onProgress) {
   if (!pending) throw new Error('No update pending');
 
   if (needsFullApk) {
-    // native change: send them to the APK release page
+    const nativeBridge = typeof window !== 'undefined' ? window.NotozNativeBridge : null;
+    if (nativeBridge && typeof nativeBridge.downloadAndInstallApk === 'function') {
+      const apkAssetUrl = await resolveLatestApkAssetUrl();
+      if (apkAssetUrl) {
+        onProgress?.(0);
+        await new Promise((resolve, reject) => {
+          window.__onApkUpdateProgress = (pct) => {
+            onProgress?.(Number(pct) || 0);
+          };
+          window.__onApkUpdateDone = (ok, errMsg) => {
+            delete window.__onApkUpdateProgress;
+            delete window.__onApkUpdateDone;
+            if (ok) resolve();
+            else reject(new Error(errMsg || 'APK download failed'));
+          };
+          const started = nativeBridge.downloadAndInstallApk(apkAssetUrl);
+          if (!started) {
+            delete window.__onApkUpdateProgress;
+            delete window.__onApkUpdateDone;
+            reject(new Error('Could not start APK download'));
+          }
+        });
+        return;
+      }
+    }
+
+    // Fallback for older shells without in-app APK downloader
     const browser = getPlugins().Browser;
-    const targetUrl = pending.apkUrl || 'https://github.com/Coding-Chandra/Project-Scorpio/releases/latest';
+    const targetUrl = pending.apkUrl || `https://github.com/${GITHUB_REPO}/releases/latest`;
     if (browser && typeof browser.open === 'function') {
       await browser.open({ url: targetUrl });
     } else {

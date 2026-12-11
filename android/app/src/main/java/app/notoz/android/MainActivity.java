@@ -45,6 +45,7 @@ public class MainActivity extends BridgeActivity {
     private SpeechRecognizer speechRecognizer = null;
     private android.os.Handler restartHandler = null;
     private Runnable pendingRestartRunnable = null;
+    private File pendingApkInstallFile = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -684,6 +685,140 @@ public class MainActivity extends BridgeActivity {
                     Toast.makeText(MainActivity.this, "Diagnostic export failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
                 });
                 return false;
+            }
+        }
+
+        @JavascriptInterface
+        public boolean downloadAndInstallApk(String apkUrl) {
+            if (apkUrl == null || apkUrl.trim().isEmpty()) {
+                notifyApkDone(false, "Missing APK download URL");
+                return false;
+            }
+            new Thread(() -> {
+                java.net.HttpURLConnection conn = null;
+                try {
+                    String currentUrl = apkUrl.trim();
+                    for (int redirects = 0; redirects < 6; redirects++) {
+                        java.net.URL url = new java.net.URL(currentUrl);
+                        conn = (java.net.HttpURLConnection) url.openConnection();
+                        conn.setInstanceFollowRedirects(false);
+                        conn.setConnectTimeout(15000);
+                        conn.setReadTimeout(30000);
+                        conn.setRequestProperty("User-Agent", "Notoz-Android-Updater");
+                        int code = conn.getResponseCode();
+                        if (code == java.net.HttpURLConnection.HTTP_MOVED_PERM
+                                || code == java.net.HttpURLConnection.HTTP_MOVED_TEMP
+                                || code == java.net.HttpURLConnection.HTTP_SEE_OTHER
+                                || code == 307 || code == 308) {
+                            String next = conn.getHeaderField("Location");
+                            conn.disconnect();
+                            if (next == null || next.isEmpty()) break;
+                            currentUrl = new java.net.URL(url, next).toString();
+                            continue;
+                        }
+                        break;
+                    }
+
+                    if (conn == null || conn.getResponseCode() < 200 || conn.getResponseCode() >= 300) {
+                        int errCode = conn != null ? conn.getResponseCode() : 0;
+                        notifyApkDone(false, "APK download failed (HTTP " + errCode + ")");
+                        return;
+                    }
+
+                    long totalBytes = conn.getContentLengthLong();
+                    File outFile = new File(getCacheDir(), "notoz-update.apk");
+                    try (InputStream in = conn.getInputStream();
+                         FileOutputStream out = new FileOutputStream(outFile)) {
+                        byte[] buf = new byte[16384];
+                        long downloaded = 0;
+                        int lastPct = -1;
+                        int n;
+                        while ((n = in.read(buf)) != -1) {
+                            out.write(buf, 0, n);
+                            downloaded += n;
+                            if (totalBytes > 0) {
+                                int pct = (int) Math.min(99, (downloaded * 100L) / totalBytes);
+                                if (pct != lastPct) {
+                                    lastPct = pct;
+                                    notifyApkProgress(pct);
+                                }
+                            }
+                        }
+                        out.flush();
+                    }
+
+                    notifyApkProgress(100);
+                    runOnUiThread(() -> triggerApkInstall(outFile));
+                    notifyApkDone(true, "");
+                } catch (Exception e) {
+                    notifyApkDone(false, e.getMessage() != null ? e.getMessage() : "APK download failed");
+                } finally {
+                    if (conn != null) conn.disconnect();
+                }
+            }).start();
+            return true;
+        }
+    }
+
+    private void notifyApkProgress(int percent) {
+        runOnUiThread(() -> {
+            if (getBridge() != null && getBridge().getWebView() != null) {
+                getBridge().getWebView().evaluateJavascript(
+                        "window.__onApkUpdateProgress && window.__onApkUpdateProgress(" + percent + ");",
+                        null
+                );
+            }
+        });
+    }
+
+    private void notifyApkDone(boolean ok, String errorMsg) {
+        String escaped = JSONObject.quote(errorMsg != null ? errorMsg : "");
+        runOnUiThread(() -> {
+            if (getBridge() != null && getBridge().getWebView() != null) {
+                getBridge().getWebView().evaluateJavascript(
+                        "window.__onApkUpdateDone && window.__onApkUpdateDone(" + ok + ", " + escaped + ");",
+                        null
+                );
+            }
+        });
+    }
+
+    private void triggerApkInstall(File apkFile) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getPackageManager().canRequestPackageInstalls()) {
+                pendingApkInstallFile = apkFile;
+                Toast.makeText(this, "Allow Notoz to install updates, then return to complete.", Toast.LENGTH_LONG).show();
+                Intent permIntent = new Intent(
+                        android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + getPackageName())
+                );
+                permIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(permIntent);
+                return;
+            }
+            pendingApkInstallFile = null;
+            Uri apkUri = androidx.core.content.FileProvider.getUriForFile(
+                    this,
+                    getPackageName() + ".fileprovider",
+                    apkFile
+            );
+            Intent installIntent = new Intent(Intent.ACTION_VIEW);
+            installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
+            installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(installIntent);
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not launch installer: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (pendingApkInstallFile != null && pendingApkInstallFile.exists()) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || getPackageManager().canRequestPackageInstalls()) {
+                File f = pendingApkInstallFile;
+                pendingApkInstallFile = null;
+                triggerApkInstall(f);
             }
         }
     }
