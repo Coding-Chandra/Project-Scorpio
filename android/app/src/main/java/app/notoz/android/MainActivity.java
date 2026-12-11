@@ -46,6 +46,9 @@ public class MainActivity extends BridgeActivity {
     private android.os.Handler restartHandler = null;
     private Runnable pendingRestartRunnable = null;
     private File pendingApkInstallFile = null;
+    private volatile int lastInsetTopCss = 0;
+    private volatile int lastInsetBottomCss = 0;
+    private volatile int lastImeHeightCss = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -109,6 +112,36 @@ public class MainActivity extends BridgeActivity {
         }
 
         final float finalMaxRate = resolvedMaxRate;
+
+        // Clean up any leftover update APK from previous runs
+        try {
+            File staleApk = new File(getCacheDir(), "notoz-update.apk");
+            if (staleApk.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                staleApk.delete();
+            }
+        } catch (Exception ignored) {}
+
+        // Exact System Cutout, Status/Nav Bar, and IME Insets Bridge
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(window.getDecorView(), (v, insets) -> {
+            float density = getResources().getDisplayMetrics().density;
+            if (density <= 0f) density = 1f;
+            androidx.core.graphics.Insets sysTop = insets.getInsets(
+                    androidx.core.view.WindowInsetsCompat.Type.statusBars()
+                    | androidx.core.view.WindowInsetsCompat.Type.displayCutout()
+            );
+            androidx.core.graphics.Insets navBottom = insets.getInsets(
+                    androidx.core.view.WindowInsetsCompat.Type.navigationBars()
+            );
+            androidx.core.graphics.Insets ime = insets.getInsets(
+                    androidx.core.view.WindowInsetsCompat.Type.ime()
+            );
+            lastInsetTopCss = Math.round(sysTop.top / density);
+            lastInsetBottomCss = Math.round(navBottom.bottom / density);
+            lastImeHeightCss = Math.round(ime.bottom / density);
+            pushSystemInsetsToWebView();
+            return insets;
+        });
 
         // Apply WebView stability, refresh rate, and performance hardening
         if (getBridge() != null) {
@@ -596,6 +629,51 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
+        public String getSystemInsetsJson() {
+            return "{\"top\":" + lastInsetTopCss
+                    + ",\"bottom\":" + lastInsetBottomCss
+                    + ",\"ime\":" + lastImeHeightCss + "}";
+        }
+
+        @JavascriptInterface
+        public void haptic(String type) {
+            final String mode = type != null ? type.toLowerCase(java.util.Locale.US) : "tick";
+            runOnUiThread(() -> {
+                if (getBridge() == null || getBridge().getWebView() == null) return;
+                View target = getBridge().getWebView();
+                int code = android.view.HapticFeedbackConstants.CLOCK_TICK;
+                switch (mode) {
+                    case "medium":
+                    case "click":
+                        code = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                                ? android.view.HapticFeedbackConstants.CONTEXT_CLICK
+                                : android.view.HapticFeedbackConstants.VIRTUAL_KEY;
+                        break;
+                    case "heavy":
+                    case "long":
+                        code = android.view.HapticFeedbackConstants.LONG_PRESS;
+                        break;
+                    case "confirm":
+                    case "success":
+                        code = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                                ? android.view.HapticFeedbackConstants.CONFIRM
+                                : android.view.HapticFeedbackConstants.KEYBOARD_TAP;
+                        break;
+                    case "reject":
+                    case "error":
+                        code = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                                ? android.view.HapticFeedbackConstants.REJECT
+                                : android.view.HapticFeedbackConstants.LONG_PRESS;
+                        break;
+                    default:
+                        code = android.view.HapticFeedbackConstants.CLOCK_TICK;
+                        break;
+                }
+                target.performHapticFeedback(code);
+            });
+        }
+
+        @JavascriptInterface
         public boolean sendDiagnosticEmail(String toEmail, String subject, String body, String filename, String jsonContent) {
             try {
                 String cleanFilename = (filename != null && !filename.trim().isEmpty())
@@ -769,6 +847,18 @@ public class MainActivity extends BridgeActivity {
             }).start();
             return true;
         }
+    }
+
+    private void pushSystemInsetsToWebView() {
+        runOnUiThread(() -> {
+            if (getBridge() == null || getBridge().getWebView() == null) return;
+            String js = "(function(){var r=document.documentElement.style;"
+                    + "r.setProperty('--android-inset-top','" + lastInsetTopCss + "px');"
+                    + "r.setProperty('--android-inset-bottom','" + lastInsetBottomCss + "px');"
+                    + "r.setProperty('--android-ime-height','" + lastImeHeightCss + "px');"
+                    + "})();";
+            getBridge().getWebView().evaluateJavascript(js, null);
+        });
     }
 
     private void notifyApkProgress(int percent) {

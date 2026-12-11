@@ -977,7 +977,7 @@ function showNotification(title, message, type = 'info') {
         container = document.createElement('div');
         container.id = 'notification-container';
         container.style.cssText = `
-            position: fixed; top: max(16px, calc(env(safe-area-inset-top, 0px) + 6px)); left: 20px; right: 20px;
+            position: fixed; top: max(16px, calc(var(--android-inset-top, env(safe-area-inset-top, 0px)) + 6px)); left: 20px; right: 20px;
             z-index: 10000; pointer-events: none; display: flex;
             flex-direction: column; gap: 12px;
         `;

@@ -326,10 +326,14 @@
             }
 
             function vibrateForKeyTap() {
-                if (
-                    !isMobile() ||
-                    typeof navigator.vibrate !== 'function'
-                ) {
+                if (!isMobile()) return;
+                if (typeof window.NotozNativeBridge?.haptic === 'function') {
+                    try {
+                        window.NotozNativeBridge.haptic('tick');
+                        return;
+                    } catch (_) {}
+                }
+                if (typeof navigator.vibrate !== 'function') {
                     return;
                 }
 

@@ -72,6 +72,8 @@ const changelog = resolveChangelog();
 const manifest = {
   version,
   native,
+  minNative: native,
+  majorMinor: cleanVer.split('.').slice(0, 2).join('.'),
   checksum,
   url: `${baseUrl.replace(/\/$/, '')}/${zipName}`,
   changelog,

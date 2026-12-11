@@ -326,10 +326,17 @@ export async function checkNativeUpdate() {
     }
     const web = await installedWebVersion();
 
-    // shell too old for this web bundle -> OTA would break, needs a full APK
-    needsFullApk = !!(latest.native && isNewer(latest.native, shell));
+    // Strict native compatibility gate: older shells (e.g. 2.5.xxx) must upgrade APK when required
+    // and never receive incompatible OTA zip URLs.
+    const requiredNative = latest.minNative || latest.native;
+    const shellMajorMinor = String(shell || '').replace(/^v/, '').split('.').slice(0, 2).join('.');
+    const targetMajorMinor = latest.majorMinor || String(latest.version || '').replace(/^v/, '').split('.').slice(0, 2).join('.');
+    const majorMinorMismatch = Boolean(shellMajorMinor && targetMajorMinor && shellMajorMinor !== targetMajorMinor && isNewer(targetMajorMinor + '.0', shellMajorMinor + '.0'));
+    needsFullApk = Boolean((requiredNative && isNewer(requiredNative, shell)) || majorMinorMismatch);
     updateAvailable = needsFullApk || isNewer(latest.version, web);
-    pending = latest;
+    pending = needsFullApk
+      ? { ...latest, url: null, checksum: null }
+      : latest;
 
     window.__nativeUpdate = { updateAvailable, needsFullApk, pending };
     if (typeof window.updateButtonUI === 'function') {
@@ -370,7 +377,8 @@ async function resolveLatestApkAssetUrl() {
 export async function performNativeUpdate(onProgress) {
   if (!pending) throw new Error('No update pending');
 
-  if (needsFullApk) {
+  if (needsFullApk || !pending.url) {
+    // Native shell update required: strictly block OTA zip download and route to APK installer/release
     const nativeBridge = typeof window !== 'undefined' ? window.NotozNativeBridge : null;
     if (nativeBridge && typeof nativeBridge.downloadAndInstallApk === 'function') {
       const apkAssetUrl = await resolveLatestApkAssetUrl();
