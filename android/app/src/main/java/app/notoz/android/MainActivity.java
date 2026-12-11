@@ -43,6 +43,8 @@ public class MainActivity extends BridgeActivity {
     private static final int REQUEST_RECORD_AUDIO_PERMISSION = 712;
     private String pendingSharedDataJson = null;
     private SpeechRecognizer speechRecognizer = null;
+    private android.os.Handler restartHandler = null;
+    private Runnable pendingRestartRunnable = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -555,5 +557,159 @@ public class MainActivity extends BridgeActivity {
             pendingSharedDataJson = null;
             return data != null ? data : "";
         }
+
+        // ── 5. Cold Process Restart After OTA Update ──
+        @JavascriptInterface
+        public boolean scheduleAppRestart(int delayMs) {
+            try {
+                final long clampedDelay = Math.max(50L, Math.min(delayMs, 5000L));
+                runOnUiThread(() -> {
+                    if (restartHandler == null) {
+                        restartHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+                    }
+                    if (pendingRestartRunnable != null) {
+                        restartHandler.removeCallbacks(pendingRestartRunnable);
+                    }
+                    pendingRestartRunnable = () -> launchPhoenixRestartNow();
+                    restartHandler.postDelayed(pendingRestartRunnable, clampedDelay);
+                });
+                return true;
+            } catch (Exception ignored) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public void cancelScheduledRestart() {
+            runOnUiThread(() -> {
+                if (restartHandler != null && pendingRestartRunnable != null) {
+                    restartHandler.removeCallbacks(pendingRestartRunnable);
+                    pendingRestartRunnable = null;
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void restartApp() {
+            runOnUiThread(() -> launchPhoenixRestartNow());
+        }
+
+        @JavascriptInterface
+        public boolean sendDiagnosticEmail(String toEmail, String subject, String body, String filename, String jsonContent) {
+            try {
+                String cleanFilename = (filename != null && !filename.trim().isEmpty())
+                        ? filename.trim()
+                        : "notoz-diagnostic.json";
+                String payload = (jsonContent != null) ? jsonContent : "{}";
+                byte[] data = payload.getBytes(StandardCharsets.UTF_8);
+
+                // 1. Export a copy to Downloads/Notoz
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    android.content.ContentValues values = new android.content.ContentValues();
+                    values.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, cleanFilename);
+                    values.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/json");
+                    values.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/Notoz");
+
+                    android.net.Uri dlUri = getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                    if (dlUri != null) {
+                        try (OutputStream os = getContentResolver().openOutputStream(dlUri)) {
+                            if (os != null) {
+                                os.write(data);
+                                os.flush();
+                            }
+                        }
+                    }
+                } else {
+                    File downloadDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS);
+                    File notozDir = new File(downloadDir, "Notoz");
+                    if (!notozDir.exists()) notozDir.mkdirs();
+                    File dlFile = new File(notozDir, cleanFilename);
+                    try (FileOutputStream fos = new FileOutputStream(dlFile)) {
+                        fos.write(data);
+                        fos.flush();
+                    }
+                    android.media.MediaScannerConnection.scanFile(MainActivity.this, new String[]{dlFile.getAbsolutePath()}, null, null);
+                }
+
+                // 2. Stage attachment in cacheDir and share via FileProvider
+                File cacheFile = new File(getCacheDir(), cleanFilename);
+                try (FileOutputStream fos = new FileOutputStream(cacheFile)) {
+                    fos.write(data);
+                    fos.flush();
+                }
+
+                Uri contentUri = androidx.core.content.FileProvider.getUriForFile(
+                        MainActivity.this,
+                        getPackageName() + ".fileprovider",
+                        cacheFile
+                );
+
+                String targetEmail = (toEmail != null && !toEmail.trim().isEmpty())
+                        ? toEmail.trim()
+                        : "webgdev25@gmail.com";
+                String mailSubject = (subject != null && !subject.trim().isEmpty())
+                        ? subject.trim()
+                        : "Notoz Android Diagnostic Report";
+                String deviceLine = "Device: " + Build.MANUFACTURER + " " + Build.MODEL
+                        + " (Android " + Build.VERSION.RELEASE + ", API " + Build.VERSION.SDK_INT + ")";
+                String mailBody = (body != null ? body : "") + "\n" + deviceLine + "\n";
+
+                runOnUiThread(() -> {
+                    try {
+                        Intent sendIntent = new Intent(Intent.ACTION_SEND);
+                        sendIntent.setType("application/json");
+                        sendIntent.putExtra(Intent.EXTRA_EMAIL, new String[]{targetEmail});
+                        sendIntent.putExtra(Intent.EXTRA_SUBJECT, mailSubject);
+                        sendIntent.putExtra(Intent.EXTRA_TEXT, mailBody);
+                        sendIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
+                        sendIntent.setClipData(android.content.ClipData.newRawUri("", contentUri));
+                        sendIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+                        Intent mailSelector = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"));
+                        sendIntent.setSelector(mailSelector);
+
+                        try {
+                            startActivity(Intent.createChooser(sendIntent, "Send Diagnostic Report"));
+                        } catch (android.content.ActivityNotFoundException noMailApp) {
+                            sendIntent.setSelector(null);
+                            startActivity(Intent.createChooser(sendIntent, "Send Diagnostic Report"));
+                        }
+                    } catch (Exception launchErr) {
+                        Toast.makeText(MainActivity.this, "Could not open mail app: " + launchErr.getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                });
+                return true;
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    Toast.makeText(MainActivity.this, "Diagnostic export failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
+                return false;
+            }
+        }
+    }
+
+    private void launchPhoenixRestartNow() {
+        try {
+            Intent relaunchIntent = getPackageManager().getLaunchIntentForPackage(getPackageName());
+            if (relaunchIntent == null) {
+                relaunchIntent = new Intent(this, MainActivity.class);
+            }
+            relaunchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+
+            Intent phoenixIntent = new Intent(this, PhoenixRestartActivity.class);
+            phoenixIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+            phoenixIntent.putExtra(PhoenixRestartActivity.EXTRA_MAIN_PID, android.os.Process.myPid());
+            phoenixIntent.putExtra(PhoenixRestartActivity.EXTRA_RESTART_INTENT, relaunchIntent);
+
+            startActivity(phoenixIntent);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0);
+            } else {
+                @SuppressWarnings("deprecation")
+                Runnable noAnim = () -> overridePendingTransition(0, 0);
+                noAnim.run();
+            }
+            finishAffinity();
+        } catch (Exception ignored) {}
     }
 }

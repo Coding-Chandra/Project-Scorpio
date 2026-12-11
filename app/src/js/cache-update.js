@@ -461,14 +461,15 @@ async function showOtaChangelogModal(sourceEl = null) {
   window.openModal(
     'OTA Changelog',
     visibleEntries.length ? '' : 'No release notes found for this build.',
-    'Done',
+    'Okay',
     'var(--accent)',
     () => {
       if (typeof window.closeCustomModal === 'function') {
         window.closeCustomModal();
       }
     },
-    sourceEl
+    sourceEl,
+    true
   );
 
   const msgEl = document.getElementById('modal-message');
@@ -959,7 +960,7 @@ function showNotification(title, message, type = 'info') {
 
     container.style.cssText = `
       position: fixed;
-      top: 20px;
+      top: calc(env(safe-area-inset-top, 0px) + 72px);
       left: 20px;
       right: 20px;
       z-index: 9999;

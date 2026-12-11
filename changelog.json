@@ -1,5 +1,15 @@
 [
   {
+    "version": "2.6.094",
+    "date": "2026-12-11",
+    "highlights": [
+      "Matched Glisse Clear Liquid Glass optics and specular rim on the mobile search bar to the new-note and multi-select pills",
+      "Smoothed mobile search bar scroll collapse and expand animation without mid-flight lens snapping or icon jumps",
+      "Lowered in-app notification banners cleanly below the mobile navigation bar",
+      "Added direct Android diagnostic report export to Downloads/Notoz with pre-formatted email attachment to webgdev25@gmail.com"
+    ]
+  },
+  {
     "version": "2.6.093",
     "date": "2026-12-08",
     "highlights": [
@@ -41,13 +51,6 @@
     "date": "2026-12-04",
     "highlights": [
       "Introduced experimental Glisse iOS 26 Liquid Glass theme"
-    ]
-  },
-  {
-    "version": "2.5.017",
-    "date": "2026-11-17",
-    "highlights": [
-      "SHA-256 checksum verification for OTA bundle downloads"
     ]
   }
 ]

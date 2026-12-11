@@ -1,0 +1,3370 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+        <title>Bit-Avatar</title>
+        <link rel="icon" type="image/png" href="../assets/icons/logo.png">
+        <link rel="apple-touch-icon" href="../assets/icons/logo.png">
+        <script>(function () { const root = document.documentElement; const ui = localStorage.getItem("ui-theme") || "ios"; root.setAttribute("data-ui", ui); const mode = localStorage.getItem("notozApp_theme"); if (mode && mode !== "system") { root.setAttribute("data-theme", mode); } if (ui === "md3e") { const v = (localStorage.getItem("md3e-seed") || "#6750A4").replace("#", ""); if (/^[0-9a-f]{6}$/i.test(v)) { root.style.setProperty("--md-seed", `${parseInt(v.slice(0, 2), 16)},${parseInt(v.slice(2, 4), 16)},${parseInt(v.slice(4, 6), 16)}`); } } })();</script>
+        <script>
+            const mq = window.matchMedia("(prefers-color-scheme: dark)");
+            const applyFromSystem = () => {
+                const mode = localStorage.getItem("notozApp_theme");
+                if (mode && mode !== "system") return;
+                document.documentElement.setAttribute("data-theme", mq.matches ? "dark" : "light");
+            };
+            applyFromSystem();
+            mq.addEventListener("change", applyFromSystem);
+        </script>
+        <link rel="stylesheet" href="../css/settings.css">
+        <link rel="stylesheet" href="../css/animations.css">
+        <script>
+            (function () {
+                const ui = document.documentElement.getAttribute("data-ui") || "ios";
+                if (ui === "nothing") {
+                    document.write('<link rel="stylesheet" href="../css/nthng.css">');
+                } else if (ui === "md3e") {
+                    document.write('<link rel="stylesheet" href="../css/md3e-app.css">');
+                }
+            })();
+        </script>
+        <style>
+            :root {
+                --ring: color-mix(in srgb, var(--accent, #0a84ff) 24%, transparent);
+                --ctl-bg: var(--bg-active, #2c2c2e);
+                --ctl-hover: var(--clickable, color-mix(in srgb, var(--bg-secondary) 82%, var(--accent) 18%));
+                --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%238e8e93' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+                color-scheme: light dark;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            html {
+                width: 100%;
+                height: auto;
+                overflow: visible;
+            }
+            body {
+                width: 100%;
+                height: auto;
+                min-height: 100vh;
+                margin: 0;
+                overflow: visible;
+                touch-action: pan-y;
+                user-select: text;
+                -webkit-user-select: text;
+            }
+            #flash {
+                position: fixed;
+                inset: 0;
+                background: #fff;
+                opacity: 0;
+                pointer-events: none;
+                transition: opacity 0.3s ease;
+                z-index: 1;
+            }
+            #flash.on {
+                opacity: 1;
+            }
+            .container.av-container {
+                position: relative;
+                z-index: 2;
+                max-width: 560px;
+                width: 100%;
+                height: auto;
+                min-height: 100vh;
+                margin: 0 auto;
+                padding: max(22px, env(safe-area-inset-top)) 18px max(48px, env(safe-area-inset-bottom));
+                overflow: visible;
+                overflow-x: clip;
+            }
+            @media (min-width: 960px) {
+                .container.av-container {
+                    max-width: 1220px;
+                }
+            }
+            .av-hero {
+                margin: 0 2px 22px;
+            }
+            .av-header-main {
+                padding: 4px 0 4px;
+            }
+            .av-subtitle {
+                margin: 2px 0 0;
+                font-size: 14px;
+                color: var(--text-dim);
+                line-height: 1.45;
+            }
+            html[data-ui="nothing"] .av-subtitle {
+                font-family: var(--font-family-ui, "Geist", sans-serif);
+            }
+            html[data-ui="md3e"] .av-subtitle {
+                font-family: "Google Sans", sans-serif;
+                color: var(--text-secondary, var(--text-dim));
+            }
+            .av-grid {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr);
+                gap: 18px;
+                align-items: start;
+            }
+            @media (min-width: 960px) {
+                .av-grid {
+                    grid-template-columns: repeat(3, minmax(0, 1fr));
+                    gap: 18px;
+                    align-items: stretch;
+                }
+                .av-grid > .settings-group {
+                    display: flex;
+                    flex-direction: column;
+                    height: 100%;
+                }
+                .av-grid .row {
+                    padding: 12px 18px;
+                }
+                .av-grid .row.av-stage-row {
+                    flex: 1 1 auto;
+                    justify-content: flex-start;
+                    padding: 22px 16px 18px;
+                }
+                .av-grid > .settings-group:nth-child(2) .av-stage-row .av-btn-bar {
+                    margin-top: auto;
+                    padding-top: 8px;
+                }
+                .av-grid > .settings-group:last-child > .row {
+                    flex: 1 1 0;
+                }
+                .av-circle-frame {
+                    width: 220px;
+                    height: 220px;
+                }
+                .av-range {
+                    width: 116px;
+                }
+                .av-select {
+                    max-width: 148px;
+                }
+            }
+            .av-grid > .settings-group,
+            html[data-ui] .av-grid > .settings-group {
+                width: 100%;
+                min-width: 0;
+                margin: 0;
+                transition: filter 0.25s ease;
+            }
+            .av-grid .row {
+                transform: none;
+                gap: 12px;
+                min-width: 0;
+                min-height: 54px;
+            }
+            .av-grid .row .label {
+                font-size: 15.5px;
+                flex: 1 1 auto;
+                min-width: 0;
+            }
+            .av-stage-row {
+                flex-direction: column;
+                justify-content: center;
+                gap: 14px;
+                padding: 24px 18px 20px;
+                text-align: center;
+            }
+            html.av-lit,
+            html.av-lit body {
+                --bg-main: #f4f4f1 !important;
+                --bg-secondary: #ffffff !important;
+                --bg-card: #ffffff !important;
+                --bg-active: #e6e6e0 !important;
+                --clickable: #ddddda !important;
+                --text-main: #111111 !important;
+                --text-primary: #111111 !important;
+                --text-dim: #454540 !important;
+                --text-secondary: #454540 !important;
+                --sep: #cfcfc7 !important;
+                --border: #cfcfc7 !important;
+                --border-color: #cfcfc7 !important;
+                --ctl-bg: #eaeae4 !important;
+                --ctl-hover: #deded6 !important;
+                --md-surface-0: #ffffff !important;
+                --md-surface-1: #ffffff !important;
+                --md-surface-2: #ffffff !important;
+                --md-surface-glass: rgba(255, 255, 255, 0.94) !important;
+                --toggle-off: #d2d2ca !important;
+                --toggle-on: #34c759 !important;
+                --toggle-thumb: #ffffff !important;
+                --toggle-thumb-off: #222222 !important;
+                --glass-bg: rgba(255, 255, 255, 0.94) !important;
+                --glass-border: rgba(0, 0, 0, 0.12) !important;
+                color-scheme: light !important;
+            }
+            html.av-lit body {
+                background: #ffffff !important;
+                background-color: #ffffff !important;
+                color: #111111 !important;
+            }
+            html.av-lit .btn-secondary {
+                color: #111111 !important;
+                background: rgba(0, 0, 0, 0.06) !important;
+                border-color: #cfcfc7 !important;
+            }
+            #cc:not(.cam-live) .cam {
+                background: var(--ctl-bg);
+            }
+            html .pop-backdrop.low-light,
+            html[data-ui] .pop-backdrop.low-light {
+                background: rgba(0, 0, 0, 0.78);
+                backdrop-filter: blur(14px);
+                -webkit-backdrop-filter: blur(14px);
+            }
+            .pop-backdrop.low-light .pop-icon {
+                background: color-mix(in srgb, var(--accent1, #ff453a) 16%, transparent);
+                color: var(--accent1, #ff453a);
+            }
+            .av-circle-frame {
+                width: 244px;
+                height: 244px;
+                border-radius: 50%;
+                overflow: hidden;
+                margin: 0 auto;
+                background: #000;
+                border: 2px solid color-mix(in srgb, var(--sep) 80%, transparent);
+                box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+                transition: border-color 0.25s ease, box-shadow 0.25s ease;
+            }
+            #out.av-circle-frame {
+                display: grid;
+                place-items: center;
+                background: var(--bg-main);
+            }
+            .av-placeholder {
+                display: grid;
+                place-items: center;
+                gap: 8px;
+                color: var(--text-dim);
+                font-size: 13px;
+                opacity: 0.78;
+                padding: 16px;
+            }
+            .av-placeholder svg {
+                width: 44px;
+                height: 44px;
+                fill: none;
+                stroke: currentColor;
+                stroke-width: 1.5;
+                stroke-linecap: round;
+                stroke-linejoin: round;
+                opacity: 0.75;
+            }
+            video {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                transform: scaleX(-1);
+                display: block;
+            }
+            .av-status {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                flex-wrap: wrap;
+                gap: 4px;
+                font-size: 13px;
+                color: var(--text-dim);
+                min-height: 22px;
+                line-height: 1.45;
+                max-width: 100%;
+            }
+            .av-btn-bar {
+                display: flex;
+                gap: 10px;
+                width: 100%;
+                max-width: 340px;
+                margin: 2px auto 0;
+            }
+            .av-action-btn {
+                flex: 1 1 0;
+                min-width: 0;
+                min-height: 42px;
+                padding: 8px 10px;
+                font-size: 13.5px;
+                line-height: 1.2;
+                white-space: normal;
+            }
+            html[data-ui="md3e"] .av-btn-bar .btn-secondary {
+                border: 1px solid var(--sep);
+            }
+            .modal-btn.av-btn-tonal {
+                background: color-mix(in srgb, var(--accent, #0a84ff) 16%, transparent);
+                color: var(--accent, #0a84ff);
+                border: 1px solid color-mix(in srgb, var(--accent, #0a84ff) 32%, transparent);
+            }
+            .av-range {
+                width: 138px;
+                max-width: 48%;
+                accent-color: var(--accent, #0a84ff);
+                cursor: pointer;
+                margin: 0;
+            }
+            .av-select {
+                font: inherit;
+                font-size: 14px;
+                font-weight: 500;
+                max-width: 168px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                padding: 7px 32px 7px 12px;
+                border-radius: 10px;
+                border: 1px solid var(--sep);
+                background: var(--ctl-bg) var(--chev) no-repeat right 10px center;
+                color: var(--text-main);
+                cursor: pointer;
+                appearance: none;
+                -webkit-appearance: none;
+                transition:
+                    border-color 0.16s ease,
+                    background-color 0.16s ease,
+                    box-shadow 0.16s ease;
+            }
+            html[data-ui="nothing"] .av-select {
+                border-radius: var(--radius-xs, 6px);
+                font-family: var(--font-family-ui, "Geist", sans-serif);
+            }
+            html[data-ui="md3e"] .av-select {
+                border-radius: 14px;
+                font-family: "Google Sans", sans-serif;
+            }
+            .av-select:hover:not(:disabled) {
+                border-color: var(--accent, #0a84ff);
+                background-color: var(--ctl-hover);
+            }
+            .av-select:focus-visible {
+                border-color: var(--accent, #0a84ff);
+                box-shadow: 0 0 0 3px var(--ring);
+            }
+            .av-select:disabled {
+                opacity: 0.42;
+                cursor: not-allowed;
+            }
+            .av-select option {
+                background: var(--bg-secondary);
+                color: var(--text-main);
+            }
+            .sw {
+                display: inline-block;
+                width: 15px;
+                height: 15px;
+                border-radius: 50%;
+                border: 1px solid var(--sep);
+                vertical-align: middle;
+                margin: 0 2px;
+                flex: 0 0 auto;
+            }
+            .pop-backdrop {
+                position: fixed;
+                inset: 0;
+                z-index: 9999;
+                display: none;
+                align-items: center;
+                justify-content: center;
+                padding: 20px;
+                background: var(--overlay-bg, rgba(0, 0, 0, 0.55));
+                backdrop-filter: blur(var(--blur-m, 6px));
+                -webkit-backdrop-filter: blur(var(--blur-m, 6px));
+            }
+            html[data-ui="nothing"] .pop-backdrop {
+                background: rgba(0, 0, 0, 0.7);
+                backdrop-filter: blur(var(--blur-s, 3px));
+                -webkit-backdrop-filter: blur(var(--blur-s, 3px));
+            }
+            html[data-ui="md3e"] .pop-backdrop {
+                background: rgba(0, 0, 0, 0.32);
+                backdrop-filter: blur(var(--blur-s, 3px));
+                -webkit-backdrop-filter: blur(var(--blur-s, 3px));
+            }
+            .pop-backdrop.open,
+            .pop-backdrop.closing {
+                display: flex;
+            }
+            .pop-backdrop.open:not(.live) {
+                animation: modalBackdropFade 0.3s ease-out forwards;
+            }
+            .pop-backdrop.closing {
+                pointer-events: none;
+            }
+            .pop-backdrop.closing:not(.live) {
+                animation: popBackdropOut 0.4s ease-out forwards;
+            }
+            .pop-backdrop.live {
+                align-items: flex-end;
+                padding-bottom: 22px;
+                background: transparent !important;
+                backdrop-filter: none !important;
+                -webkit-backdrop-filter: none !important;
+                pointer-events: none;
+            }
+            .pop-backdrop.live .modal-buttons {
+                display: none;
+            }
+            .pop-backdrop.live .pop-card p {
+                margin-bottom: 2px;
+            }
+            .pop-card.modal-box {
+                animation: none;
+                width: min(360px, 100%);
+                max-width: 360px;
+                text-align: center;
+                transform-origin: center center;
+                will-change: transform, opacity;
+                color: var(--text-main);
+            }
+            .pop-card.modal-box.av-don-card {
+                width: min(400px, 100%);
+                max-width: 400px;
+            }
+            .pop-card h3 {
+                margin: 0 0 6px;
+                font-size: 20px;
+                font-weight: 700;
+                color: var(--text-main);
+            }
+            html[data-ui="nothing"] .pop-card h3 {
+                font-family: "NType 82 Regular", monospace;
+                font-weight: normal;
+                font-size: 22px;
+                letter-spacing: 0.4px;
+            }
+            html[data-ui="md3e"] .pop-card h3 {
+                font-family: "Google Sans", sans-serif;
+                font-size: 22px;
+                font-weight: 500;
+            }
+            .pop-card p {
+                margin: 0 0 16px;
+                font-size: 14px;
+                line-height: 1.48;
+                color: var(--text-dim);
+            }
+            html[data-ui="nothing"] .pop-card p {
+                font-family: var(--font-family-ui, "Geist", sans-serif);
+            }
+            .pop-icon {
+                width: 44px;
+                height: 44px;
+                margin: 0 auto 12px;
+                border-radius: 50%;
+                display: grid;
+                place-items: center;
+                background: color-mix(in srgb, var(--accent, #0a84ff) 16%, transparent);
+                color: var(--accent, #0a84ff);
+                font-size: 20px;
+                font-weight: 700;
+            }
+            .pop-chips {
+                display: flex;
+                gap: 6px;
+                flex-wrap: wrap;
+                justify-content: center;
+                margin: 0 0 10px;
+            }
+            .pop-card .chip {
+                font: inherit;
+                font-size: 12.5px;
+                font-weight: 500;
+                min-width: 0;
+                padding: 6px 13px;
+                border-radius: 999px;
+                border: 1px solid var(--sep);
+                background: var(--ctl-bg);
+                color: var(--text-main);
+                cursor: pointer;
+                transition:
+                    border-color 0.16s ease,
+                    background-color 0.16s ease,
+                    color 0.16s ease,
+                    transform 0.12s ease;
+            }
+            .pop-card .chip:hover {
+                border-color: var(--accent, #0a84ff);
+                background: var(--ctl-hover);
+            }
+            .pop-card .chip.on,
+            .pop-card .chip.on:hover {
+                background: var(--accent, #0a84ff);
+                border-color: var(--accent, #0a84ff);
+                color: #fff;
+                font-weight: 600;
+            }
+            .chk-chip {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                font: inherit;
+                font-size: 12px;
+                padding: 5px 10px;
+                border-radius: 999px;
+                border: 1px solid var(--sep);
+                background: var(--ctl-bg);
+                color: var(--text-main);
+                cursor: pointer;
+                transition:
+                    border-color 0.15s ease,
+                    background-color 0.15s ease;
+            }
+            .chk-chip:has(input:checked) {
+                border-color: var(--accent, #0a84ff);
+                background: color-mix(in srgb, var(--accent, #0a84ff) 16%, var(--ctl-bg));
+            }
+            .chk-chip input {
+                margin: 0;
+                accent-color: var(--accent, #0a84ff);
+                cursor: pointer;
+            }
+            html[data-ui="nothing"] .pop-card .chip,
+            html[data-ui="nothing"] .chk-chip {
+                border-radius: var(--radius-xs, 6px);
+            }
+            .pop-note {
+                width: 100%;
+                font: inherit;
+                font-size: 13.5px;
+                padding: 10px 12px;
+                margin-bottom: 14px;
+                border-radius: 12px;
+                border: 1px solid var(--sep);
+                background: var(--bg-main);
+                color: var(--text-main);
+                transition:
+                    border-color 0.18s ease,
+                    box-shadow 0.18s ease;
+            }
+            html[data-ui="nothing"] .pop-note {
+                border-radius: var(--radius-xs, 6px);
+            }
+            .pop-note:focus {
+                outline: none;
+                border-color: var(--accent, #0a84ff);
+                box-shadow: 0 0 0 3px var(--ring);
+            }
+            .pop-actions {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                justify-content: center;
+            }
+            .pop-actions .modal-btn {
+                flex: 1 1 130px;
+                min-height: 40px;
+                padding: 9px 12px;
+                font-size: 13.5px;
+            }
+            #bDonSkip {
+                flex: 1 0 100%;
+            }
+            .pop-card .don-note {
+                margin: 10px 0 0;
+                font-size: 12px;
+                line-height: 1.4;
+                color: var(--text-dim);
+            }
+            @keyframes popBackdropOut {
+                from {
+                    opacity: 1;
+                }
+                to {
+                    opacity: 0;
+                }
+            }
+            .av-grid .row.av-row-hidden {
+                display: none !important;
+            }
+            @media (max-width: 460px) {
+                .av-circle-frame {
+                    width: 216px;
+                    height: 216px;
+                }
+                .av-grid .row {
+                    padding: 11px 16px;
+                }
+                .av-range {
+                    width: 118px;
+                }
+                .av-select {
+                    max-width: 146px;
+                }
+            }
+        </style></head><body>
+        <div id="flash"></div>
+        <div id="posePop" class="pop-backdrop" role="dialog" aria-modal="true" aria-labelledby="popTitle">
+            <div class="modal-box pop-card">
+                <div class="pop-icon" aria-hidden="true">!</div>
+                <h3 id="popTitle">Look straight ahead</h3>
+                <p id="popMsg">Tilted or side-turned face won't work — please look straight at the camera.</p>
+                <div class="modal-buttons" style="margin-top:16px">
+                    <button id="popOk" class="modal-btn" type="button">Got it</button>
+                </div>
+            </div>
+        </div>
+        <div id="donatePop" class="pop-backdrop" role="dialog" aria-modal="true" aria-labelledby="donTitle">
+            <div class="modal-box pop-card av-don-card">
+                <div class="pop-icon" aria-hidden="true">+</div>
+                <h3 id="donTitle">Help improve Bit-Avatar?</h3>
+                <p style="margin-bottom:12px">Metrics were logged. Optionally rate &amp; donate this result:</p>
+                <div class="pop-chips" id="ftRate">
+                    <button class="chip" type="button" data-rate="good">Looks good</button>
+                    <button class="chip" type="button" data-rate="bad">Needs work</button>
+                </div>
+                <div class="pop-chips" id="ftTags">
+                    <label class="chk-chip"><input type="checkbox" value="beard"><span>Beard</span></label>
+                    <label class="chk-chip"><input type="checkbox" value="mustache"><span>Mustache</span></label>
+                    <label class="chk-chip"><input type="checkbox" value="hair"><span>Hair</span></label>
+                    <label class="chk-chip"><input type="checkbox" value="ears"><span>Ears</span></label>
+                    <label class="chk-chip"><input type="checkbox" value="face_cut"><span>Face cut</span></label>
+                    <label class="chk-chip"><input type="checkbox" value="neck_collar"><span>Neck / Collar</span></label>
+                    <label class="chk-chip"><input type="checkbox" value="specs"><span>Specs</span></label>
+                    <label class="chk-chip"><input type="checkbox" value="depth"><span>Depth</span></label>
+                    <label class="chk-chip"><input type="checkbox" value="colors"><span>Colors</span></label>
+                </div>
+                <input id="ftNote" class="pop-note" type="text" maxlength="300" placeholder="Optional note (lighting, specs, hair)...">
+                <div class="pop-actions">
+                    <button id="bDonSvg" class="modal-btn" type="button">Donate SVG</button>
+                    <button id="bDonBoth" class="modal-btn av-btn-tonal" type="button">Donate Both (Real image + SVG)</button>
+                    <button id="bDonSkip" class="modal-btn btn-secondary" type="button">No thanks</button>
+                </div>
+                <p class="don-note">Note: "Donate Both" includes your real photo + generated SVG.</p>
+            </div>
+        </div>
+        <div class="container av-container animate-fade-in">
+            <header class="av-hero animate-slide-in">
+                <div class="header-main av-header-main">
+                    <h1>Bit-Avatar</h1>
+                </div>
+                <p class="av-subtitle">On-device camera &amp; selfie to DiceBear Avataaars studio</p>
+            </header>
+            <div class="av-grid">
+                <div class="settings-group animate-list-item-in" id="cc" style="animation-delay:0.04s">
+                    <div class="row av-stage-row">
+                        <div class="cam av-circle-frame"><video id="vid" playsinline muted></video></div>
+                        <div id="st" class="av-status">Camera is off.</div>
+                        <div class="av-btn-bar">
+                            <button id="bCam" class="modal-btn av-action-btn" type="button">Start camera</button>
+                            <button id="bCap" class="modal-btn btn-secondary av-action-btn" type="button" disabled>Capture</button>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <span class="label settings-feature-label">
+                            <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                            Fill light
+                        </span>
+                        <button id="bLight" type="button" class="notifToggle locked-folder-notif-toggle" data-checked="false" role="switch" aria-checked="false" aria-label="Toggle fill light"><span class="notifThumb"></span></button>
+                    </div>
+                    <label class="row clickable" for="file">
+                        <span class="label settings-feature-label">
+                            <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 15-4.5-4.5L9 18"/></svg>
+                            Test with a photo
+                        </span>
+                        <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                        <input id="file" type="file" accept="image/*" hidden>
+                    </label>
+                </div>
+                <div class="settings-group animate-list-item-in" style="animation-delay:0.1s">
+                    <div class="row av-stage-row">
+                        <div id="out" class="av-circle-frame">
+                            <div class="av-placeholder">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+                                <span>Avatar preview</span>
+                            </div>
+                        </div>
+                        <div id="info" class="av-status">Capture a selfie to build your avatar.</div>
+                        <div class="av-btn-bar">
+                            <button id="bDl" class="modal-btn av-action-btn" type="button" disabled>Download SVG</button>
+                            <button id="bDonBtn" class="modal-btn btn-secondary av-action-btn" type="button" disabled>Donate image</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="settings-group animate-list-item-in" style="animation-delay:0.16s">
+                    <div class="row">
+                        <label class="label settings-feature-label" for="engine">
+                            <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="M13 17h8M17 13v8"/></svg>
+                            Avatar style
+                        </label>
+                        <select id="engine" class="av-select">
+                            <option value="avataaars">Avataaars</option>
+                            <option value="traced">Traced SVG</option>
+                        </select>
+                    </div>
+                    <div class="row av-db-only">
+                        <label class="label settings-feature-label" for="topStyle">
+                            <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14a7 7 0 0 1 14 0"/><path d="M4 15c0-5 3.5-10 8-10s8 5 8 10"/><path d="M8 9c1.5 1.5 3 2 5 2s3-.5 4-1.5"/></svg>
+                            Hairstyle
+                        </label>
+                        <select id="topStyle" class="av-select">
+                            <option value="auto">Auto (Detected)</option>
+                            <optgroup label="Short">
+                                <option value="shortFlat">Short Flat</option>
+                                <option value="shortRound">Short Round</option>
+                                <option value="shortWaved">Short Waved</option>
+                                <option value="shortCurly">Short Curly</option>
+                                <option value="theCaesar">Caesar</option>
+                                <option value="theCaesarAndSidePart">Side Part</option>
+                                <option value="shaggy">Shaggy</option>
+                                <option value="shaggyMullet">Mullet</option>
+                                <option value="sides">Sides</option>
+                                <option value="frizzle">Frizzle</option>
+                                <option value="dreads01">Short Dreads</option>
+                            </optgroup>
+                            <optgroup label="Long &amp; Medium">
+                                <option value="straight01">Long Straight</option>
+                                <option value="straight02">Long Layered</option>
+                                <option value="straightAndStrand">Straight + Strand</option>
+                                <option value="longButNotTooLong">Shoulder Length</option>
+                                <option value="curvy">Long Curvy</option>
+                                <option value="curly">Long Curly</option>
+                                <option value="bob">Bob</option>
+                                <option value="miaWallace">Mia Wallace</option>
+                                <option value="bun">Bun</option>
+                                <option value="bigHair">Big Hair</option>
+                                <option value="fro">Afro</option>
+                                <option value="froBand">Afro + Band</option>
+                                <option value="dreads">Dreads</option>
+                                <option value="frida">Frida</option>
+                            </optgroup>
+                            <optgroup label="Headwear &amp; Bare">
+                                <option value="bald">No Hair / Bald</option>
+                                <option value="hat">Hat</option>
+                                <option value="turban">Turban</option>
+                                <option value="hijab">Hijab</option>
+                                <option value="winterHat1">Beanie</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div class="row av-db-only">
+                        <label class="label settings-feature-label" for="exprStyle">
+                            <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/></svg>
+                            Expression
+                        </label>
+                        <select id="exprStyle" class="av-select">
+                            <option value="auto">Auto (Detected)</option>
+                            <option value="default">Default</option>
+                            <option value="twinkle">Warm Smile</option>
+                            <option value="smile">Open Smile</option>
+                            <option value="happy">Happy</option>
+                            <option value="serious">Serious</option>
+                            <option value="surprised">Surprised</option>
+                            <option value="wink">Wink</option>
+                        </select>
+                    </div>
+                    <div class="row av-db-only">
+                        <label class="label settings-feature-label" for="clStyle">
+                            <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5 9 3c1 1.4 2 2 3 2s2-.6 3-2l2.5 1.5L21 8l-2 3-2-1v10H7V10l-2 1-2-3 3.5-3.5Z"/></svg>
+                            Clothing
+                        </label>
+                        <select id="clStyle" class="av-select">
+                            <option value="shirtCrewNeck">Crew Neck</option>
+                            <option value="collarAndSweater">Collar &amp; Sweater</option>
+                            <option value="hoodie">Hoodie</option>
+                            <option value="blazerAndShirt">Blazer &amp; Shirt</option>
+                            <option value="blazerAndSweater">Blazer &amp; Sweater</option>
+                            <option value="shirtVNeck">V-Neck</option>
+                            <option value="shirtScoopNeck">Scoop Neck</option>
+                            <option value="graphicShirt">Graphic Tee</option>
+                            <option value="overall">Overall</option>
+                        </select>
+                    </div>
+                    <div class="row av-traced-only av-row-hidden">
+                        <label class="label settings-feature-label" for="eyeK">
+                            <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+                            Eye size
+                        </label>
+                        <input id="eyeK" class="av-range" type="range" min="1" max="1.6" step="0.05" value="1.2">
+                    </div>
+                    <div class="row">
+                        <label class="label settings-feature-label" for="fh">
+                            <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12c0 4 2.5 8 6 8s6-4 6-8c-1.5 1-3 1.5-6 1.5S7.5 13 6 12Z"/></svg>
+                            Facial hair
+                        </label>
+                        <select id="fh" class="av-select"><option value="auto">Auto</option><option value="on">On</option><option value="off">Off</option></select>
+                    </div>
+                    <div class="row">
+                        <label class="label settings-feature-label" for="fhStyle">
+                            <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10c1.5 6 4 10 7 10s5.5-4 7-10"/><path d="M8 10c1.5 1.5 2.5 2 4 2s2.5-.5 4-2"/></svg>
+                            Beard style
+                        </label>
+                        <select id="fhStyle" class="av-select"><option value="auto">Auto (Detected)</option><option value="stubble">Light Beard</option><option value="goatee">Goatee / Light</option><option value="full">Medium Beard</option><option value="majestic">Majestic Beard</option><option value="mustache">Fancy Mustache</option><option value="magnum">Magnum Mustache</option></select>
+                    </div>
+                    <div class="row">
+                        <label class="label settings-feature-label" for="gl">
+                            <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="12.5" r="3.5"/><circle cx="16.5" cy="12.5" r="3.5"/><path d="M11 12.5h2M2 12.5h2M20 12.5h2"/></svg>
+                            Specs
+                        </label>
+                        <select id="gl" class="av-select"><option value="auto">Auto</option><option value="on">On</option><option value="off">Off</option></select>
+                    </div>
+                    <div class="row">
+                        <label class="label settings-feature-label" for="glStyle">
+                            <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5c0-1 .8-1.5 2-1.5h3c1.5 0 2 .8 2 2v2a3 3 0 0 1-3 3H6a2 2 0 0 1-2-2v-3.5Zm16 0c0-1-.8-1.5-2-1.5h-3c-1.5 0-2 .8-2 2v2a3 3 0 0 0 3 3h2a2 2 0 0 0 2-2v-3.5Z"/><path d="M11 11h2"/></svg>
+                            Frame
+                        </label>
+                        <select id="glStyle" class="av-select"><option value="auto">Auto</option><option value="classic">Prescription</option><option value="thin">Thin Frame</option><option value="round">Round</option><option value="bold">Bold (Kurt)</option><option value="aviator">Wayfarers</option><option value="sunglasses">Sunglasses</option><option value="eyepatch">Eyepatch</option></select>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <canvas id="lc" width="32" height="32" hidden></canvas>
+        <script src="../js/animation-utils.js"></script>
+        <script type="module">
+            import {
+                FilesetResolver,
+                FaceLandmarker,
+                ImageSegmenter,
+            } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
+            const $ = (id) => document.getElementById(id),
+                V = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
+            const OV = [
+                10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379,
+                378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127,
+                162, 21, 54, 103, 67, 109,
+            ];
+            const EL = [
+                    33, 7, 163, 144, 145, 153, 154, 155, 133, 173, 157, 158, 159, 160, 161,
+                    246,
+                ],
+                ER = [
+                    263, 249, 390, 373, 374, 380, 381, 382, 362, 398, 384, 385, 386, 387,
+                    388, 466,
+                ];
+            const UL = [33, 246, 161, 160, 159, 158, 157, 173, 133],
+                UR = [362, 398, 384, 385, 386, 387, 388, 466, 263];
+            const UPO = [
+                61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 308, 415, 310, 311, 312,
+                13, 82, 81, 80, 191, 78,
+            ];
+            const BL = [70, 63, 105, 66, 107, 55, 65, 52, 53, 46],
+                BR = [336, 296, 334, 293, 300, 276, 283, 282, 295, 285];
+            const OUT = [
+                    61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267,
+                    0, 37, 39, 40, 185,
+                ],
+                IN = [
+                    78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308, 415, 310, 311, 312,
+                    13, 82, 81, 80, 191,
+                ],
+                NOSE = [129, 98, 97, 2, 326, 327, 358];
+            let lm,
+                sg,
+                cache,
+                svgStr = "",
+                stream,
+                lit = false,
+                forced = false;
+            const st = (t) => ($("st").textContent = t),
+                sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+            const dd = (a, b) => Math.hypot(a.x - b.x, a.y - b.y),
+                f = (n) => n.toFixed(1);
+            const med = (a) => {
+                a = a.slice().sort((x, y) => x - y);
+                return a[a.length >> 1];
+            };
+            const medc = (a) =>
+                a.length ? [0, 1, 2].map((k) => med(a.map((v) => v[k]))) : null;
+            function rgb2hsl([r, g, b]) {
+                r /= 255;
+                g /= 255;
+                b /= 255;
+                const M = Math.max(r, g, b),
+                    m = Math.min(r, g, b),
+                    l = (M + m) / 2;
+                let h = 0,
+                    s = 0;
+                if (M != m) {
+                    const d = M - m;
+                    s = l > 0.5 ? d / (2 - M - m) : d / (M + m);
+                    h =
+                        M == r
+                            ? (g - b) / d + (g < b ? 6 : 0)
+                            : M == g
+                              ? (b - r) / d + 2
+                              : (r - g) / d + 4;
+                    h *= 60;
+                }
+                return [h, s, l];
+            }
+            const toon = (c, sat, lo, hi) => {
+                if (!c) return null;
+                let [h, s, l] = rgb2hsl(c);
+                return [h, Math.min(1, s * sat), Math.max(lo, Math.min(hi, l))];
+            };
+            const hsl = (c, k = 1) =>
+                `hsl(${c[0].toFixed(0)} ${(c[1] * 100).toFixed(0)}% ${(c[2] * k * 100).toFixed(0)}%)`;
+            function hsl2hex([h, s, l]) {
+                const c = (1 - Math.abs(2 * l - 1)) * s;
+                const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+                const m = l - c / 2;
+                let [r, g, b] =
+                    h < 60
+                        ? [c, x, 0]
+                        : h < 120
+                          ? [x, c, 0]
+                          : h < 180
+                            ? [0, c, x]
+                            : h < 240
+                              ? [0, x, c]
+                              : h < 300
+                                ? [x, 0, c]
+                                : [c, 0, x];
+                return [r, g, b]
+                    .map((v) =>
+                        Math.max(0, Math.min(255, Math.round((v + m) * 255)))
+                            .toString(16)
+                            .padStart(2, "0"),
+                    )
+                    .join("");
+            }
+            function cr(p, closed) {
+                const n = p.length,
+                    g = (i) =>
+                        closed ? p[(i + n) % n] : p[Math.max(0, Math.min(n - 1, i))];
+                let d = `M${f(p[0].x)} ${f(p[0].y)}`;
+                for (let i = 0; i < (closed ? n : n - 1); i++) {
+                    const a = g(i - 1),
+                        b = g(i),
+                        c = g(i + 1),
+                        e = g(i + 2);
+                    d += `C${f(b.x + (c.x - a.x) / 6)} ${f(b.y + (c.y - a.y) / 6)} ${f(c.x - (e.x - b.x) / 6)} ${f(c.y - (e.y - b.y) / 6)} ${f(c.x)} ${f(c.y)}`;
+                }
+                return d + (closed ? "Z" : "");
+            }
+            function pdist(p, a, b) {
+                const dx = b[0] - a[0],
+                    dy = b[1] - a[1],
+                    l = dx * dx + dy * dy || 1e-9,
+                    t = Math.max(
+                        0,
+                        Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l),
+                    );
+                return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+            }
+            function rdp(p, e) {
+                if (p.length < 3) return p;
+                let d = 0,
+                    i = 0;
+                for (let k = 1; k < p.length - 1; k++) {
+                    const v = pdist(p[k], p[0], p[p.length - 1]);
+                    if (v > d) {
+                        d = v;
+                        i = k;
+                    }
+                }
+                return d > e
+                    ? rdp(p.slice(0, i + 1), e)
+                          .slice(0, -1)
+                          .concat(rdp(p.slice(i), e))
+                    : [p[0], p[p.length - 1]];
+            }
+            function chaikin(p, n) {
+                for (; n > 0; n--) {
+                    const o = [];
+                    for (let i = 0; i < p.length; i++) {
+                        const a = p[i],
+                            b = p[(i + 1) % p.length];
+                        o.push(
+                            [0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]],
+                            [0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]],
+                        );
+                    }
+                    p = o;
+                }
+                return p;
+            }
+            const G = 200,
+                N = G + 2,
+                area = (p) =>
+                    p.reduce((s, a, i) => {
+                        const b = p[(i + 1) % p.length];
+                        return s + a[0] * b[1] - b[0] * a[1];
+                    }, 0) / 2;
+            function blur(F, r) {
+                const T = new Float32Array(F.length),
+                    c = (v) => Math.max(0, Math.min(N - 1, v));
+                for (let ps = 0; ps < 2; ps++) {
+                    for (let y = 0; y < N; y++) {
+                        let s = 0;
+                        for (let x = -r; x <= r; x++) s += F[y * N + c(x)];
+                        for (let x = 0; x < N; x++) {
+                            T[y * N + x] = s / (2 * r + 1);
+                            s += F[y * N + c(x + r + 1)] - F[y * N + c(x - r)];
+                        }
+                    }
+                    for (let x = 0; x < N; x++) {
+                        let s = 0;
+                        for (let y = -r; y <= r; y++) s += T[c(y) * N + x];
+                        for (let y = 0; y < N; y++) {
+                            F[y * N + x] = s / (2 * r + 1);
+                            s += T[c(y + r + 1) * N + x] - T[c(y - r) * N + x];
+                        }
+                    }
+                }
+                return F;
+            }
+            const TB = [
+                null,
+                [3, 0],
+                [0, 1],
+                [3, 1],
+                [1, 2],
+                [3, 0, 1, 2],
+                [0, 2],
+                [3, 2],
+                [3, 2],
+                [0, 2],
+                [0, 1, 3, 2],
+                [1, 2],
+                [3, 1],
+                [0, 1],
+                [3, 0],
+                null,
+            ];
+            function contour(F, th) {
+                const pt = new Map(),
+                    adj = new Map(),
+                    v = (x, y) => F[y * N + x];
+                const ep = (a, b, xa, ya, xb, yb, id) => {
+                    if (!pt.has(id)) {
+                        const t = (th - a) / (b - a);
+                        pt.set(id, [xa + (xb - xa) * t - 0.5, ya + (yb - ya) * t - 0.5]);
+                    }
+                    return id;
+                };
+                const link = (p, q) => {
+                    if (!adj.has(p)) adj.set(p, []);
+                    if (!adj.has(q)) adj.set(q, []);
+                    adj.get(p).push(q);
+                    adj.get(q).push(p);
+                };
+                for (let y = 0; y < N - 1; y++)
+                    for (let x = 0; x < N - 1; x++) {
+                        const a = v(x, y),
+                            b = v(x + 1, y),
+                            c = v(x + 1, y + 1),
+                            d = v(x, y + 1),
+                            i =
+                                (a > th) |
+                                ((b > th) << 1) |
+                                ((c > th) << 2) |
+                                ((d > th) << 3),
+                            t = TB[i];
+                        if (!t) continue;
+                        const ids = [
+                            ep(a, b, x, y, x + 1, y, "h" + x + "," + y),
+                            ep(b, c, x + 1, y, x + 1, y + 1, "v" + (x + 1) + "," + y),
+                            ep(d, c, x, y + 1, x + 1, y + 1, "h" + x + "," + (y + 1)),
+                            ep(a, d, x, y, x, y + 1, "v" + x + "," + y),
+                        ];
+                        for (let j = 0; j < t.length; j += 2)
+                            link(ids[t[j]], ids[t[j + 1]]);
+                    }
+                const seen = new Set(),
+                    out = [];
+                for (const [s0] of adj) {
+                    if (seen.has(s0)) continue;
+                    const l = [];
+                    let cur = s0,
+                        prev = null;
+                    while (cur && !seen.has(cur)) {
+                        seen.add(cur);
+                        l.push(pt.get(cur));
+                        const nx = adj.get(cur).find((n) => n !== prev && !seen.has(n));
+                        prev = cur;
+                        cur = nx;
+                    }
+                    if (l.length >= 6) out.push(l);
+                }
+                return out;
+            }
+            const pip = (p, poly) => {
+                let c = false;
+                for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+                    const a = poly[i],
+                        b = poly[j];
+                    if (
+                        a[1] > p[1] != b[1] > p[1] &&
+                        p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]
+                    )
+                        c = !c;
+                }
+                return c;
+            };
+            const outerOf = (ls) =>
+                ls.filter(
+                    (l, i) =>
+                        ls.reduce((n, m, j) => n + (j != i && pip(l[0], m) ? 1 : 0), 0) %
+                            2 ==
+                        0,
+                );
+            const pathOf = (ls) =>
+                ls
+                    .map((p) => {
+                        const s = chaikin(rdp(p.concat([p[0]]), 0.45).slice(0, -1), 1);
+                        return "M" + s.map((q) => f(q[0]) + " " + f(q[1])).join("L") + "Z";
+                    })
+                    .join("");
+
+            let lmPromise,
+                dbCreateAvatar = null,
+                dbAvataaars = null,
+                dbPromise = null;
+            async function ensureDiceBear() {
+                if (dbCreateAvatar && dbAvataaars) return;
+                if (dbPromise) return dbPromise;
+                dbPromise = (async () => {
+                    try {
+                        const [core, style] = await Promise.all([
+                            import("https://cdn.jsdelivr.net/npm/@dicebear/core@9/+esm"),
+                            import("https://cdn.jsdelivr.net/npm/@dicebear/avataaars@9/+esm"),
+                        ]);
+                        dbCreateAvatar = core.createAvatar;
+                        dbAvataaars = style.create ? style : style.default || style;
+                    } catch (e) {
+                        dbPromise = null;
+                        throw e;
+                    }
+                })();
+                return dbPromise;
+            }
+            async function ensure() {
+                await Promise.all([
+                    ensureDiceBear(),
+                    (async () => {
+                        if (lm) return;
+                        if (lmPromise) return lmPromise;
+                        lmPromise = (async () => {
+                            try {
+                                st("Loading models (first time only)...");
+                                const v = await FilesetResolver.forVisionTasks(V);
+                                lm = await FaceLandmarker.createFromOptions(v, {
+                                    baseOptions: {
+                                        modelAssetPath:
+                                            "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+                                        delegate: "CPU",
+                                    },
+                                    runningMode: "IMAGE",
+                                    numFaces: 1,
+                                });
+                                sg = await ImageSegmenter.createFromOptions(v, {
+                                    baseOptions: {
+                                        modelAssetPath:
+                                            "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite",
+                                        delegate: "CPU",
+                                    },
+                                    runningMode: "IMAGE",
+                                    outputCategoryMask: true,
+                                    outputConfidenceMasks: true,
+                                });
+                            } catch (e) {
+                                lmPromise = null;
+                                throw e;
+                            }
+                        })();
+                        return lmPromise;
+                    })(),
+                ]);
+            }
+
+            function poseCheck(L) {
+                const avg = (ids) => ({
+                    x: ids.reduce((a, i) => a + L[i].x, 0) / ids.length,
+                    y: ids.reduce((a, i) => a + L[i].y, 0) / ids.length,
+                });
+                const el = avg(EL),
+                    er = avg(ER),
+                    rollDeg = Math.abs(Math.atan2(er.y - el.y, er.x - el.x) * 57.3),
+                    dx = L[454].x - L[234].x,
+                    dy = L[454].y - L[234].y,
+                    yaw = Math.abs(
+                        ((L[4].x - L[234].x) * dx + (L[4].y - L[234].y) * dy) /
+                            (dx * dx + dy * dy || 1) -
+                            0.5,
+                    ) * 2;
+                return { yaw, rollDeg };
+            }
+
+            function regionLumStats(data, w, h) {
+                const x0 = Math.floor(w * 0.25),
+                    y0 = Math.floor(h * 0.25),
+                    x1 = Math.max(x0 + 1, Math.ceil(w * 0.75)),
+                    y1 = Math.max(y0 + 1, Math.ceil(h * 0.75)),
+                    vals = [];
+                for (let y = y0; y < y1; y++) {
+                    for (let x = x0; x < x1; x++) {
+                        const i = (y * w + x) * 4;
+                        vals.push(0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]);
+                    }
+                }
+                vals.sort((a, b) => a - b);
+                const n = vals.length || 1;
+                const mean = vals.reduce((a, b) => a + b, 0) / n;
+                const p90 = vals[Math.min(n - 1, Math.floor(n * 0.9))] || 0;
+                return { mean, p90 };
+            }
+            function faceLumStats(data, w, h, L) {
+                const rad = Math.max(2, Math.round(w * 0.015)),
+                    ids = [50, 280, 9, 4, 151],
+                    vals = [];
+                for (const id of ids) {
+                    const p = L[id];
+                    if (!p) continue;
+                    const cx = Math.round(p.x),
+                        cy = Math.round(p.y);
+                    for (let y = cy - rad; y <= cy + rad; y++) {
+                        if (y < 0 || y >= h) continue;
+                        for (let x = cx - rad; x <= cx + rad; x++) {
+                            if (x < 0 || x >= w) continue;
+                            const i = (y * w + x) * 4;
+                            vals.push(0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]);
+                        }
+                    }
+                }
+                if (!vals.length) return regionLumStats(data, w, h);
+                vals.sort((a, b) => a - b);
+                const n = vals.length;
+                const mean = vals.reduce((a, b) => a + b, 0) / n;
+                const p90 = vals[Math.min(n - 1, Math.floor(n * 0.9))];
+                return { mean, p90 };
+            }
+            function detect(cv, source = "file") {
+                const W = cv.width,
+                    img = cv.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, W, W).data;
+                const fl = lm.detect(cv);
+                if (!fl.faceLandmarks.length) {
+                    const cStats = regionLumStats(img, W, W);
+                    if (cStats.p90 < 78 || cStats.mean < 44) {
+                        const err = new Error(
+                            "Light is too low — unable to capture. Move to a well-lit area or try again later.",
+                        );
+                        err.title = "Light too low";
+                        err.reason = "lowlight";
+                        throw err;
+                    }
+                    throw new Error("No face found. Try again with your face centered.");
+                }
+                const L = fl.faceLandmarks[0].map((p) => ({ x: p.x * W, y: p.y * W }));
+                const fStats = faceLumStats(img, W, W, L),
+                    cStats = regionLumStats(img, W, W);
+                if (
+                    (source === "camera" &&
+                        (fStats.p90 < 68 ||
+                            fStats.mean < 52 ||
+                            cStats.p90 < 78 ||
+                            cStats.mean < 44)) ||
+                    (fStats.p90 < 34 && cStats.p90 < 40)
+                ) {
+                    const err = new Error(
+                        "Light is too low — unable to capture. Move to a well-lit area or try again later.",
+                    );
+                    err.title = "Light too low";
+                    err.reason = "lowlight";
+                    throw err;
+                }
+                const { yaw, rollDeg } = poseCheck(L);
+                if (yaw > 0.28 || rollDeg > 22) {
+                    const err = new Error(
+                        "Tilted or side-turned face won't work — please look straight at the camera.",
+                    );
+                    err.title = "Look straight ahead";
+                    err.pose = {
+                        yaw: +yaw.toFixed(3),
+                        rollDeg: +rollDeg.toFixed(1),
+                    };
+                    throw err;
+                }
+                const r = sg.segment(cv),
+                    mk = r.categoryMask,
+                    mw = mk.width,
+                    mh = mk.height,
+                    M = new Uint8Array(mk.getAsUint8Array());
+                const C = (r.confidenceMasks || []).map((m) => {
+                    const arr = new Float32Array(m.getAsFloat32Array());
+                    try {
+                        m.close();
+                    } catch (e) {}
+                    return arr;
+                });
+                try {
+                    mk.close();
+                } catch (e) {}
+                return {
+                    W,
+                    img,
+                    L,
+                    M,
+                    C,
+                    mw,
+                    mh,
+                    pose: {
+                        yaw: +yaw.toFixed(3),
+                        rollDeg: +rollDeg.toFixed(1),
+                    },
+                };
+            }
+
+            function prepare(c) {
+                const { W, img, L, M, C, mw, mh } = c,
+                    cen = (ids) => ({
+                        x: ids.reduce((a, i) => a + L[i].x, 0) / ids.length,
+                        y: ids.reduce((a, i) => a + L[i].y, 0) / ids.length,
+                    });
+                const a = cen(EL),
+                    b = cen(ER),
+                    th = Math.atan2(b.y - a.y, b.x - a.x),
+                    C0 = cen(OV),
+                    ct = Math.cos(th),
+                    sn = Math.sin(th);
+                const rot = (p) => ({
+                        x: (p.x - C0.x) * ct + (p.y - C0.y) * sn,
+                        y: -(p.x - C0.x) * sn + (p.y - C0.y) * ct,
+                    }),
+                    q = OV.map((i) => rot(L[i]));
+                const x0 = Math.min(...q.map((p) => p.x)),
+                    x1 = Math.max(...q.map((p) => p.x)),
+                    y0 = Math.min(...q.map((p) => p.y)),
+                    y1 = Math.max(...q.map((p) => p.y)),
+                    cx = (x0 + x1) / 2,
+                    cy = (y0 + y1) / 2,
+                    s = 92 / (y1 - y0);
+                const T = (p) => {
+                        const r = rot(p);
+                        return { x: 100 + s * (r.x - cx), y: 98 + s * (r.y - cy) };
+                    },
+                    P = (i) => T(L[i]);
+                const inv = (ax, ay) => {
+                    const u = (ax - 100) / s + cx,
+                        v = (ay - 98) / s + cy;
+                    return { x: C0.x + u * ct - v * sn, y: C0.y + u * sn + v * ct };
+                };
+                const X = new Float32Array(G * G),
+                    Y = new Float32Array(G * G);
+                for (let i = 0; i < G * G; i++) {
+                    const p = inv((i % G) + 0.5, Math.floor(i / G) + 0.5);
+                    X[i] = p.x;
+                    Y[i] = p.y;
+                }
+                const hasConf = C && C.length > 5;
+                const ind = (cat, x, y) => {
+                    const u = (x * mw) / W - 0.5,
+                        v = (y * mh) / W - 0.5,
+                        i0 = Math.floor(u),
+                        j0 = Math.floor(v),
+                        fx = u - i0,
+                        fy = v - j0,
+                        arr = hasConf ? C[cat] : null,
+                        g = (i, j) =>
+                            i < 0 || j < 0 || i >= mw || j >= mh
+                                ? 0
+                                : arr
+                                  ? arr[j * mw + i]
+                                  : M[j * mw + i] == cat
+                                    ? 1
+                                    : 0;
+                    return (
+                        (g(i0, j0) * (1 - fx) + g(i0 + 1, j0) * fx) * (1 - fy) +
+                        (g(i0, j0 + 1) * (1 - fx) + g(i0 + 1, j0 + 1) * fx) * fy
+                    );
+                };
+                const fld = (fn) => {
+                    const F = new Float32Array(N * N);
+                    for (let i = 0; i < G * G; i++) {
+                        const gx = i % G,
+                            gy = Math.floor(i / G);
+                        F[(gy + 1) * N + gx + 1] = fn(i, gx + 0.5, gy + 0.5);
+                    }
+                    return F;
+                };
+                const keep = (F, m, t = 0.5) =>
+                        contour(F, t).filter((l) => Math.abs(area(l)) >= m),
+                    tot = (ls) => ls.reduce((t, l) => t + Math.abs(area(l)), 0),
+                    cat = (n, r = 1) =>
+                        blur(
+                            fld((i) => ind(n, X[i], Y[i])),
+                            r,
+                        );
+                const oval = OV.map(P),
+                    ovPoly = oval.map((p) => [p.x, p.y]),
+                    chin = P(152),
+                    jawL = P(136),
+                    jawR = P(365),
+                    noseBaseY = P(2).y;
+
+                // Raise upper forehead points of OV up to the real hairline / crown (zero headband gap)
+                const fhIdx = [31, 32, 33, 34, 35, 0, 1, 2, 3, 4, 5];
+                const fhHead = oval.map((p) => ({ ...p }));
+                const browTop = Math.min(P(105).y, P(334).y);
+                const rawTops = fhIdx.map((idx) => {
+                    const p = oval[idx];
+                    let bestY = p.y,
+                        hitHair = false;
+                    const maxUp = Math.max(4, p.y - Math.max(28, (browTop - p.y) * 1.15));
+                    for (let ay = p.y; ay >= maxUp; ay -= 1.5) {
+                        const mp = inv(p.x, ay);
+                        if (ind(1, mp.x, mp.y) > 0.38) {
+                            bestY = Math.max(maxUp, ay - 6);
+                            hitHair = true;
+                            break;
+                        }
+                        if (ind(3, mp.x, mp.y) > 0.3) bestY = ay;
+                    }
+                    return hitHair ? bestY : Math.min(bestY, p.y - 4);
+                });
+                fhIdx.forEach((idx, j) => {
+                    const a = rawTops[Math.max(0, j - 1)],
+                        b = rawTops[j],
+                        c = rawTops[Math.min(rawTops.length - 1, j + 1)];
+                    fhHead[idx].y = Math.min(oval[idx].y, 0.25 * a + 0.5 * b + 0.25 * c);
+                });
+                const facePath = cr(fhHead, 1);
+
+                // Hair: 2px blur + area/crown filter drops detached earbuds & spiky side wisps
+                const keepHair = (ls) =>
+                    ls.filter(
+                        (l) =>
+                            Math.abs(area(l)) >= 220 ||
+                            (Math.abs(area(l)) >= 60 &&
+                                Math.min(...l.map((q) => q[1])) < browTop),
+                    );
+                const hairRaw = cat(1, 2),
+                    hairL = keepHair(contour(hairRaw, 0.52));
+                const faceSkinL = outerOf(keep(cat(3, 1), 24, 0.42));
+                const mc = (pts) => ({
+                        x: pts.reduce((t, p) => t + p.x, 0) / pts.length,
+                        y: pts.reduce((t, p) => t + p.y, 0) / pts.length,
+                    }),
+                    sc = (pts, k) => {
+                        const c0 = mc(pts);
+                        return pts.map((p) => [
+                            c0.x + (p.x - c0.x) * k,
+                            c0.y + (p.y - c0.y) * k,
+                        ]);
+                    };
+                const ovA = sc(oval, 1.04);
+                const hairFrontF = blur(
+                        fld((i, ax, ay) =>
+                            ay > noseBaseY && pip([ax, ay], ovA)
+                                ? 0
+                                : ind(1, X[i], Y[i]),
+                        ),
+                        2,
+                    ),
+                    hairFrontL = keepHair(contour(hairFrontF, 0.52));
+
+                // Clothes: merge shirt + interior accessories below chin, fill downward to bottom edge
+                const clRaw = fld((i, ax, ay) => {
+                    const clv = ind(4, X[i], Y[i]);
+                    const otv = ay > chin.y + 8 ? ind(5, X[i], Y[i]) : 0;
+                    return Math.min(1, clv + otv * 0.85);
+                });
+                const colFirstClothY = new Int16Array(N + 1).fill(-1);
+                for (let gx = 1; gx <= G; gx++) {
+                    let seen = false;
+                    for (let gy = 1; gy <= G; gy++) {
+                        const idx = gy * N + gx;
+                        if (gy > chin.y + 4 && clRaw[idx] > 0.52) {
+                            if (!seen) colFirstClothY[gx] = gy;
+                            seen = true;
+                        } else if (seen) {
+                            clRaw[idx] = Math.max(clRaw[idx], 0.9);
+                        }
+                    }
+                }
+                const clF = blur(clRaw, 1),
+                    clL = outerOf(keep(clF, 20, 0.45));
+
+                // Yaw (computed early so neck & ears adapt to 3/4 turns)
+                const yaw =
+                    (P(4).x - (P(234).x + P(454).x) * 0.5) /
+                    Math.max(10, (P(454).x - P(234).x) * 0.5);
+
+                // Neck + sloped trapezius collarbone fill: anchored cleanly behind chin
+                const neckCx = chin.x * 0.3 + (P(132).x + P(361).x) * 0.35,
+                    neckHw = Math.max(11, Math.abs(jawR.x - jawL.x) * 0.34),
+                    collarHw = Math.max(22, Math.abs(P(454).x - P(234).x) * 0.56),
+                    neckTop = chin.y - 6;
+                const bodyF = blur(
+                        fld((i, ax, ay) => {
+                            if (yaw < -0.15 && ay < chin.y + 22 && ax < chin.x - 1)
+                                return 0;
+                            if (yaw > 0.15 && ay < chin.y + 22 && ax > chin.x + 1)
+                                return 0;
+                            const gx = (i % G) + 1;
+                            const gy = Math.floor(i / G) + 1;
+                            const firstCl = colFirstClothY[gx];
+                            const dx = Math.abs(ax - neckCx);
+                            const trapTop =
+                                chin.y + 14 + Math.max(0, dx - neckHw * 0.85) * 0.72;
+                            const inCollar =
+                                firstCl > trapTop &&
+                                dx <= collarHw &&
+                                ay >= trapTop &&
+                                gy <= firstCl + 10;
+                            const t = Math.max(0, Math.min(1, (ay - neckTop) / 48));
+                            const hw = neckHw * (0.85 + 0.25 * t);
+                            const inNeck =
+                                ay >= neckTop && ay <= chin.y + 54 && dx <= hw;
+                            if (!inNeck && !inCollar) return 0;
+                            const bv = inNeck ? ind(2, X[i], Y[i]) : 0;
+                            return Math.max(bv, 0.92);
+                        }),
+                        1,
+                    ),
+                    bodyL = keep(bodyF, 15, 0.46);
+
+                const ey = [...EL, ...ER].map(P),
+                    bx0 = Math.min(...ey.map((p) => p.x)) - 10,
+                    bx1 = Math.max(...ey.map((p) => p.x)) + 10,
+                    by0 = Math.min(...ey.map((p) => p.y)) - 12,
+                    by1 = Math.max(...ey.map((p) => p.y)) + 10;
+                const glL = keep(
+                    fld((i, ax, ay) =>
+                        ax < bx0 || ax > bx1 || ay < by0 || ay > by1
+                            ? 0
+                            : ind(5, X[i], Y[i]),
+                    ),
+                    8,
+                    0.55,
+                );
+                const patch = (p, r) => {
+                    const o = [];
+                    for (let y = Math.round(p.y) - r; y <= Math.round(p.y) + r; y++)
+                        for (let x = Math.round(p.x) - r; x <= Math.round(p.x) + r; x++) {
+                            if (x < 0 || y < 0 || x >= W || y >= W) continue;
+                            const i = (y * W + x) * 4;
+                            o.push([img[i], img[i + 1], img[i + 2]]);
+                        }
+                    return o;
+                };
+                const skinPatch = (p, r) => {
+                    const o = [];
+                    for (let y = Math.round(p.y) - r; y <= Math.round(p.y) + r; y++)
+                        for (let x = Math.round(p.x) - r; x <= Math.round(p.x) + r; x++) {
+                            if (
+                                x < 0 ||
+                                y < 0 ||
+                                x >= W ||
+                                y >= W ||
+                                ind(3, x, y) < 0.4
+                            )
+                                continue;
+                            const i = (y * W + x) * 4;
+                            o.push([img[i], img[i + 1], img[i + 2]]);
+                        }
+                    return o;
+                };
+                const maskRGB = (catId) => {
+                    const o = [];
+                    for (let y = 0; y < mh; y += 3)
+                        for (let x = 0; x < mw; x += 3)
+                            if (M[y * mw + x] == catId) {
+                                const i =
+                                    (Math.floor((y * W) / mh) * W +
+                                        Math.floor((x * W) / mw)) *
+                                    4;
+                                o.push([img[i], img[i + 1], img[i + 2]]);
+                            }
+                    return o;
+                };
+                const fw = dd(L[234], L[454]),
+                    r0 = Math.max(2, Math.round(fw * 0.025));
+                const skinSamples = [50, 280, 9].map((i) => skinPatch(L[i], r0)),
+                    cheekSamples = [50, 280].map((i) => skinPatch(L[i], r0)),
+                    skinFallback = [50, 280, 9].flatMap((i) => patch(L[i], r0)),
+                    skinSides = [0, 1].map((i) => medc(cheekSamples[i]));
+                const skinRaw = medc(skinSamples.flat()) || medc(skinFallback) || [
+                    220,
+                    180,
+                    150,
+                ];
+                const cheekBase = medc(cheekSamples.flat()) || skinRaw;
+                const skinT = toon(skinRaw, 1.24, 0.24, 0.85),
+                    skin = [
+                        skinT[0],
+                        Math.max(0.22, Math.min(0.65, skinT[1])),
+                        skinT[2],
+                    ],
+                    skinRefs = skinSides.map((rgb) => {
+                        const color = rgb || cheekBase;
+                        return {
+                            color,
+                            lum: 0.2126 * color[0] + 0.7152 * color[1] + 0.0722 * color[2],
+                            sat: rgb2hsl(color)[1],
+                        };
+                    }),
+                    hasHair = tot(hairL) > 150;
+                const hairRgb = hasHair ? medc(maskRGB(1)) : null;
+                let hairC = hairRgb ? toon(hairRgb, 1.05, 0.06, 0.85) : null;
+                if (hairC && hairC[2] < 0.44) {
+                    hairC = [
+                        hairC[0],
+                        hairC[1] < 0.22 ? hairC[1] * 0.42 : hairC[1],
+                        Math.max(0.06, Math.pow(hairC[2], 1.45) * 0.65),
+                    ];
+                }
+                const clC = toon(medc(maskRGB(4)), 1.1, 0.15, 0.8);
+                const mid = { x: (L[14].x + L[17].x) / 2, y: (L[14].y + L[17].y) / 2 },
+                    lipC = toon(medc(patch(mid, r0)), 1.25, 0.25, 0.6) || [355, 0.5, 0.5];
+                const ec = [468, 473].map((ct0) => {
+                    const rad =
+                        [1, 2, 3, 4].reduce((x, j) => x + dd(L[ct0 + j], L[ct0]), 0) / 4;
+                    return (
+                        toon(
+                            medc(patch(L[ct0], Math.max(1, Math.round(rad * 0.5)))),
+                            1.3,
+                            0.1,
+                            0.45,
+                        ) || [25, 0.5, 0.25]
+                    );
+                });
+
+                // Gender-neutral regional beard analysis (mustache, center chin, inner jawline)
+                const ovCenter = mc(oval),
+                    ovBeard = oval.map((p) => [
+                        ovCenter.x + (p.x - ovCenter.x) * 0.82,
+                        ovCenter.y +
+                            (p.y - ovCenter.y) * (p.y > ovCenter.y ? 0.94 : 0.96),
+                    ]),
+                    lipA = sc(OUT.map(P), 1.26),
+                    mTopY = P(0).y - 0.8,
+                    mCornY = Math.min(P(61).y, P(291).y),
+                    mLx = P(61).x + 1.5,
+                    mRx = P(291).x - 1.5,
+                    chinCoreLx = P(149).x,
+                    chinCoreRx = P(378).x,
+                    chinCoreTopY = P(17).y + 3.5,
+                    hairLum = hairRgb
+                        ? 0.2126 * hairRgb[0] + 0.7152 * hairRgb[1] + 0.0722 * hairRgb[2]
+                        : 0,
+                    pxLum = (x, y) => {
+                        const xx = Math.min(W - 1, Math.max(0, x)),
+                            yy = Math.min(W - 1, Math.max(0, y)),
+                            k = (yy * W + xx) * 4;
+                        return 0.2126 * img[k] + 0.7152 * img[k + 1] + 0.0722 * img[k + 2];
+                    },
+                    bc = [];
+                let reg = 0,
+                    stacheReg = 0,
+                    stacheHits = 0,
+                    chinReg = 0,
+                    chinHits = 0,
+                    jawReg = 0,
+                    jawHits = 0,
+                    jawLReg = 0,
+                    jawLHits = 0,
+                    jawRReg = 0,
+                    jawRHits = 0;
+                const bF = blur(
+                        fld((i, ax, ay) => {
+                            const pt = [ax, ay];
+                            if (pip(pt, lipA)) return 0;
+                            const inStache =
+                                ay >= noseBaseY + 2 &&
+                                ay <= mTopY &&
+                                ax >= mLx &&
+                                ax <= mRx;
+                            const inJaw = ay >= mCornY && pip(pt, ovBeard);
+                            if (!inStache && !inJaw) return 0;
+                            const skinConf = ind(3, X[i], Y[i]),
+                                hairConf = ind(1, X[i], Y[i]);
+                            if (skinConf < 0.3 && hairConf < 0.45) return 0;
+                            reg++;
+                            const inChin =
+                                !inStache &&
+                                ay >= chinCoreTopY &&
+                                ax >= chinCoreLx &&
+                                ax <= chinCoreRx;
+                            if (inStache) stacheReg++;
+                            else if (inChin) chinReg++;
+                            else {
+                                jawReg++;
+                                if (ax < ovCenter.x) jawLReg++;
+                                else jawRReg++;
+                            }
+                            const inCore = inStache || inChin;
+                            const skinRef = skinRefs[ax < 100 ? 0 : 1],
+                                skinLum = skinRef.lum,
+                                skinSat = skinRef.sat;
+                            const px = Math.min(W - 1, Math.max(0, Math.round(X[i]))),
+                                py = Math.min(W - 1, Math.max(0, Math.round(Y[i]))),
+                                j = (py * W + px) * 4,
+                                r = img[j],
+                                g = img[j + 1],
+                                bb = img[j + 2];
+                            const lum = 0.2126 * r + 0.7152 * g + 0.0722 * bb,
+                                satP = rgb2hsl([r, g, bb])[1],
+                                cd = Math.hypot(
+                                    r - skinRef.color[0],
+                                    g - skinRef.color[1],
+                                    bb - skinRef.color[2],
+                                );
+                            const grad =
+                                Math.abs(pxLum(px + 2, py) - pxLum(px - 2, py)) +
+                                Math.abs(pxLum(px, py + 2) - pxLum(px, py - 2));
+                            const cdMin = Math.max(8, skinLum * 0.13);
+                            const gradMin = Math.max(6, skinLum * 0.075);
+                            const hairMatch =
+                                hairRgb &&
+                                hairLum < skinLum * 0.85 &&
+                                Math.hypot(
+                                    r - hairRgb[0],
+                                    g - hairRgb[1],
+                                    bb - hairRgb[2],
+                                ) <
+                                    cd * 0.92;
+                            const lowLit = skinLum < 110;
+                            const cooled = lowLit
+                                ? satP < skinSat * 1.15 || lum < skinLum * 0.72
+                                : satP < skinSat * 0.88;
+                            const hit =
+                                (inCore &&
+                                    hairConf > 0.52 &&
+                                    skinConf < 0.48 &&
+                                    cd > cdMin * 0.8 &&
+                                    lum < skinLum * 0.86) ||
+                                (inCore &&
+                                    hairConf > 0.45 &&
+                                    cd > cdMin &&
+                                    lum < skinLum * 0.78 &&
+                                    cooled) ||
+                                (hairMatch &&
+                                    lum < skinLum * 0.78 &&
+                                    grad > gradMin &&
+                                    cd > cdMin &&
+                                    cooled) ||
+                                (lum < skinLum * 0.58 && cd > cdMin * 1.05 && cooled) ||
+                                (lum < skinLum * 0.78 &&
+                                    grad > gradMin * 1.25 &&
+                                    satP < skinSat * (lowLit ? 1.05 : 0.84) &&
+                                    cd > cdMin);
+                            if (hit) {
+                                bc.push([r, g, bb]);
+                                if (inStache) stacheHits++;
+                                else if (inChin) chinHits++;
+                                else {
+                                    jawHits++;
+                                    if (ax < ovCenter.x) jawLHits++;
+                                    else jawRHits++;
+                                }
+                            }
+                            return hit ? 1 : 0;
+                        }),
+                        2,
+                    ),
+                    bL = keep(bF, 16, 0.46);
+                const bAt = (x, y) => {
+                    const gx = Math.max(1, Math.min(G, Math.round(x) + 1)),
+                        gy = Math.max(1, Math.min(G, Math.round(y) + 1));
+                    return bF[gy * N + gx];
+                };
+                const lp = (a, b, t) => ({
+                    x: a.x + (b.x - a.x) * t,
+                    y: a.y + (b.y - a.y) * t,
+                });
+                let cheekReach = 0;
+                for (const t of [0.1, 0.2, 0.3, 0.4]) {
+                    const lP = lp(P(58), P(205), t),
+                        rP = lp(P(288), P(425), t);
+                    if ((bAt(lP.x, lP.y) + bAt(rP.x, rP.y)) * 0.5 > 0.35)
+                        cheekReach = t;
+                }
+                const cheekRise = Math.max(0.08, Math.min(0.32, cheekReach * 0.72));
+                const ulL = lp(P(61), P(149), 0.46),
+                    ulR = lp(P(291), P(378), 0.46);
+                const underLipOpen = (bAt(ulL.x, ulL.y) + bAt(ulR.x, ulR.y)) * 0.5 < 0.55;
+                let chinDrop = 0.8;
+                for (const dy of [1, 2, 3]) {
+                    const mp = inv(chin.x, chin.y + dy);
+                    if (ind(1, mp.x, mp.y) > 0.4) chinDrop = 0.8 + dy * 0.85;
+                }
+                const beardProfile = {
+                    cheekRise,
+                    chinDrop,
+                    underLipOpen,
+                    density: Math.max(0.72, Math.min(0.88, 0.68 + 0.2 * (chinHits / Math.max(1, chinReg)))),
+                };
+                const stacheFrac = stacheHits / Math.max(1, stacheReg),
+                    chinFrac = chinHits / Math.max(1, chinReg),
+                    jawFrac = jawHits / Math.max(1, jawReg),
+                    jawLFrac = jawLHits / Math.max(1, jawLReg),
+                    jawRFrac = jawRHits / Math.max(1, jawRReg),
+                    jawBoth = Math.min(jawLFrac, jawRFrac),
+                    coreFrac = (stacheHits + chinHits) / Math.max(1, stacheReg + chinReg);
+                const autoBeardStyle =
+                    chinFrac > 0.28 &&
+                    jawFrac > 0.24 &&
+                    (jawBoth > 0.15 || (chinFrac > 0.45 && jawFrac > 0.28))
+                        ? "full"
+                        : chinFrac > 0.25
+                          ? "goatee"
+                          : stacheFrac > 0.3
+                            ? "mustache"
+                            : "stubble";
+                const rawBeardC = toon(medc(bc.length > 30 ? bc : []), 1.05, 0.06, 0.35);
+                const beardC = hairC
+                    ? [
+                          hairC[0],
+                          Math.min(hairC[1], rawBeardC ? rawBeardC[1] : hairC[1]),
+                          rawBeardC
+                              ? Math.min(rawBeardC[2], hairC[2] * 1.15)
+                              : hairC[2],
+                      ]
+                    : rawBeardC || [25, 0.35, 0.16];
+
+                // Ear visibility (hide far ear on 3/4 turns or when hair covers it)
+                const earYMid = (P(33).y + P(2).y) / 2,
+                    earCovered = (x0, dir) => {
+                        let hSum = 0,
+                            n = 0;
+                        for (let dy = -6; dy <= 6; dy += 3)
+                            for (let dx = 1; dx <= 6; dx += 2.5) {
+                                const mp = inv(x0 + dir * dx, earYMid + dy);
+                                hSum += ind(1, mp.x, mp.y);
+                                n++;
+                            }
+                        return hSum / n > 0.65;
+                    },
+                    earVis = [
+                        yaw > -0.22 && !earCovered(P(234).x, -1),
+                        yaw < 0.22 && !earCovered(P(454).x, 1),
+                    ];
+
+                // Hair geometry & expression cues in normalized 200x200 oval space (exclude chin/neck beard)
+                const fx0 = Math.min(...oval.map((p) => p.x)),
+                    fx1 = Math.max(...oval.map((p) => p.x)),
+                    fy0 = Math.min(...oval.map((p) => p.y)),
+                    fy1 = Math.max(...oval.map((p) => p.y));
+                let hMinX = G,
+                    hMaxX = 0,
+                    hMinY = G,
+                    hMaxY = 0,
+                    hPx = 0,
+                    longPx = 0,
+                    midSidePx = 0,
+                    topPx = 0,
+                    fringePx = 0;
+                for (let gy = 1; gy <= G; gy++) {
+                    for (let gx = 1; gx <= G; gx++) {
+                        if (hairRaw[gy * N + gx] <= 0.48) continue;
+                        if (gy > noseBaseY && gx >= fx0 - 8 && gx <= fx1 + 8) continue;
+                        hPx++;
+                        if (gx < hMinX) hMinX = gx;
+                        if (gx > hMaxX) hMaxX = gx;
+                        if (gy < hMinY) hMinY = gy;
+                        if (gy > hMaxY) hMaxY = gy;
+                        if (gy > chin.y - 4 && (gx < fx0 - 4 || gx > fx1 + 4)) longPx++;
+                        if (gy >= browTop && gy <= chin.y - 4 && (gx < fx0 || gx > fx1))
+                            midSidePx++;
+                        if (gy < fy0 + (browTop - fy0) * 0.45) topPx++;
+                        if (gy >= fy0 && gy <= browTop + 2 && gx >= fx0 + 6 && gx <= fx1 - 6)
+                            fringePx++;
+                    }
+                }
+                const faceW = Math.max(10, fx1 - fx0),
+                    faceH = Math.max(10, fy1 - fy0),
+                    hairW = hPx ? (hMaxX - hMinX) / faceW : 1,
+                    crownH = hPx ? (fy0 - hMinY) / faceH : 0,
+                    longRatio = longPx / Math.max(1, hPx),
+                    fringeRatio =
+                        fringePx / Math.max(1, faceW * Math.max(4, browTop - fy0) * 0.6);
+                let autoTop = "bald";
+                if (hasHair && hPx >= 90) {
+                    if (
+                        (longRatio > 0.16 && longPx > 220 && midSidePx > 140) ||
+                        (hMaxY > chin.y + 14 && longPx > 280)
+                    ) {
+                        autoTop =
+                            hairW > 1.52 && crownH > 0.22
+                                ? "curly"
+                                : hairW > 1.32 && fringeRatio > 0.24
+                                  ? "miaWallace"
+                                  : hMaxY < chin.y + 24 && midSidePx > 140
+                                    ? "bob"
+                                    : hairW > 1.24
+                                      ? "curvy"
+                                      : "straight01";
+                    } else if (crownH > 0.28 && hairW > 1.38) {
+                        autoTop = "fro";
+                    } else if (crownH > 0.26 && hairW < 1.18 && midSidePx < 90) {
+                        autoTop = "bun";
+                    } else if (topPx < 45 && midSidePx > 60) {
+                        autoTop = "sides";
+                    } else if (fringeRatio > 0.20 && crownH > 0.14) {
+                        autoTop = "shortWaved";
+                    } else if (crownH > 0.17) {
+                        autoTop = "shortCurly";
+                    } else if (crownH > 0.10) {
+                        autoTop = "shortRound";
+                    } else {
+                        autoTop = "shortFlat";
+                    }
+                }
+                const mW0 = dd(P(61), P(291)),
+                    mH0 = dd(P(13), P(14)),
+                    mouthOpenRatio = mH0 / Math.max(1, mW0),
+                    smileLift =
+                        ((P(13).y + P(14).y) * 0.5 - (P(61).y + P(291).y) * 0.5) /
+                        Math.max(1, mW0),
+                    lEyeOpen = dd(P(159), P(145)) / Math.max(1, dd(P(33), P(133))),
+                    rEyeOpen = dd(P(386), P(374)) / Math.max(1, dd(P(362), P(263))),
+                    eyeOpen = (lEyeOpen + rEyeOpen) * 0.5,
+                    lBrowGap = (P(159).y - P(105).y) / Math.max(1, dd(P(33), P(133))),
+                    rBrowGap = (P(386).y - P(334).y) / Math.max(1, dd(P(362), P(263))),
+                    browGap = (lBrowGap + rBrowGap) * 0.5;
+                const autoMouth =
+                    mouthOpenRatio > 0.30
+                        ? "screamOpen"
+                        : mouthOpenRatio > 0.14 && smileLift > 0.02
+                          ? "smile"
+                          : mouthOpenRatio > 0.12
+                            ? "default"
+                            : smileLift > 0.035
+                              ? "twinkle"
+                              : "serious";
+                const autoEyes =
+                    Math.abs(lEyeOpen - rEyeOpen) > 0.12 &&
+                    Math.min(lEyeOpen, rEyeOpen) < 0.18
+                        ? "wink"
+                        : eyeOpen < 0.16
+                          ? "closed"
+                          : smileLift > 0.06 && eyeOpen < 0.25
+                            ? "happy"
+                            : eyeOpen > 0.36
+                              ? "surprised"
+                              : "default";
+                const autoEyebrows =
+                    browGap > 0.56
+                        ? "raisedExcitedNatural"
+                        : browGap < 0.34
+                          ? "flatNatural"
+                          : Math.abs(lBrowGap - rBrowGap) > 0.12
+                            ? "upDownNatural"
+                            : "defaultNatural";
+
+                // Fallback minimal shoulders if clothes are cropped out
+                const hasClothes = tot(clL) > 120;
+                const clPath = hasClothes
+                    ? pathOf(clL)
+                    : `M${f(neckCx - neckHw * 2.5)} 202 Q${f(neckCx - neckHw * 1.4)} 176 ${f(neckCx)} 178 Q${f(neckCx + neckHw * 1.4)} 176 ${f(neckCx + neckHw * 2.5)} 202 Z`;
+
+                return {
+                    P,
+                    skin,
+                    hairC,
+                    clC,
+                    lipC,
+                    beardC,
+                    ec,
+                    th,
+                    yaw,
+                    hasHair,
+                    autoTop,
+                    autoMouth,
+                    autoEyes,
+                    autoEyebrows,
+                    mouthOpenRatio,
+                    smileLift,
+                    eyeOpen,
+                    earVis,
+                    frac: bc.length / Math.max(1, reg),
+                    coreFrac,
+                    stacheFrac,
+                    chinFrac,
+                    jawFrac,
+                    beardProfile,
+                    autoBeardStyle,
+                    hasBeard:
+                        (chinFrac > 0.28 &&
+                            (stacheFrac > 0.18 ||
+                                (jawFrac > 0.24 && jawBoth > 0.15) ||
+                                (chinFrac > 0.42 && jawFrac > 0.22))) ||
+                        stacheFrac > 0.34 ||
+                        (chinFrac > 0.5 && coreFrac > 0.38),
+                    glasses: tot(glL) > 95,
+                    pd: {
+                        hb: pathOf(outerOf(hairL)),
+                        hf: pathOf(hairFrontL),
+                        cl: clPath,
+                        bo: pathOf(bodyL),
+                        fa: facePath,
+                        fs: pathOf(faceSkinL),
+                        gl: pathOf(glL),
+                        be: pathOf(bL),
+                    },
+                };
+            }
+
+            function render(
+                B,
+                k,
+                fh,
+                fhStyle = "auto",
+                glMode = "auto",
+                glStyle = "auto",
+            ) {
+                const { P, skin, hairC, clC, lipC, beardC, ec, pd } = B,
+                    yaw = B.yaw || 0,
+                    lScale = Math.max(0.12, Math.min(1, 1 + yaw * 1.15)),
+                    rScale = Math.max(0.12, Math.min(1, 1 - yaw * 1.15)),
+                    ink = hsl(skin, 0.68),
+                    brow = hairC
+                        ? hsl(hairC, 0.8)
+                        : hsl([skin[0], Math.min(skin[1], 0.5), skin[2] * 0.35]);
+                const fb =
+                    fh == "on"
+                        ? true
+                        : fh == "off"
+                          ? false
+                          : B.hasBeard;
+                const activeBeard =
+                    fhStyle == "auto" ? B.autoBeardStyle || "full" : fhStyle;
+                const lerpPt = (a, b, t) => ({
+                    x: a.x + (b.x - a.x) * t,
+                    y: a.y + (b.y - a.y) * t,
+                });
+                const beardSvg = (style) => {
+                    const isAuto = style == "auto";
+                    const s = isAuto ? B.autoBeardStyle || "full" : style;
+                    const bp = isAuto
+                        ? B.beardProfile || {
+                              cheekRise: 0.16,
+                              chinDrop: 1.2,
+                              underLipOpen: true,
+                              density: 0.84,
+                          }
+                        : {
+                              cheekRise: 0.28,
+                              chinDrop: 2.8,
+                              underLipOpen: false,
+                              density: 0.92,
+                          };
+                    const mL = P(61),
+                        mR = P(291),
+                        mTop = P(0),
+                        mLPeak = P(39),
+                        mRPeak = P(269),
+                        nBase = P(2),
+                        lipBot = P(17),
+                        chin = P(152),
+                        mLOut = 4.5 * lScale,
+                        mROut = 4.5 * rScale,
+                        stacheTopY = nBase.y + (mTop.y - nBase.y) * 0.28,
+                        stacheArchY = nBase.y + (mTop.y - nBase.y) * 0.18,
+                        stache = `<path d="M${f(mL.x - mLOut)} ${f(mL.y + 2.8)}C${f(mL.x - mLOut * 0.7)} ${f(stacheArchY)} ${f((mL.x + nBase.x) / 2)} ${f(stacheArchY - 0.3)} ${f(nBase.x)} ${f(stacheTopY)}C${f((mR.x + nBase.x) / 2)} ${f(stacheArchY - 0.3)} ${f(mR.x + mROut * 0.7)} ${f(stacheArchY)} ${f(mR.x + mROut)} ${f(mR.y + 2.8)}Q${f(mR.x + mROut * 0.25)} ${f(mR.y + 0.6)} ${f(mRPeak.x)} ${f(mRPeak.y - 0.4)}Q${f(mTop.x)} ${f(mTop.y - 0.6)} ${f(mLPeak.x)} ${f(mLPeak.y - 0.4)}Q${f(mL.x - mLOut * 0.25)} ${f(mL.y + 0.6)} ${f(mL.x - mLOut)} ${f(mL.y + 2.8)}Z" fill="url(#beG)"/>`;
+                    if (s == "mustache" || s == "magnum")
+                        return `<g opacity="${f(bp.density)}">${stache}</g>`;
+
+                    const sp = 0.4 + bp.chinDrop * 0.32,
+                        spL = sp * lScale,
+                        spR = sp * rScale,
+                        cd = bp.chinDrop;
+                    const jawOut = [
+                        { x: P(127).x - spL * 0.4, y: P(127).y + 3 },
+                        { x: P(234).x - spL * 0.7, y: P(234).y + 1 },
+                        { x: P(132).x - spL * 0.8, y: P(132).y },
+                        { x: P(58).x - spL, y: P(58).y + cd * 0.2 },
+                        { x: P(172).x - spL, y: P(172).y + cd * 0.45 },
+                        { x: P(136).x - spL * 0.8, y: P(136).y + cd * 0.65 },
+                        { x: P(150).x - spL * 0.6, y: P(150).y + cd * 0.78 },
+                        { x: P(149).x - spL * 0.3, y: P(149).y + cd * 0.88 },
+                        { x: P(176).x, y: P(176).y + cd * 0.94 },
+                        { x: P(148).x, y: P(148).y + cd },
+                        { x: chin.x, y: chin.y + cd },
+                        { x: P(377).x, y: P(377).y + cd },
+                        { x: P(400).x, y: P(400).y + cd * 0.94 },
+                        { x: P(378).x + spR * 0.3, y: P(378).y + cd * 0.88 },
+                        { x: P(379).x + spR * 0.6, y: P(379).y + cd * 0.78 },
+                        { x: P(365).x + spR * 0.8, y: P(365).y + cd * 0.65 },
+                        { x: P(397).x + spR, y: P(397).y + cd * 0.45 },
+                        { x: P(288).x + spR, y: P(288).y + cd * 0.2 },
+                        { x: P(361).x + spR * 0.8, y: P(361).y },
+                        { x: P(454).x + spR * 0.7, y: P(454).y + 1 },
+                        { x: P(356).x + spR * 0.4, y: P(356).y + 3 },
+                    ];
+                    const crk = bp.cheekRise;
+                    const innerMouth = bp.underLipOpen
+                        ? [
+                              lerpPt(P(397), P(291), 0.38),
+                              { x: mR.x + mROut, y: mR.y + 2.8 },
+                              { x: mR.x + mROut * 0.45, y: lerpPt(lipBot, chin, 0.32).y },
+                              { x: chin.x + 4.2 * rScale, y: lerpPt(lipBot, chin, 0.52).y },
+                              { x: chin.x + 2.2 * rScale, y: lipBot.y + 2 },
+                              { x: chin.x, y: lipBot.y + 1.5 },
+                              { x: chin.x - 2.2 * lScale, y: lipBot.y + 2 },
+                              { x: chin.x - 4.2 * lScale, y: lerpPt(lipBot, chin, 0.52).y },
+                              { x: mL.x - mLOut * 0.45, y: lerpPt(lipBot, chin, 0.32).y },
+                              { x: mL.x - mLOut, y: mL.y + 2.8 },
+                              lerpPt(P(172), P(61), 0.38),
+                          ]
+                        : [
+                              { x: mR.x + mROut, y: mR.y + 2.8 },
+                              { x: mR.x - 0.5 * rScale, y: lipBot.y + 3.5 },
+                              { x: chin.x + 3.5 * rScale, y: lipBot.y + 4.5 },
+                              { x: chin.x, y: lipBot.y + 1.5 },
+                              { x: chin.x - 3.5 * lScale, y: lipBot.y + 4.5 },
+                              { x: mL.x + 0.5 * lScale, y: lipBot.y + 3.5 },
+                              { x: mL.x - mLOut, y: mL.y + 2.8 },
+                          ];
+                    const fullPts = [
+                        ...jawOut,
+                        lerpPt(P(356), P(425), crk * 0.55),
+                        lerpPt(P(288), P(425), crk),
+                        ...innerMouth,
+                        lerpPt(P(58), P(205), crk),
+                        lerpPt(P(127), P(205), crk * 0.55),
+                    ];
+                    if (s == "stubble") {
+                        return `<g opacity=".32"><path d="${cr(fullPts, 1)}" fill="url(#beG)"/>${stache}</g>`;
+                    }
+                    if (s == "goatee") {
+                        const gPts = [
+                            { x: mL.x - 1.5, y: mL.y + 2 },
+                            { x: chin.x, y: lipBot.y + 2.5 },
+                            { x: mR.x + 1.5, y: mR.y + 2 },
+                            { x: P(378).x + 0.8, y: P(378).y + cd * 0.8 },
+                            { x: P(400).x, y: P(400).y + cd },
+                            { x: P(377).x, y: P(377).y + cd },
+                            { x: chin.x, y: chin.y + cd },
+                            { x: P(148).x, y: P(148).y + cd },
+                            { x: P(176).x, y: P(176).y + cd },
+                            { x: P(149).x - 0.8, y: P(149).y + cd * 0.8 },
+                        ];
+                        return `<g opacity="${f(bp.density)}" filter="url(#beSoft)"><path d="${cr(gPts, 1)}" fill="url(#beG)"/>${stache}</g>`;
+                    }
+                    if (s == "anchor") {
+                        const aPts = [
+                            { x: (mL.x + chin.x) / 2, y: lipBot.y + 2 },
+                            { x: (mR.x + chin.x) / 2, y: lipBot.y + 2 },
+                            { x: P(377).x, y: P(377).y + 2.5 },
+                            { x: chin.x, y: chin.y + 4.5 },
+                            { x: P(148).x, y: P(148).y + 2.5 },
+                        ];
+                        return `<g opacity="${f(bp.density)}" filter="url(#beSoft)"><path d="${cr(aPts, 1)}" fill="url(#beG)"/>${stache}</g>`;
+                    }
+                    return `<g opacity="${f(bp.density)}" filter="url(#beSoft)"><path d="${cr(fullPts, 1)}" fill="url(#beG)"/>${stache}</g>`;
+                };
+                const showSpecs =
+                    glMode == "on"
+                        ? true
+                        : glMode == "off"
+                          ? false
+                          : B.glasses;
+                const specsSvg = (style) => {
+                    if (style == "auto" && B.glasses && pd.gl) {
+                        return `<path d="${pd.gl}" fill="#22242a" fill-opacity=".86" stroke="#111" stroke-width=".6" fill-rule="evenodd"/>`;
+                    }
+                    const s = style == "auto" ? "classic" : style;
+                    const cen = (ids) => {
+                        const pts = ids.map(P);
+                        return {
+                            x: pts.reduce((a, p) => a + p.x, 0) / pts.length,
+                            y: pts.reduce((a, p) => a + p.y, 0) / pts.length,
+                        };
+                    };
+                    const lc0 = cen(EL),
+                        rc0 = cen(ER),
+                        lw = dd(P(33), P(133)),
+                        rw = dd(P(362), P(263)),
+                        rx = Math.max(lw, rw) * 0.84,
+                        ry =
+                            s == "round"
+                                ? rx * 0.94
+                                : s == "aviator"
+                                  ? rx * 0.86
+                                  : s == "bold"
+                                    ? rx * 0.72
+                                    : rx * 0.64,
+                        yOff = s == "aviator" ? 1.8 : 0.4,
+                        tl = P(127),
+                        tr = P(356),
+                        br = P(168);
+
+                    if (s == "deal") {
+                        const bw = rx * 0.34,
+                            bh = ry * 0.36;
+                        const pxLens = (cx, cy) =>
+                            `<rect x="${f(cx - rx)}" y="${f(cy - bh * 1.4)}" width="${f(rx * 2)}" height="${f(bh * 1.2)}" fill="#111"/>` +
+                            `<rect x="${f(cx - rx * 0.82)}" y="${f(cy - bh * 0.2)}" width="${f(rx * 1.64)}" height="${f(bh * 1.1)}" fill="#111"/>` +
+                            `<rect x="${f(cx - rx * 0.56)}" y="${f(cy + bh * 0.9)}" width="${f(rx * 1.12)}" height="${f(bh * 0.8)}" fill="#111"/>` +
+                            `<rect x="${f(cx - rx * 0.6)}" y="${f(cy - bh * 0.9)}" width="${f(bw * 0.7)}" height="${f(bh * 0.7)}" fill="#fff"/>` +
+                            `<rect x="${f(cx - rx * 0.2)}" y="${f(cy - bh * 0.2)}" width="${f(bw * 0.7)}" height="${f(bh * 0.7)}" fill="#fff"/>`;
+                        const midB = `<rect x="${f(lc0.x + rx * 0.85)}" y="${f(lc0.y - bh * 1.4)}" width="${f(rc0.x - lc0.x - rx * 1.7)}" height="${f(bh * 1.0)}" fill="#111"/>`;
+                        const armL = `<rect x="${f(tl.x - 1)}" y="${f(lc0.y - bh * 1.4)}" width="${f(lc0.x - rx - tl.x + 2)}" height="${f(bh * 0.9)}" fill="#111"/>`;
+                        const armR = `<rect x="${f(rc0.x + rx - 1)}" y="${f(rc0.y - bh * 1.4)}" width="${f(tr.x - (rc0.x + rx) + 2)}" height="${f(bh * 0.9)}" fill="#111"/>`;
+                        return `<g>${armL}${armR}${midB}${pxLens(lc0.x, lc0.y)}${pxLens(rc0.x, rc0.y)}</g>`;
+                    }
+                    if (s == "thug") {
+                        const thLens = (cx, cy) =>
+                            `<rect x="${f(cx - rx * 1.05)}" y="${f(cy - ry * 0.78)}" width="${f(rx * 2.1)}" height="${f(ry * 1.56)}" rx="1.5" fill="#101114" stroke="#000" stroke-width="1.6"/>` +
+                            `<path d="M${f(cx - rx * 0.55)} ${f(cy - ry * 0.45)}L${f(cx - rx * 0.05)} ${f(cy + ry * 0.4)}M${f(cx - rx * 0.22)} ${f(cy - ry * 0.45)}L${f(cx + rx * 0.22)} ${f(cy + ry * 0.4)}" stroke="#fff" stroke-width="1.6" stroke-linecap="square" opacity=".75"/>`;
+                        const bar = `<rect x="${f(tl.x - 1)}" y="${f((lc0.y + rc0.y) / 2 - ry * 0.78)}" width="${f(tr.x - tl.x + 2)}" height="${f(ry * 0.42)}" fill="#000"/>`;
+                        return `<g>${bar}${thLens(lc0.x, lc0.y)}${thLens(rc0.x, rc0.y)}</g>`;
+                    }
+                    if (s == "visor") {
+                        const vx0 = lc0.x - rx * 1.15,
+                            vx1 = rc0.x + rx * 1.15,
+                            vy0 = Math.min(lc0.y, rc0.y) - ry * 0.85,
+                            vh = ry * 1.7;
+                        return (
+                            `<g><path d="M${f(vx0)} ${f(vy0 + 4)}L${f(tl.x)} ${f(tl.y)}M${f(vx1)} ${f(vy0 + 4)}L${f(tr.x)} ${f(tr.y)}" stroke="#0ea5e9" stroke-width="2.4" stroke-linecap="round"/>` +
+                            `<path d="M${f(vx0)} ${f(vy0)}L${f(vx1)} ${f(vy0)}L${f(vx1 - 3)} ${f(vy0 + vh)}Q${f(br.x)} ${f(vy0 + vh * 0.78)} ${f(vx0 + 3)} ${f(vy0 + vh)}Z" fill="#06b6d4" fill-opacity=".32" stroke="#22d3ee" stroke-width="2" stroke-linejoin="round"/>` +
+                            `<path d="M${f(vx0 + 8)} ${f(vy0 + 4)}L${f(vx1 - 12)} ${f(vy0 + 4)}" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".55"/></g>`
+                        );
+                    }
+                    if (s == "heart" || s == "star") {
+                        const col = s == "heart" ? "#e11d48" : "#d97706",
+                            tint = s == "heart" ? "#fb7185" : "#fde047";
+                        const shape = (cx, cy) => {
+                            if (s == "heart") {
+                                const w = rx * 1.05,
+                                    h = ry * 1.18;
+                                return `<path d="M${f(cx)} ${f(cy + h)}C${f(cx - w * 1.25)} ${f(cy + h * 0.2)} ${f(cx - w * 1.15)} ${f(cy - h * 0.95)} ${f(cx)} ${f(cy - h * 0.25)}C${f(cx + w * 1.15)} ${f(cy - h * 0.95)} ${f(cx + w * 1.25)} ${f(cy + h * 0.2)} ${f(cx)} ${f(cy + h)}Z" fill="${tint}" fill-opacity=".28" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>`;
+                            }
+                            const pts = [];
+                            for (let i = 0; i < 10; i++) {
+                                const rad = i % 2 === 0 ? rx * 1.15 : rx * 0.52,
+                                    ang = (i * Math.PI) / 5 - Math.PI / 2;
+                                pts.push(`${f(cx + Math.cos(ang) * rad)},${f(cy + Math.sin(ang) * rad)}`);
+                            }
+                            return `<polygon points="${pts.join(" ")}" fill="${tint}" fill-opacity=".28" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`;
+                        };
+                        const bridge = `<path d="M${f(lc0.x + rx * 0.7)} ${f(lc0.y - 2)}Q${f(br.x)} ${f(br.y)} ${f(rc0.x - rx * 0.7)} ${f(rc0.y - 2)}" fill="none" stroke="${col}" stroke-width="2"/>`;
+                        const arms = `<path d="M${f(lc0.x - rx)} ${f(lc0.y - 2)}L${f(tl.x)} ${f(tl.y)}M${f(rc0.x + rx)} ${f(rc0.y - 2)}L${f(tr.x)} ${f(tr.y)}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round"/>`;
+                        return `<g>${arms}${shape(lc0.x, lc0.y)}${shape(rc0.x, rc0.y)}${bridge}</g>`;
+                    }
+
+                    const col =
+                            s == "aviator"
+                                ? "#927044"
+                                : s == "round"
+                                  ? "#3f3a36"
+                                  : s == "bold"
+                                    ? "#101116"
+                                    : "#2c313d",
+                        sw = s == "bold" ? 4.2 : s == "classic" ? 1.7 : 1.5,
+                        tint = s == "aviator" ? "#2e2418" : "#dce6ff",
+                        tintOp = s == "aviator" ? ".26" : ".14";
+                    const lens = (cx, cy, isL) => {
+                        if (s == "aviator") {
+                            // Teardrop aviator lens: flat brow, steep nose side, sweeping outer-bottom lobe
+                            const dir = isL ? -1 : 1,
+                                topY = cy - ry * 0.62,
+                                botY = cy + ry * 0.94,
+                                innerX = cx - dir * rx * 0.84,
+                                outerX = cx + dir * rx * 0.96;
+                            const d =
+                                `M${f(innerX)} ${f(topY)}` +
+                                `Q${f(cx)} ${f(topY - ry * 0.14)} ${f(outerX)} ${f(topY + ry * 0.08)}` +
+                                `C${f(outerX + dir * rx * 0.08)} ${f(cy + ry * 0.55)} ${f(cx + dir * rx * 0.55)} ${f(botY)} ${f(cx + dir * rx * 0.18)} ${f(botY)}` +
+                                `C${f(cx - dir * rx * 0.35)} ${f(botY)} ${f(innerX + dir * rx * 0.05)} ${f(cy + ry * 0.35)} ${f(innerX)} ${f(topY)}Z`;
+                            return (
+                                `<path d="${d}" fill="${tint}" fill-opacity="${tintOp}" stroke="${col}" stroke-width="${sw}" stroke-linejoin="round"/>` +
+                                `<path d="M${f(cx - rx * 0.35)} ${f(cy - ry * 0.3)}L${f(cx - rx * 0.05)} ${f(cy + ry * 0.35)}" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".35"/>`
+                            );
+                        }
+                        if (s == "round") {
+                            return (
+                                `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(rx * 0.92)}" fill="${tint}" fill-opacity="${tintOp}" stroke="${col}" stroke-width="${sw}"/>` +
+                                `<path d="M${f(cx - rx * 0.4)} ${f(cy - rx * 0.35)}L${f(cx - rx * 0.1)} ${f(cy + rx * 0.25)}" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".35"/>`
+                            );
+                        }
+                        const rad = s == "bold" ? 2.8 : 5.5;
+                        const browBar =
+                            s == "bold"
+                                ? `<line x1="${f(cx - rx - 1.5)}" y1="${f(cy - ry)}" x2="${f(cx + rx + 1.5)}" y2="${f(cy - ry)}" stroke="${col}" stroke-width="${sw + 1.1}" stroke-linecap="round"/>`
+                                : "";
+                        return (
+                            `<rect x="${f(cx - rx)}" y="${f(cy - ry)}" width="${f(rx * 2)}" height="${f(ry * 2)}" rx="${rad}" fill="${tint}" fill-opacity="${tintOp}" stroke="${col}" stroke-width="${sw}"/>` +
+                            browBar +
+                            `<path d="M${f(cx - rx * 0.5)} ${f(cy - ry * 0.45)}L${f(cx - rx * 0.15)} ${f(cy + ry * 0.35)}" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".35"/>`
+                        );
+                    };
+                    const lEdge = lc0.x - rx,
+                        rEdge = rc0.x + rx,
+                        by = (lc0.y + rc0.y) / 2 + yOff - ry * 0.28,
+                        bridgeSvg =
+                            s == "aviator"
+                                ? `<path d="M${f(lc0.x + rx * 0.84)} ${f(by)}Q${f(br.x)} ${f(by - 2.5)} ${f(rc0.x - rx * 0.84)} ${f(by)}" fill="none" stroke="${col}" stroke-width="${sw}"/><path d="M${f(lc0.x + rx * 0.55)} ${f((lc0.y + rc0.y) / 2 + yOff - ry * 0.68)}L${f(rc0.x - rx * 0.55)} ${f((lc0.y + rc0.y) / 2 + yOff - ry * 0.68)}" fill="none" stroke="${col}" stroke-width="${sw * 0.9}" stroke-linecap="round"/>`
+                                : `<path d="M${f(lc0.x + rx * 0.92)} ${f(by)}Q${f(br.x)} ${f(by - 3.5)} ${f(rc0.x - rx * 0.92)} ${f(by)}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round"/>`;
+                    const arms = `<path d="M${f(lEdge)} ${f(lc0.y + yOff - ry * 0.25)}L${f(tl.x)} ${f(tl.y)}M${f(rEdge)} ${f(rc0.y + yOff - ry * 0.25)}L${f(tr.x)} ${f(tr.y)}" fill="none" stroke="${col}" stroke-width="${s == "bold" ? 3.4 : sw * 0.85}" stroke-linecap="round"/>`;
+                    return `<g>${arms}${lens(lc0.x, lc0.y + yOff, 1)}${lens(rc0.x, rc0.y + yOff, 0)}${bridgeSvg}</g>`;
+                };
+                const eye = (n, loop, up, ctr, col) => {
+                    const pts = loop.map(P),
+                        c = {
+                            x: pts.reduce((x, p) => x + p.x, 0) / pts.length,
+                            y: pts.reduce((x, p) => x + p.y, 0) / pts.length,
+                        },
+                        sc = (p) => ({
+                            x: c.x + (p.x - c.x) * k,
+                            y: c.y + (p.y - c.y) * k,
+                        });
+                    const lp = pts.map(sc),
+                        u = up.map((i) => sc(P(i))),
+                        ic = sc(P(ctr)),
+                        rad =
+                            ([1, 2, 3, 4].reduce((x, j) => x + dd(P(ctr + j), P(ctr)), 0) /
+                                4) *
+                            k,
+                        eyTop = Math.min(...lp.map((p) => p.y)),
+                        eyH = Math.max(...lp.map((p) => p.y)) - eyTop;
+                    return (
+                        `<clipPath id="ce${n}"><path d="${cr(lp, 1)}"/></clipPath>` +
+                        `<radialGradient id="ir${n}" cx="50%" cy="45%" r="55%"><stop offset="0%" stop-color="${hsl(col, 1.25)}"/><stop offset="72%" stop-color="${hsl(col)}"/><stop offset="100%" stop-color="${hsl(col, 0.62)}"/></radialGradient>` +
+                        `<path d="${cr(lp, 1)}" fill="#f8f8fa"/>` +
+                        `<g clip-path="url(#ce${n})">` +
+                        `<circle cx="${f(ic.x)}" cy="${f(ic.y)}" r="${f(rad)}" fill="url(#ir${n})"/>` +
+                        `<circle cx="${f(ic.x)}" cy="${f(ic.y)}" r="${f(rad * 0.5)}" fill="#15100c"/>` +
+                        `<circle cx="${f(ic.x - rad * 0.3)}" cy="${f(ic.y - rad * 0.3)}" r="${f(rad * 0.25)}" fill="#fff"/>` +
+                        `<circle cx="${f(ic.x + rad * 0.26)}" cy="${f(ic.y + rad * 0.26)}" r="${f(rad * 0.11)}" fill="#fff" opacity=".7"/>` +
+                        `<rect x="${f(c.x - 24)}" y="${f(eyTop)}" width="48" height="${f(eyH * 0.32)}" fill="#1e120d" opacity=".16"/>` +
+                        `</g>` +
+                        `<path d="${cr(
+                            u.map((p) => ({ x: p.x, y: p.y - 3.0 })),
+                            0,
+                        )}" fill="none" stroke="${ink}" stroke-width="1.1" stroke-linecap="round" opacity=".55"/>` +
+                        `<path d="${cr(u, 0)}" fill="none" stroke="#241610" stroke-width="2.5" stroke-linecap="round"/>`
+                    );
+                };
+                const ov = OV.map(P),
+                    mo = OUT.map(P),
+                    mi = IN.map(P),
+                    up = UPO.map(P),
+                    mW = dd(P(61), P(291)),
+                    mH = dd(P(13), P(14)),
+                    open = mH > mW * 0.07,
+                    ix = mi.map((p) => p.x),
+                    iy = mi.map((p) => p.y),
+                    tx = Math.min(...ix),
+                    ty = Math.min(...iy),
+                    lc = hsl(lipC),
+                    n4 = P(4),
+                    chinY = P(152).y,
+                    clBase = clC || [230, 0.62, 0.56],
+                    bridge = [168, 6, 197, 195, 5, 4].map(P),
+                    earTopY = (P(33).y + P(263).y) / 2 - 2,
+                    earBotY = P(2).y + 4,
+                    earH = Math.max(12, earBotY - earTopY),
+                    earW = Math.max(4.4, earH * 0.28),
+                    makeEar = (baseX, dir, vis, scX) => {
+                        if (!vis) return "";
+                        const w = earW * scX,
+                            topY = earTopY,
+                            botY = earTopY + earH,
+                            midY = topY + earH * 0.45,
+                            inX = baseX - dir * 1.5,
+                            outX = baseX + dir * w,
+                            lobeX = baseX + dir * (w * 0.48);
+                        return (
+                            `<path d="M${f(inX)} ${f(topY + 2)}C${f(baseX + dir * w * 0.9)} ${f(topY - 2.5)} ${f(outX + dir * 1.2)} ${f(topY + earH * 0.25)} ${f(outX)} ${f(midY)}C${f(outX - dir * 0.4)} ${f(botY - earH * 0.18)} ${f(lobeX + dir * 1.4)} ${f(botY + 1)} ${f(inX)} ${f(botY - 1.5)}Z" fill="${hsl(skin, 0.86)}" stroke="${ink}" stroke-opacity=".42" stroke-width="1" stroke-linejoin="round"/>` +
+                            `<path d="M${f(baseX + dir * 0.8)} ${f(topY + earH * 0.24)}Q${f(baseX + dir * w * 0.72)} ${f(midY)} ${f(baseX + dir * w * 0.3)} ${f(botY - earH * 0.28)}" fill="none" stroke="${ink}" stroke-opacity=".35" stroke-width="1.1" stroke-linecap="round"/>`
+                        );
+                    },
+                    earVis = B.earVis || [true, true],
+                    earSvg =
+                        makeEar(P(234).x, -1, earVis[0], Math.max(0.45, lScale)) +
+                        makeEar(P(454).x, 1, earVis[1], Math.max(0.45, rScale)),
+                    sideTurn = Math.abs(yaw) > 0.16,
+                    bridgeShift = yaw >= 0 ? 1.5 : -1.5,
+                    bridgeOp = Math.abs(yaw) > 0.28 ? ".08" : ".14";
+                const svg =
+                    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200"><defs>` +
+                    `<clipPath id="cc"><circle cx="100" cy="100" r="100"/></clipPath>` +
+                    `<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c4ceff"/><stop offset="1" stop-color="#e5ccf9"/></linearGradient>` +
+                    `<radialGradient id="bgg" cx="50%" cy="42%" r="55%"><stop offset="0%" stop-color="#fff" stop-opacity=".45"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient>` +
+                    `<linearGradient id="clG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${hsl(clBase, 1.08)}"/><stop offset="100%" stop-color="${hsl(clBase, 0.72)}"/></linearGradient>` +
+                    `<linearGradient id="nkG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${hsl(skin, 0.74)}"/><stop offset="45%" stop-color="${hsl(skin, 0.88)}"/><stop offset="100%" stop-color="${hsl(skin, 0.94)}"/></linearGradient>` +
+                    `<radialGradient id="faG" cx="47%" cy="38%" r="60%"><stop offset="0%" stop-color="${hsl(skin, 1.09)}"/><stop offset="62%" stop-color="${hsl(skin)}"/><stop offset="100%" stop-color="${hsl(skin, 0.8)}"/></radialGradient>` +
+                    `<radialGradient id="faRim" cx="50%" cy="45%" r="52%"><stop offset="68%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#1a0d08" stop-opacity=".22"/></radialGradient>` +
+                    `<radialGradient id="blG" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="${lc}" stop-opacity=".2"/><stop offset="100%" stop-color="${lc}" stop-opacity="0"/></radialGradient>` +
+                    (hairC
+                        ? `<linearGradient id="hrG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${hsl(hairC, 1.12)}"/><stop offset="55%" stop-color="${hsl(hairC)}"/><stop offset="100%" stop-color="${hsl(hairC, 0.78)}"/></linearGradient>` +
+                          `<radialGradient id="hrHi" cx="44%" cy="22%" r="48%"><stop offset="0%" stop-color="#fff" stop-opacity=".1"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient>`
+                        : "") +
+                    `<linearGradient id="beG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${hsl(beardC, 1.06)}"/><stop offset="100%" stop-color="${hsl(beardC, 0.72)}"/></linearGradient>` +
+                    `<filter id="jawSh" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.8"/></filter>` +
+                    `<filter id="beSoft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="0.38"/></filter>` +
+                    `<clipPath id="mi"><path d="${cr(mi, 1)}"/></clipPath>` +
+                    `<clipPath id="hd"><path d="${pd.fa}"/></clipPath>` +
+                    `<clipPath id="boC"><path d="${pd.bo}"/></clipPath>` +
+                    `<clipPath id="clC"><path d="${pd.cl}"/></clipPath>` +
+                    (hairC ? `<clipPath id="hrC"><path d="${pd.hf}"/></clipPath>` : "") +
+                    `</defs><g clip-path="url(#cc)">` +
+                    `<rect width="200" height="200" fill="url(#bg)"/><rect width="200" height="200" fill="url(#bgg)"/>` +
+                    (hairC
+                        ? `<path d="${pd.hb}" fill="${hsl(hairC, 0.78)}" fill-rule="evenodd"/>`
+                        : "") +
+                    `<path d="${pd.bo}" fill="url(#nkG)" fill-rule="evenodd"/>` +
+                    `<g clip-path="url(#boC)"><path d="${pd.fa}" fill="#000" opacity=".3" transform="translate(0 4.5)" filter="url(#jawSh)"/></g>` +
+                    `<path d="${pd.cl}" fill="url(#clG)" stroke="${hsl(clBase, 0.68)}" stroke-width="1" fill-rule="evenodd"/>` +
+                    `<g clip-path="url(#clC)"><path d="${pd.bo}" fill="#000" opacity=".18" transform="translate(0 2.5)" filter="url(#jawSh)"/></g>` +
+                    (sideTurn && pd.fs
+                        ? `<path d="${pd.fs}" fill="url(#faG)" stroke="${ink}" stroke-opacity=".34" stroke-width="1" fill-rule="evenodd"/>`
+                        : "") +
+                    earSvg +
+                    `<path d="${pd.fa}" fill="url(#faG)" stroke="${ink}" stroke-opacity="${sideTurn ? ".12" : ".42"}" stroke-width="1.1" stroke-linejoin="round" fill-rule="evenodd"/>` +
+                    `<g clip-path="url(#hd)"><rect width="200" height="200" fill="url(#faRim)"/></g>` +
+                    (fb ? beardSvg(fhStyle) : "") +
+                    (hairC
+                        ? `<g clip-path="url(#hd)"><path d="${pd.hf}" fill="#000" opacity=".28" transform="translate(0 3)" fill-rule="evenodd"/></g><path d="${pd.hf}" fill="url(#hrG)" stroke="${hsl(hairC, 0.65)}" stroke-width=".9" stroke-linejoin="round" fill-rule="evenodd"/><g clip-path="url(#hrC)"><rect width="200" height="200" fill="url(#hrHi)"/></g>`
+                        : "") +
+                    `<circle cx="${f(P(205).x)}" cy="${f(P(205).y)}" r="12" fill="url(#blG)"/><circle cx="${f(P(425).x)}" cy="${f(P(425).y)}" r="12" fill="url(#blG)"/>` +
+                    `<path d="${cr(BL.map(P), 1)}" fill="${brow}" stroke="${brow}" stroke-width="1.3" stroke-linejoin="round"/><path d="${cr(BR.map(P), 1)}" fill="${brow}" stroke="${brow}" stroke-width="1.3" stroke-linejoin="round"/>` +
+                    eye(0, EL, UL, 468, ec[0]) +
+                    eye(1, ER, UR, 473, ec[1]) +
+                    (Math.abs(yaw) <= 0.18
+                        ? `<path d="${cr(bridge, 0)}" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round" opacity=".13" transform="translate(${bridgeShift} 0)"/>`
+                        : "") +
+                    `<path d="${cr(NOSE.map(P), 0)}" fill="none" stroke="${hsl(skin, 0.64)}" stroke-width="1.9" stroke-linecap="round"/><ellipse cx="${f(n4.x)}" cy="${f(n4.y - 1.2)}" rx="3.2" ry="2" fill="#fff" opacity=".14"/>` +
+                    `<path d="${cr(mo, 1)}" fill="${lc}"/><path d="${cr(up, 1)}" fill="${hsl(lipC, 0.82)}"/>` +
+                    `<ellipse cx="${f((P(14).x + P(17).x) / 2)}" cy="${f((P(14).y + P(17).y) / 2)}" rx="${f(mW * 0.16)}" ry="1.3" fill="#fff" opacity=".22"/>` +
+                    (open
+                        ? `<path d="${cr(mi, 1)}" fill="#4e191c"/><g clip-path="url(#mi)"><rect x="${f(tx)}" y="${f(ty)}" width="${f(Math.max(...ix) - tx)}" height="${f((Math.max(...iy) - ty) * 0.45)}" fill="#f9f9fb"/></g>`
+                        : `<path d="${cr(mi, 1)}" fill="none" stroke="${hsl(lipC, 0.52)}" stroke-width="1.5" stroke-linejoin="round"/>`) +
+                    (showSpecs ? specsSvg(glStyle) : "") +
+                    `</g></svg>`;
+                return {
+                    svg,
+                    info: `${Math.round(Math.abs(B.th * 57.3))} deg tilt fixed | hair: ${B.hasHair ? "traced" : "none"} | specs: ${showSpecs ? glStyle : "no"} | facial hair: ${fb ? activeBeard : "no"} (${Math.round(B.frac * 100)}% coverage) | mouth: ${open ? "open" : "closed"}`,
+                    sw: [skin, hairC, lipC],
+                    meta: {
+                        hasHair: B.hasHair,
+                        glassesDetected: B.glasses,
+                        specsShown: showSpecs,
+                        activeSpecs: showSpecs ? glStyle : "none",
+                        beardDetected: B.hasBeard,
+                        beardShown: fb,
+                        autoBeardStyle: B.autoBeardStyle,
+                        activeBeard: fb ? activeBeard : "none",
+                        frac: +B.frac.toFixed(3),
+                        coreFrac: +B.coreFrac.toFixed(3),
+                        stacheFrac: +B.stacheFrac.toFixed(3),
+                        chinFrac: +B.chinFrac.toFixed(3),
+                        jawFrac: +B.jawFrac.toFixed(3),
+                        beardProfile: B.beardProfile,
+                        earVis: B.earVis,
+                        mouthOpen: open,
+                        svgBytes: svg.length,
+                    },
+                };
+            }
+
+            const FLIGHT_KEY = "bitAvatar_flightLog";
+            let lastCv = null,
+                lastMeta = null,
+                lastTimings = null,
+                currentEntry = null,
+                ftRating = null;
+            const ftTags = new Set();
+            function loadFlightLog() {
+                try {
+                    const a = JSON.parse(localStorage.getItem(FLIGHT_KEY) || "[]");
+                    return Array.isArray(a) ? a : [];
+                } catch {
+                    return [];
+                }
+            }
+            function saveFlightLog(arr) {
+                const trimmed = arr.slice(-30);
+                for (let i = 0; i < 2; i++) {
+                    try {
+                        localStorage.setItem(FLIGHT_KEY, JSON.stringify(trimmed));
+                        break;
+                    } catch {
+                        trimmed.forEach((x) => delete x.svg);
+                    }
+                }
+            }
+            function upsertLocalRun(entry) {
+                const log = loadFlightLog();
+                const idx = log.findIndex((x) => x.id === entry.id);
+                if (idx >= 0) log[idx] = entry;
+                else log.push(entry);
+                saveFlightLog(log);
+            }
+            async function postFlight(payload) {
+                try {
+                    const res = await fetch("/api/flight-log", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload),
+                    });
+                    if (!res.ok) return null;
+                    return await res.json();
+                } catch {
+                    return null;
+                }
+            }
+                function renderAvataaars(B, ctl) {
+                    const { skin, hairC, clC, lipC, beardC } = B;
+                    const skinHex = hsl2hex([
+                        skin[0],
+                        Math.min(0.62, Math.max(0.24, skin[1])),
+                        Math.min(0.86, Math.max(0.32, skin[2])),
+                    ]);
+                    const safeHair = hairC
+                        ? [hairC[0], hairC[1], Math.max(0.11, Math.min(0.84, hairC[2]))]
+                        : [25, 0.28, 0.18];
+                    const hairHex = hsl2hex(safeHair);
+                    const safeBeard = [
+                        beardC[0],
+                        beardC[1],
+                        Math.max(0.11, Math.min(0.75, beardC[2])),
+                    ];
+                    const beardHex = hsl2hex(safeBeard);
+                    const clothesHex = clC ? hsl2hex(clC) : "5199e4";
+
+                    const topChoice =
+                        ctl.topStyle === "auto" ? B.autoTop || "shortFlat" : ctl.topStyle;
+                    const fb =
+                        ctl.fh === "on" ? true : ctl.fh === "off" ? false : B.hasBeard;
+                    const activeBeard =
+                        ctl.fhStyle === "auto"
+                            ? B.autoBeardStyle || "full"
+                            : ctl.fhStyle;
+                    const beardMap = {
+                        stubble: "beardLight",
+                        goatee: "beardLight",
+                        anchor: "beardLight",
+                        full: B.chinFrac > 0.52 && B.jawFrac > 0.45 ? "beardMajestic" : "beardMedium",
+                        majestic: "beardMajestic",
+                        mustache: "moustacheFancy",
+                        magnum: "moustacheMagnum",
+                    };
+                    const facialHairVal = beardMap[activeBeard] || "beardLight";
+
+                    const showSpecs =
+                        ctl.gl === "on" ? true : ctl.gl === "off" ? false : B.glasses;
+                    const accMap = {
+                        auto: "prescription02",
+                        classic: "prescription02",
+                        thin: "prescription01",
+                        round: "round",
+                        bold: "kurt",
+                        aviator: "wayfarers",
+                        sunglasses: "sunglasses",
+                        eyepatch: "eyepatch",
+                    };
+                    const accVal = accMap[ctl.glStyle] || "prescription02";
+
+                    const exprPresets = {
+                        default: { eyes: "default", eyebrows: "defaultNatural", mouth: "default" },
+                        twinkle: { eyes: "default", eyebrows: "defaultNatural", mouth: "twinkle" },
+                        smile: { eyes: "happy", eyebrows: "raisedExcitedNatural", mouth: "smile" },
+                        happy: { eyes: "happy", eyebrows: "defaultNatural", mouth: "twinkle" },
+                        serious: { eyes: "default", eyebrows: "flatNatural", mouth: "serious" },
+                        surprised: { eyes: "surprised", eyebrows: "raisedExcitedNatural", mouth: "screamOpen" },
+                        wink: { eyes: "wink", eyebrows: "upDownNatural", mouth: "twinkle" },
+                    };
+                    const expr =
+                        ctl.exprStyle === "auto"
+                            ? {
+                                  eyes: B.autoEyes || "default",
+                                  eyebrows: B.autoEyebrows || "defaultNatural",
+                                  mouth: B.autoMouth || "default",
+                              }
+                            : exprPresets[ctl.exprStyle] || exprPresets.default;
+
+                    const seed = `${skinHex}-${hairHex}-${topChoice}-${clothesHex}`;
+                    const svg = dbCreateAvatar(dbAvataaars, {
+                        seed,
+                        size: 256,
+                        radius: 50,
+                        backgroundType: ["gradientLinear"],
+                        backgroundRotation: [135],
+                        backgroundColor: ["c4ceff", "e5ccf9"],
+                        skinColor: [skinHex],
+                        hairColor: [hairHex],
+                        hatColor: [clothesHex],
+                        clothesColor: [clothesHex],
+                        clothing: [ctl.clStyle || "shirtCrewNeck"],
+                        topProbability: topChoice === "bald" ? 0 : 100,
+                        top: topChoice === "bald" ? ["shortFlat"] : [topChoice],
+                        facialHairProbability: fb ? 100 : 0,
+                        facialHair: [facialHairVal],
+                        facialHairColor: [beardHex],
+                        accessoriesProbability: showSpecs ? 100 : 0,
+                        accessories: [accVal],
+                        accessoriesColor: ["262e33"],
+                        eyes: [expr.eyes],
+                        eyebrows: [expr.eyebrows],
+                        mouth: [expr.mouth],
+                    }).toString();
+
+                    return {
+                        svg,
+                        info: `Avataaars | hair: ${topChoice} | expr: ${expr.mouth}/${expr.eyes} | specs: ${showSpecs ? accVal : "no"} | facial hair: ${fb ? facialHairVal : "no"} (${Math.round(B.frac * 100)}%)`,
+                        sw: [skin, hairC, clC || lipC],
+                        meta: {
+                            engine: "avataaars",
+                            hasHair: B.hasHair,
+                            autoTop: B.autoTop,
+                            activeTop: topChoice,
+                            autoEyes: B.autoEyes,
+                            autoMouth: B.autoMouth,
+                            activeEyes: expr.eyes,
+                            activeMouth: expr.mouth,
+                            clothing: ctl.clStyle,
+                            glassesDetected: B.glasses,
+                            specsShown: showSpecs,
+                            activeSpecs: showSpecs ? accVal : "none",
+                            beardDetected: B.hasBeard,
+                            beardShown: fb,
+                            autoBeardStyle: B.autoBeardStyle,
+                            activeBeard: fb ? facialHairVal : "none",
+                            frac: +B.frac.toFixed(3),
+                            coreFrac: +B.coreFrac.toFixed(3),
+                            stacheFrac: +B.stacheFrac.toFixed(3),
+                            chinFrac: +B.chinFrac.toFixed(3),
+                            jawFrac: +B.jawFrac.toFixed(3),
+                            beardProfile: B.beardProfile,
+                            earVis: B.earVis,
+                            svgBytes: svg.length,
+                        },
+                    };
+                }
+
+                const getControls = () => ({
+                    engine: $("engine").value,
+                    topStyle: $("topStyle").value,
+                    exprStyle: $("exprStyle").value,
+                    clStyle: $("clStyle").value,
+                    eyeK: +$("eyeK").value,
+                    fh: $("fh").value,
+                    fhStyle: $("fhStyle").value,
+                    gl: $("gl").value,
+                    glStyle: $("glStyle").value,
+                });
+            const getUiInfo = () => ({
+                theme: document.documentElement.getAttribute("data-ui") || "ios",
+                mode: document.documentElement.getAttribute("data-theme") || "system",
+                viewport: `${window.innerWidth}x${window.innerHeight}`,
+                dpr: window.devicePixelRatio || 1,
+            });
+            saveFlightLog(loadFlightLog());
+
+            function syncControlRows() {
+                const isDb = $("engine").value === "avataaars";
+                document
+                    .querySelectorAll(".av-db-only")
+                    .forEach((el) => el.classList.toggle("av-row-hidden", !isDb));
+                document
+                    .querySelectorAll(".av-traced-only")
+                    .forEach((el) => el.classList.toggle("av-row-hidden", isDb));
+                $("fhStyle").disabled = $("fh").value === "off";
+                $("glStyle").disabled = $("gl").value === "off";
+            }
+
+            async function draw() {
+                syncControlRows();
+                if (!cache) return;
+                const ctl = getControls();
+                if (ctl.engine === "avataaars" && (!dbCreateAvatar || !dbAvataaars)) {
+                    await ensureDiceBear();
+                }
+                const tPrep0 = performance.now();
+                const hadB = !!cache.B;
+                cache.B = cache.B || prepare(cache);
+                const tPrep1 = performance.now();
+                const r =
+                    ctl.engine === "avataaars"
+                        ? renderAvataaars(cache.B, ctl)
+                        : render(
+                              cache.B,
+                              ctl.eyeK,
+                              ctl.fh,
+                              ctl.fhStyle,
+                              ctl.gl,
+                              ctl.glStyle,
+                          );
+                const tRend1 = performance.now();
+                if (!hadB || !lastTimings) {
+                    lastTimings = {
+                        detectMs: cache.detectMs || 0,
+                        prepareMs: Math.round(tPrep1 - tPrep0),
+                        renderMs: Math.round(tRend1 - tPrep1),
+                    };
+                }
+                lastMeta = r.meta;
+                svgStr = r.svg;
+                $("out").innerHTML = svgStr;
+                $("out").firstChild.setAttribute("width", "100%");
+                $("out").firstChild.setAttribute("height", "100%");
+                const kb =
+                    Math.round(
+                        (btoa(unescape(encodeURIComponent(svgStr))).length / 1024) * 10,
+                    ) / 10;
+                $("info").innerHTML =
+                    r.info +
+                    " | " +
+                    kb +
+                    " KB as base64 " +
+                    r.sw
+                        .filter(Boolean)
+                        .map((c) => `<span class="sw" style="background:${hsl(c)}"></span>`)
+                        .join("");
+                $("bDl").disabled = false;
+                $("bDonBtn").disabled = false;
+            }
+            let liveTilted = false,
+                liveLowLight = false,
+                lowLightAck = false,
+                popReason = null,
+                litSince = 0,
+                lastFaceLum = null,
+                capturing = false,
+                poseTimer = null,
+                donateTimer = null;
+            function syncCapBtn() {
+                $("bCap").disabled = !stream || liveTilted || liveLowLight;
+            }
+            const poseCv = document.createElement("canvas");
+            poseCv.width = poseCv.height = 192;
+            const poseCtx = poseCv.getContext("2d", { willReadFrequently: true });
+            function resolveSourceCenter(el) {
+                if (el && typeof el.getBoundingClientRect === "function") {
+                    const r = el.getBoundingClientRect();
+                    if (r.width > 0 && r.height > 0) {
+                        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+                    }
+                }
+                return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+            }
+            function getMorphMotion(sourceEl, card) {
+                const rect = card.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                const src = resolveSourceCenter(sourceEl);
+                const dx = src.x - centerX;
+                const dy = src.y - centerY;
+                return {
+                    start: `translate(${dx}px, ${dy}px) scale(0.08, 0.06)`,
+                    mid1: `translate(${dx * 0.18}px, ${dy * 0.18}px) scale(0.45, 0.30)`,
+                    mid2: `translate(${dx * 0.05}px, ${dy * 0.05}px) scale(0.92, 0.96)`,
+                    mid3: `translate(${dx * 0.02}px, ${dy * 0.02}px) scale(1.02, 1.01)`,
+                    end: "translate(0px, 0px) scale(1, 1)",
+                };
+            }
+            function cancelPopAnim(pop) {
+                if (!pop) return;
+                clearTimeout(pop._animTimer);
+                if (pop._activeAnim) {
+                    try {
+                        pop._activeAnim.cancel();
+                    } catch {}
+                    pop._activeAnim = null;
+                }
+                const card = pop.querySelector(".pop-card");
+                if (card && card.getAnimations) {
+                    card.getAnimations().forEach((a) => {
+                        try {
+                            a.cancel();
+                        } catch {}
+                    });
+                }
+            }
+            function openPopModal(pop, sourceEl) {
+                if (!pop) return;
+                const card = pop.querySelector(".pop-card");
+                const wasClosing = pop.classList.contains("closing");
+                if (sourceEl) pop._sourceEl = sourceEl;
+                if (pop.classList.contains("open") && !wasClosing) return;
+                const tok = (pop._animTok = (pop._animTok || 0) + 1);
+                cancelPopAnim(pop);
+                pop.classList.remove("closing");
+                pop.classList.add("open");
+                if (!card || !card.animate) return;
+                const AU = window.AnimationUtils;
+                const reduced =
+                    (AU && AU.prefersReducedMotion()) ||
+                    (window.matchMedia &&
+                        window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+                card.style.transformOrigin = "center center";
+                card.style.transform = "none";
+                card.style.opacity = "";
+                const m = getMorphMotion(pop._sourceEl, card);
+                const dur = reduced ? 120 : 620;
+                const easing = reduced
+                    ? "ease-out"
+                    : "cubic-bezier(.22, 1.12, .28, 1)";
+                const frames = reduced
+                    ? [{ opacity: 0 }, { opacity: 1 }]
+                    : [
+                          { transform: m.start, opacity: 0.2 },
+                          { transform: m.mid1, opacity: 1 },
+                          { transform: m.mid2, opacity: 1 },
+                          { transform: m.mid3, opacity: 1 },
+                          { transform: m.end, opacity: 1 },
+                      ];
+                card.style.transform = "";
+                card.style.willChange = "transform, opacity";
+                const anim = card.animate(frames, {
+                    duration: dur,
+                    easing,
+                    fill: "forwards",
+                });
+                pop._activeAnim = anim;
+                anim.onfinish = () => {
+                    if (pop._animTok !== tok) return;
+                    card.style.willChange = "auto";
+                    pop._activeAnim = null;
+                    try {
+                        anim.cancel();
+                    } catch {}
+                };
+                anim.oncancel = () => {
+                    if (pop._animTok === tok) {
+                        card.style.willChange = "auto";
+                        pop._activeAnim = null;
+                    }
+                };
+            }
+            function closePopModal(pop, onClosed) {
+                if (!pop) {
+                    if (onClosed) onClosed();
+                    return;
+                }
+                const card = pop.querySelector(".pop-card");
+                if (!pop.classList.contains("open")) {
+                    if (!pop.classList.contains("closing") && onClosed) onClosed();
+                    return;
+                }
+                const tok = (pop._animTok = (pop._animTok || 0) + 1);
+                cancelPopAnim(pop);
+                pop.classList.remove("open");
+                if (!card || !card.animate) {
+                    pop.classList.remove("closing");
+                    if (onClosed) onClosed();
+                    return;
+                }
+                const AU = window.AnimationUtils;
+                const reduced =
+                    (AU && AU.prefersReducedMotion()) ||
+                    (window.matchMedia &&
+                        window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+                pop.classList.add("closing");
+                card.style.transformOrigin = "center center";
+                card.style.transform = "none";
+                const m = getMorphMotion(pop._sourceEl, card);
+                const dur = reduced ? 120 : 520;
+                const easing = reduced
+                    ? "ease-out"
+                    : "cubic-bezier(.22, 1.12, .28, 1)";
+                const frames = reduced
+                    ? [{ opacity: 1 }, { opacity: 0 }]
+                    : [
+                          { transform: m.end, opacity: 1 },
+                          { transform: m.mid3, opacity: 1 },
+                          { transform: m.mid2, opacity: 1 },
+                          { transform: m.mid1, opacity: 0.92 },
+                          { transform: m.start, opacity: 0 },
+                      ];
+                card.style.transform = "";
+                card.style.willChange = "transform, opacity";
+                const anim = card.animate(frames, {
+                    duration: dur,
+                    easing,
+                    fill: "forwards",
+                });
+                pop._activeAnim = anim;
+                const done = () => {
+                    if (pop._animTok !== tok) return;
+                    clearTimeout(pop._animTimer);
+                    pop.classList.remove("closing");
+                    card.style.willChange = "auto";
+                    card.style.transform = "";
+                    pop._activeAnim = null;
+                    try {
+                        anim.cancel();
+                    } catch {}
+                    if (onClosed) onClosed();
+                };
+                anim.onfinish = done;
+                pop._animTimer = setTimeout(done, dur + 80);
+            }
+            function showPop(title, msg, live = false, sourceEl = null, reason = "error") {
+                popReason = reason;
+                $("popTitle").textContent = title || "Notice";
+                $("popMsg").textContent = msg;
+                $("posePop").classList.toggle("live", live);
+                $("posePop").classList.toggle("low-light", reason === "lowlight");
+                openPopModal($("posePop"), sourceEl);
+                if (!live) $("popOk").focus({ preventScroll: true });
+            }
+            function closePop() {
+                popReason = null;
+                closePopModal($("posePop"), () => {
+                    $("posePop").classList.remove("live", "low-light");
+                });
+            }
+            function pollPose() {
+                if (!stream) return;
+                const v = $("vid");
+                if (lm && !capturing && v.readyState >= 2 && v.videoWidth > 0) {
+                    const m = Math.min(v.videoWidth, v.videoHeight);
+                    poseCtx.drawImage(
+                        v,
+                        (v.videoWidth - m) / 2,
+                        (v.videoHeight - m) / 2,
+                        m,
+                        m,
+                        0,
+                        0,
+                        192,
+                        192,
+                    );
+                    const fl = lm.detect(poseCv);
+                    const pImg = poseCtx.getImageData(0, 0, 192, 192).data;
+                    const pCam = regionLumStats(pImg, 192, 192);
+                    if (fl.faceLandmarks.length) {
+                        const L = fl.faceLandmarks[0].map((p) => ({
+                            x: p.x * 192,
+                            y: p.y * 192,
+                        }));
+                        lastFaceLum = {
+                            ...faceLumStats(pImg, 192, 192, L),
+                            ts: performance.now(),
+                        };
+                        evalLighting(pCam, lastFaceLum);
+                        const { yaw, rollDeg } = poseCheck(L);
+                        if (!liveTilted && (yaw > 0.28 || rollDeg > 22)) {
+                            liveTilted = true;
+                            syncCapBtn();
+                            if (popReason !== "lowlight") {
+                                showPop(
+                                    "Look straight ahead",
+                                    "Head is tilted or turned too far — look straight at the camera.",
+                                    true,
+                                    document.querySelector("#cc .cam") || $("bCap"),
+                                    "tilt",
+                                );
+                            }
+                        } else if (liveTilted && yaw < 0.21 && rollDeg < 18) {
+                            liveTilted = false;
+                            syncCapBtn();
+                            if (popReason === "tilt") closePop();
+                        }
+                    } else {
+                        lastFaceLum = null;
+                        evalLighting(pCam, null);
+                        if (liveTilted) {
+                            liveTilted = false;
+                            syncCapBtn();
+                            if (popReason === "tilt") closePop();
+                        }
+                    }
+                }
+                poseTimer = setTimeout(pollPose, 220);
+            }
+            $("popOk").onclick = closePop;
+            $("posePop").onclick = (e) => {
+                if (e.target === $("posePop") && !$("posePop").classList.contains("live"))
+                    closePop();
+            };
+            function closeDonatePop() {
+                closePopModal($("donatePop"));
+            }
+            $("donatePop").onclick = (e) => {
+                if (e.target === $("donatePop")) closeDonatePop();
+            };
+            document.addEventListener("keydown", (e) => {
+                if (e.key !== "Escape") return;
+                if (
+                    $("posePop").classList.contains("open") &&
+                    !$("posePop").classList.contains("live")
+                )
+                    closePop();
+                if ($("donatePop").classList.contains("open")) closeDonatePop();
+            });
+            function resetFeedbackUi() {
+                ftRating = null;
+                ftTags.clear();
+                $("ftNote").value = "";
+                document
+                    .querySelectorAll("#ftRate .chip")
+                    .forEach((b) => b.classList.remove("on"));
+                document
+                    .querySelectorAll("#ftTags input[type=checkbox]")
+                    .forEach((c) => (c.checked = false));
+            }
+            async function run(cv, source = "file") {
+                clearTimeout(donateTimer);
+                closeDonatePop();
+                capturing = true;
+                lastCv = cv;
+                lastTimings = null;
+                const runId =
+                    Date.now().toString(36) +
+                    "_" +
+                    Math.random().toString(36).slice(2, 7);
+                const luma =
+                    source === "camera" && stream ? Math.round(lum()) : null;
+                try {
+                    await ensure();
+                    const cStats = frameLumStats(cv);
+                    if (
+                        (source === "camera" && (cStats.p90 < 78 || cStats.mean < 44)) ||
+                        cStats.p90 < 36
+                    ) {
+                        const err = new Error(
+                            "Light is too low — unable to capture. Move to a well-lit area or try again later.",
+                        );
+                        err.title = "Light too low";
+                        err.reason = "lowlight";
+                        throw err;
+                    }
+                    st("Analyzing face...");
+                    await sleep(30);
+                    const tDet0 = performance.now();
+                    cache = detect(cv, source);
+                    cache.detectMs = Math.round(performance.now() - tDet0);
+                    await draw();
+                    st("Done. Adjust traits or capture again.");
+                    resetFeedbackUi();
+                    currentEntry = {
+                        id: runId,
+                        ts: new Date().toISOString(),
+                        source,
+                        status: "ok",
+                        donated: "none",
+                        pose: cache.pose,
+                        timings: lastTimings,
+                        lighting: {
+                            fillLightOn: lit,
+                            forcedLight: forced,
+                            avgLuma: luma,
+                        },
+                        features: lastMeta,
+                        controls: getControls(),
+                        ui: getUiInfo(),
+                    };
+                    upsertLocalRun(currentEntry);
+                    postFlight({ ...currentEntry, event: "capture" });
+                    donateTimer = setTimeout(() => {
+                        if (currentEntry && currentEntry.id === runId) {
+                            openPopModal($("donatePop"), $("bDonBtn"));
+                        }
+                    }, 2000);
+                } catch (e) {
+                    console.error(e);
+                    st("Failed: " + e.message);
+                    if (e.title)
+                        showPop(
+                            e.title,
+                            e.message,
+                            false,
+                            source === "camera"
+                                ? $("bCap")
+                                : document.querySelector('label[for="file"]') || $("bCap"),
+                            e.reason || "error",
+                        );
+                    const failEntry = {
+                        id: runId,
+                        ts: new Date().toISOString(),
+                        source,
+                        status: e.title ? "rejected" : "error",
+                        error: e.message,
+                        pose: e.pose || null,
+                        lighting: {
+                            fillLightOn: lit,
+                            forcedLight: forced,
+                            avgLuma: luma,
+                        },
+                        ui: getUiInfo(),
+                    };
+                    upsertLocalRun(failEntry);
+                    postFlight({ ...failEntry, event: failEntry.status });
+                } finally {
+                    capturing = false;
+                }
+            }
+            const snap = (src, w, h) => {
+                const cv = document.createElement("canvas");
+                cv.width = cv.height = 512;
+                const m = Math.min(w, h);
+                cv.getContext("2d", { willReadFrequently: true }).drawImage(
+                    src,
+                    (w - m) / 2,
+                    (h - m) / 2,
+                    m,
+                    m,
+                    0,
+                    0,
+                    512,
+                    512,
+                );
+                return cv;
+            };
+            function setLight(on) {
+                if (on === lit) return;
+                lit = on;
+                if (on) litSince = performance.now();
+                document.documentElement.classList.toggle("av-lit", on);
+                $("flash").classList.toggle("on", on);
+                $("cc").classList.toggle("lit", on);
+                $("bLight").dataset.checked = String(on);
+                $("bLight").setAttribute("aria-checked", String(on));
+            }
+            const lcCtx = $("lc").getContext("2d", { willReadFrequently: true });
+            function lumStats() {
+                lcCtx.drawImage($("vid"), 0, 0, 32, 32);
+                const d = lcCtx.getImageData(0, 0, 32, 32).data;
+                return regionLumStats(d, 32, 32);
+            }
+            const lum = () => lumStats().mean;
+            function frameLumStats(cv) {
+                const w = cv.width,
+                    h = cv.height;
+                const d = cv
+                    .getContext("2d", { willReadFrequently: true })
+                    .getImageData(0, 0, w, h).data;
+                return regionLumStats(d, w, h);
+            }
+            function evalLighting(cam, face) {
+                if (!stream || capturing) return;
+                const hasFace = !!(face && performance.now() - (face.ts || 0) < 1200);
+                if (!forced) {
+                    if (!lit && (cam.mean < 95 || (hasFace && face.p90 < 90))) {
+                        setLight(true);
+                        st("Too dark (" + Math.round(hasFace ? face.mean : cam.mean) + "). Fill light is on.");
+                    } else if (
+                        lit &&
+                        cam.mean > 130 &&
+                        (!hasFace || (face.mean > 80 && face.p90 > 105))
+                    ) {
+                        setLight(false);
+                        st("Lighting is good (" + Math.round(cam.mean) + ").");
+                    }
+                }
+                const settled = !lit || performance.now() - litSince >= 950;
+                const tooDark = hasFace
+                    ? face.p90 < 68 || face.mean < 52
+                    : cam.p90 < 78 || cam.mean < 44;
+                const goodAgain = hasFace
+                    ? face.p90 >= 78 && face.mean >= 60
+                    : cam.p90 >= 90 && cam.mean >= 55;
+                if (!liveLowLight && settled && tooDark) {
+                    liveLowLight = true;
+                    syncCapBtn();
+                    st("Light too low. Move to a well-lit area.");
+                    if (!lowLightAck && popReason !== "lowlight") {
+                        lowLightAck = true;
+                        showPop(
+                            "Light too low",
+                            "Light is too low — unable to capture. Move to a well-lit area or try again later.",
+                            false,
+                            $("bCap"),
+                            "lowlight",
+                        );
+                    }
+                } else if (liveLowLight && goodAgain) {
+                    liveLowLight = false;
+                    lowLightAck = false;
+                    syncCapBtn();
+                    st(lit ? "Fill light is on." : "Lighting is good.");
+                    if (
+                        popReason === "lowlight" &&
+                        $("posePop").classList.contains("open")
+                    ) {
+                        closePop();
+                    }
+                }
+            }
+            setInterval(() => {
+                const v = $("vid");
+                if (!stream || capturing || v.readyState < 2 || v.videoWidth <= 0)
+                    return;
+                const freshFace =
+                    lastFaceLum && performance.now() - lastFaceLum.ts < 800
+                        ? lastFaceLum
+                        : null;
+                evalLighting(lumStats(), freshFace);
+            }, 700);
+            function stopCam() {
+                if (!stream) return;
+                clearTimeout(poseTimer);
+                poseTimer = null;
+                liveTilted = false;
+                liveLowLight = false;
+                lowLightAck = false;
+                lastFaceLum = null;
+                if (
+                    $("posePop").classList.contains("live") ||
+                    popReason === "lowlight" ||
+                    popReason === "tilt"
+                )
+                    closePop();
+                stream.getTracks().forEach((t) => t.stop());
+                stream = null;
+                $("vid").srcObject = null;
+                $("cc").classList.remove("cam-live");
+                syncCapBtn();
+                $("bCap").classList.add("btn-secondary");
+                $("bCam").classList.remove("btn-secondary");
+                $("bCam").textContent = "Start camera";
+                if (!forced) setLight(false);
+                st("Camera is off.");
+            }
+            $("bCam").onclick = async () => {
+                if (stream) {
+                    stopCam();
+                    return;
+                }
+                try {
+                    $("bCam").disabled = true;
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        video: {
+                            facingMode: "user",
+                            width: { ideal: 1280 },
+                            height: { ideal: 720 },
+                        },
+                        audio: false,
+                    });
+                    $("vid").srcObject = stream;
+                    await $("vid").play();
+                    $("cc").classList.add("cam-live");
+                    syncCapBtn();
+                    $("bCap").classList.remove("btn-secondary");
+                    $("bCam").classList.add("btn-secondary");
+                    $("bCam").textContent = "Stop camera";
+                    st("Camera on.");
+                    ensure().then(() => {
+                        if (stream) {
+                            st("Camera on. Models ready.");
+                            pollPose();
+                        }
+                    });
+                } catch (e) {
+                    stream = null;
+                    st("Camera unavailable: " + e.message + " (needs localhost or https)");
+                } finally {
+                    $("bCam").disabled = false;
+                }
+            };
+            $("bLight").onclick = () => {
+                forced = !forced;
+                setLight(forced);
+                st(forced ? "Fill light forced on." : "Fill light is automatic.");
+            };
+            $("bCap").onclick = async () => {
+                const v = $("vid");
+                if (lit) await sleep(700);
+                await run(snap(v, v.videoWidth, v.videoHeight), "camera");
+            };
+            $("file").onchange = (e) => {
+                const fl = e.target.files[0];
+                if (!fl) return;
+                const im = new Image();
+                im.onload = () => {
+                    run(snap(im, im.naturalWidth, im.naturalHeight), "file");
+                    URL.revokeObjectURL(im.src);
+                };
+                im.src = URL.createObjectURL(fl);
+            };
+            $("ftRate").onclick = (e) => {
+                const b = e.target.closest("[data-rate]");
+                if (!b) return;
+                const val = b.dataset.rate;
+                ftRating = ftRating === val ? null : val;
+                document
+                    .querySelectorAll("#ftRate .chip")
+                    .forEach((c) => c.classList.toggle("on", c.dataset.rate === ftRating));
+            };
+            $("ftTags").onchange = (e) => {
+                const c = e.target;
+                if (!c || c.type !== "checkbox") return;
+                if (c.checked) ftTags.add(c.value);
+                else ftTags.delete(c.value);
+            };
+            async function donateCapture(mode) {
+                if (!currentEntry) {
+                    closeDonatePop();
+                    return;
+                }
+                const incSvg = mode === "svg" || mode === "both";
+                const incPhoto = mode === "both" && !!lastCv;
+                const note = $("ftNote").value.trim();
+                const hasFeedback = ftRating || ftTags.size > 0 || note;
+                if (mode === "none" && !hasFeedback) {
+                    closeDonatePop();
+                    return;
+                }
+                $("bDonSvg").disabled = true;
+                $("bDonBoth").disabled = true;
+                const updated = {
+                    ...currentEntry,
+                    donated: mode,
+                    features: lastMeta || currentEntry.features,
+                    controls: getControls(),
+                    feedback: {
+                        rating: ftRating,
+                        tags: Array.from(ftTags),
+                        note,
+                        svgIncluded: incSvg,
+                        photoIncluded: incPhoto,
+                    },
+                };
+                if (incSvg) updated.svg = svgStr;
+                currentEntry = updated;
+                upsertLocalRun(updated);
+                const payload = {
+                    ...updated,
+                    event:
+                        mode === "both"
+                            ? "donate_both"
+                            : mode === "svg"
+                              ? "donate_svg"
+                              : "feedback",
+                };
+                if (incSvg) payload.svg = svgStr;
+                if (incPhoto) payload.photo = lastCv.toDataURL("image/jpeg", 0.82);
+                const ack = await postFlight(payload);
+                $("bDonSvg").disabled = false;
+                $("bDonBoth").disabled = false;
+                closeDonatePop();
+                if (incSvg) {
+                    st(
+                        ack
+                            ? `Thanks! ${incPhoto ? "SVG & photo" : "SVG"} donated (#${ack.count} on server).`
+                            : `Thanks! ${incPhoto ? "SVG & photo" : "SVG"} saved locally.`,
+                    );
+                } else {
+                    st("Thanks for the feedback!");
+                }
+            }
+            $("bDonSvg").onclick = () => donateCapture("svg");
+            $("bDonBoth").onclick = () => donateCapture("both");
+            $("bDonSkip").onclick = () => donateCapture("none");
+            $("bDonBtn").onclick = () => {
+                if (!currentEntry) return;
+                clearTimeout(donateTimer);
+                openPopModal($("donatePop"), $("bDonBtn"));
+            };
+            $("engine").onchange = draw;
+            $("topStyle").onchange = draw;
+            $("exprStyle").onchange = draw;
+            $("clStyle").onchange = draw;
+            $("eyeK").oninput = draw;
+            $("fh").onchange = draw;
+            $("fhStyle").onchange = draw;
+            $("gl").onchange = draw;
+            $("glStyle").onchange = draw;
+            syncControlRows();
+            $("bDl").onclick = () => {
+                const a = document.createElement("a");
+                a.href = URL.createObjectURL(new Blob([svgStr], { type: "image/svg+xml" }));
+                a.download = "bit-avatar.svg";
+                a.click();
+            };
+        </script>
+        <script>
+            if ((document.documentElement.getAttribute("data-ui") || "ios") === "md3e") {
+                const s = document.createElement("script");
+                s.src = "../js/md3e-enhance.js";
+                document.body.appendChild(s);
+            }
+        </script>
+    </body>
+</html>

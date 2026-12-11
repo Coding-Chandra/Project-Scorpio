@@ -375,15 +375,21 @@
     }
 
     function createExportPage(target) {
+        const isNative = isNativeRuntime();
         const panel = card(
             target,
             "Diagnostic report",
-            "Export environment, sync and storage status with recent logs. Review the report before sharing; log messages may contain sensitive text.",
+            isNative
+                ? "Export environment, sync and storage status with recent logs to Downloads/Notoz and mail it to webgdev25@gmail.com. Review the report before sending; log messages may contain sensitive text."
+                : "Export environment, sync and storage status with recent logs. Review the report before sharing; log messages may contain sensitive text.",
         );
         const status = element("p", "developer-options-status");
         panel.append(
             status,
-            button("Export diagnostic report", () => exportReport(status)),
+            button(
+                isNative ? "Export & mail diagnostic report" : "Export diagnostic report",
+                () => exportReport(status),
+            ),
         );
         return { category: "export", status };
     }
@@ -572,13 +578,61 @@
                     message: redactReportText(entry.message),
                 })),
             };
-            const blob = new Blob([JSON.stringify(report, null, 2)], {
+            const jsonText = JSON.stringify(report, null, 2);
+            const filename = `notoz-diagnostic-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+
+            if (isNativeRuntime() && typeof window.NotozNativeBridge?.sendDiagnosticEmail === "function") {
+                const uiMode = document.documentElement.getAttribute("data-ui") || "default";
+                const themeMode = document.documentElement.getAttribute("data-theme") || "auto";
+                const glisseEnabled = document.documentElement.getAttribute("data-ios-glisse") === "true";
+                const subject = `[Notoz Android Diagnostic] v${appVersion}${nativeApkVersion ? ` (APK ${nativeApkVersion})` : ""} - ${report.generatedAt.slice(0, 10)}`;
+                const body = [
+                    "Notoz Android Diagnostic Report",
+                    "===============================",
+                    `Generated: ${report.generatedAt}`,
+                    `App Version: v${appVersion}`,
+                    ...(nativeApkVersion ? [`APK Version: ${nativeApkVersion}`] : []),
+                    `Platform: ${report.environment.platform}`,
+                    `Language: ${report.environment.language}`,
+                    `Network: ${report.environment.online ? "Online" : "Offline"}`,
+                    `UI / Theme: ${uiMode} / ${themeMode}${uiMode === "ios" ? ` (Glisse: ${glisseEnabled ? "On" : "Off"})` : ""}`,
+                    "",
+                    "Sync & Storage Summary:",
+                    `- Local Notes: ${report.storage.localNotes}`,
+                    `- Unsynced Notes: ${report.sync.unsyncedNotes}`,
+                    `- Queued Ops: ${report.sync.queuedOperations} (Failed: ${report.sync.failedOperations})`,
+                    `- Last Sync Attempt: ${report.sync.lastAttempt || "Never"}`,
+                    `- Last Sync Success: ${report.sync.lastSuccess || "Never"}`,
+                    `- Storage Usage: ${report.storage.estimatedBytes != null ? formatBytes(report.storage.estimatedBytes) : "Unknown"}`,
+                    `- Log Entries Attached: ${report.logs.length}`,
+                    "",
+                    `Attached File: ${filename} (also saved to Downloads/Notoz/${filename})`,
+                    "",
+                    "Issue Description (optional):",
+                    "(Write any steps to reproduce here)",
+                ].join("\n");
+
+                const ok = window.NotozNativeBridge.sendDiagnosticEmail(
+                    "webgdev25@gmail.com",
+                    subject,
+                    body,
+                    filename,
+                    jsonText,
+                );
+                if (!ok) {
+                    throw new Error("Could not export or open email composer for diagnostic report.");
+                }
+                if (status) status.textContent = "Diagnostic report exported and mail composer opened for webgdev25@gmail.com.";
+                return;
+            }
+
+            const blob = new Blob([jsonText], {
                 type: "application/json",
             });
             const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
             link.href = url;
-            link.download = `notoz-diagnostic-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+            link.download = filename;
             link.click();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
             if (status) status.textContent = "Diagnostic report exported.";

@@ -1282,18 +1282,20 @@
         // Wait cleanly for accountDropdown's WAAPI expand/collapse morph so sized SVG filters & rims never clip or stretch mid-flight
         let acctObs = null;
         let morphTimer = 0;
+        let onShellTransStart = null;
+        let onShellTransEnd = null;
+        const finishMorph = () => {
+            if (morphTimer) {
+                clearTimeout(morphTimer);
+                morphTimer = 0;
+            }
+            el.removeAttribute("data-glisse-morphing");
+            lastSize = "";
+            update(false);
+        };
         if (el.id === "accountDropdown") {
             let wasExpanded = el.classList.contains("account-expanded");
             let wasClosing = el.classList.contains("account-closing");
-            const finishMorph = () => {
-                if (morphTimer) {
-                    clearTimeout(morphTimer);
-                    morphTimer = 0;
-                }
-                el.removeAttribute("data-glisse-morphing");
-                lastSize = "";
-                update(false);
-            };
             acctObs = new MutationObserver(() => {
                 if (!isGlisseActive() || el.classList.contains("account-measuring")) return;
                 const nowExpanded = el.classList.contains("account-expanded");
@@ -1320,6 +1322,25 @@
                 morphTimer = setTimeout(finishMorph, 820);
             });
             acctObs.observe(el, { attributes: true, attributeFilter: ["class"] });
+        } else if (el.classList.contains("mobile-search-shell")) {
+            onShellTransStart = (e) => {
+                if (e.target !== el || e.propertyName !== "max-width" || !isGlisseActive()) return;
+                el.setAttribute("data-glisse-morphing", "");
+                if (refractsBackdrop()) {
+                    el.style.setProperty("--lg-filter", `url("#${ensureMorphFilter()}") var(--lg-finish, saturate(1.9))`);
+                } else {
+                    el.style.removeProperty("--lg-filter");
+                }
+                if (morphTimer) clearTimeout(morphTimer);
+                morphTimer = setTimeout(finishMorph, 500);
+            };
+            onShellTransEnd = (e) => {
+                if (e.target !== el || e.propertyName !== "max-width") return;
+                finishMorph();
+            };
+            el.addEventListener("transitionstart", onShellTransStart);
+            el.addEventListener("transitionend", onShellTransEnd);
+            el.addEventListener("transitioncancel", onShellTransEnd);
         }
 
         paintRim(el, false);
@@ -1331,6 +1352,11 @@
             destroy() {
                 ro.disconnect();
                 acctObs?.disconnect();
+                if (onShellTransStart) el.removeEventListener("transitionstart", onShellTransStart);
+                if (onShellTransEnd) {
+                    el.removeEventListener("transitionend", onShellTransEnd);
+                    el.removeEventListener("transitioncancel", onShellTransEnd);
+                }
                 if (roRaf) cancelAnimationFrame(roRaf);
                 if (settleTimer) clearTimeout(settleTimer);
                 if (morphTimer) clearTimeout(morphTimer);

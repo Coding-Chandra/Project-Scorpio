@@ -96,6 +96,7 @@ html:root[data-ui="ios"][data-ios-glisse="true"][data-theme="dark"] {
     --lg-highlight: rgb(255 255 255 / 0.34);
 
     --lg-rim-shine: 0.45;
+    --lg-finish: saturate(1.65) contrast(1.04) brightness(0.92);
 
     --lg-selection: rgb(255 255 255 / 0.09);
     --lg-hover: rgb(255 255 255 / 0.08);
@@ -114,14 +115,14 @@ html:root[data-ui="ios"][data-ios-glisse="true"][data-theme="dark"] {
     --lg-dialog-action-active: rgb(120 120 128 / 0.38);
     --lg-dialog-scrim: rgb(0 0 0 / 0.52);
 
-    --lg-field-glass: rgb(255 255 255 / 0.07);
-    --lg-field-glass-active: rgb(255 255 255 / 0.13);
+    --lg-field-glass: rgb(22 22 26 / 0.34);
+    --lg-field-glass-active: rgb(28 28 34 / 0.46);
     --lg-field-saturate: 1.65;
     --lg-field-gain: 1.04;
-    --lg-field-shine: 0.30;
+    --lg-field-shine: 0.20;
     --lg-field-outline: rgb(255 255 255 / 0.14);
     --lg-field-shade: rgb(0 0 0 / 0.22);
-    --lg-field-inner: rgb(255 255 255 / 0.14);
+    --lg-field-inner: rgb(255 255 255 / 0.09);
     --lg-placeholder: rgb(235 235 245 / 0.60);
     --lg-input-clear: rgb(235 235 245 / 0.68);
 }
@@ -380,6 +381,7 @@ html:root[data-ui="ios"][data-ios-glisse="true"] #notes-list-pane .mobile-nav-ne
 
 /* Override app.css ID + class ::before rules cleanly so rim specular layer always paints */
 html:root[data-ui="ios"][data-ios-glisse="true"] #notes-list-pane .mobile-nav-new-note[data-rim]::before,
+html:root[data-ui="ios"][data-ios-glisse="true"] #notes-list-pane .mobile-search-shell[data-rim]::before,
 html:root[data-ui="ios"][data-ios-glisse="true"] #mobileNavBar .mobile-nav-left[data-rim]::before,
 html:root[data-ui="ios"][data-ios-glisse="true"] #mobileNavBar .mobile-nav-title[data-rim]::before,
 html:root[data-ui="ios"][data-ios-glisse="true"] #mobileNavBar .mobile-nav-right[data-rim]::before,
@@ -623,12 +625,28 @@ html:root[data-ui="ios"][data-ios-glisse="true"] .desktop-settings-search {
         0 6px 18px var(--lg-drop),
         inset 0 0.5px 0 var(--lg-field-inner),
         inset 0 0 0 0.5px var(--lg-field-outline);
-    padding: 0 12px;
+    padding: 0 12px 0 14px;
     min-height: 42px;
     overflow: hidden;
     --lg-rim-lit: along;
     --lg-rim-shine: var(--lg-field-shine);
-    transition: background-color 0.16s ease, box-shadow 0.16s ease;
+    transition:
+        max-width 340ms cubic-bezier(0.32, 0.72, 0, 1),
+        padding 340ms cubic-bezier(0.32, 0.72, 0, 1),
+        gap 340ms cubic-bezier(0.32, 0.72, 0, 1),
+        transform 340ms cubic-bezier(0.32, 0.72, 0, 1),
+        background-color 0.16s ease,
+        box-shadow 0.16s ease;
+}
+
+/* Match mobile-nav-new-note & multiSelectBar Clear Liquid Glass optics */
+html:root[data-ui="ios"][data-ios-glisse="true"] #notes-list-pane .mobile-search-shell {
+    background: var(--lg-glass);
+    backdrop-filter: blur(var(--lg-blur)) var(--lg-filter, var(--lg-finish));
+    -webkit-backdrop-filter: blur(var(--lg-blur)) var(--lg-filter, var(--lg-finish));
+    box-shadow: var(--lg-pill-shadow);
+    --lg-rim-lit: normal;
+    --lg-rim-shine: 0.50;
 }
 
 html:root[data-ui="ios"][data-ios-glisse="true"] .desktop-settings-search {
@@ -706,18 +724,41 @@ html:root[data-ui="ios"][data-ios-glisse="true"] .desktop-settings-search input 
     box-shadow: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    -webkit-appearance: none;
+    appearance: none;
+    transition: opacity 220ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-html:root[data-ui="ios"][data-ios-glisse="true"] #notes-list-pane.search-collapsed .mobile-search-shell {
-    justify-content: center;
-    padding: 0;
+html:root[data-ui="ios"][data-ios-glisse="true"] #notes-list-pane .mobile-search-shell .search-bar::-webkit-search-cancel-button,
+html:root[data-ui="ios"][data-ios-glisse="true"] .desktop-settings-search input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none;
 }
 
-html:root[data-ui="ios"][data-ios-glisse="true"] #notes-list-pane.search-collapsed .mobile-search-shell .search-bar {
-    position: absolute;
-    inset: 0;
-    width: 100%;
+html:root[data-ui="ios"][data-ios-glisse="true"] #notes-list-pane.search-collapsed:not(.has-search-query) .mobile-search-shell {
+    padding: 0 14px;
+    gap: 0;
+    max-width: 44px;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] #notes-list-pane.search-collapsed:not(.has-search-query) .mobile-search-shell .search-bar {
     opacity: 0;
+    pointer-events: none;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] #notes-list-pane.search-collapsed:not(.has-search-query) .mobile-search-shell .lg-input-clear {
+    display: none;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] #notes-list-pane.search-collapsed.has-search-query .mobile-search-shell {
+    max-width: var(--search-collapsed-width, 160px);
+    padding: 0 10px;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] #notes-list-pane.search-collapsed.has-search-query .mobile-search-shell .search-bar {
+    opacity: 1;
+    text-overflow: ellipsis;
 }
 
 html:root[data-ui="ios"][data-ios-glisse="true"] #notes-list-pane .mobile-search-shell .search-bar::placeholder,
@@ -1123,6 +1164,7 @@ html:root[data-ui="ios"][data-ios-glisse="true"] .emoji-picker-close {
     box-shadow: var(--lg-pill-shadow);
     color: var(--lg-el-fg, var(--lg-foreground));
     --lg-rim-shine: 0.45;
+    --lg-finish: saturate(1.65) contrast(1.04) brightness(0.92);
 }
 
 html:root[data-ui="ios"][data-ios-glisse="true"] #imageModal .modal-caption {

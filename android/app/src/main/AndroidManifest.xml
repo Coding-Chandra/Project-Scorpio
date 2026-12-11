@@ -70,6 +70,14 @@
 
         </activity>
 
+        <activity
+            android:name=".PhoenixRestartActivity"
+            android:exported="false"
+            android:process=":phoenix"
+            android:theme="@style/AppTheme.NoActionBarLaunch"
+            android:excludeFromRecents="true"
+            android:noHistory="true" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

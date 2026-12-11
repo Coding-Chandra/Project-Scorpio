@@ -558,7 +558,7 @@
             border-top-color: rgba(0,0,0,0.06);
             display: flex;
             flex-direction: row;
-            bottom: 2vh;
+            bottom: 3vh;
             justify-content: center;
             border-radius: 50px;
             backdrop-filter: blur(var(--blur-m)) saturate(1.5);
@@ -738,7 +738,7 @@
             left: 2vh;
             right: 2vh;
             border-radius: 50px;
-            bottom: 1vh;
+            bottom: 3vh;
             display: flex;
             gap: 5px;
             backdrop-filter: var(--lg-filter-url) blur(var(--blur-m)) saturate(1.5);
@@ -1250,7 +1250,7 @@
             background: transparent;
             left: 2vh;
             right: 2vh;
-            bottom: 1vh;
+            bottom: 3vh;
             border-radius: 24px;
         }
 
@@ -1259,7 +1259,7 @@
             top: auto;
             left: 2vh;
             right: 2vh;
-            bottom: 1vh;
+            bottom: 3vh;
             height: 58px;
             border: 1px solid rgba(255,255,255,0.22);
             border-radius: 24px;
@@ -3780,10 +3780,10 @@ html[data-ui="nothing"] .notif{
         height: 42px;
         padding: 0;
         gap: 8px;
-        justify-content: flex-end;
+        justify-content: center;
         overflow: visible;
         z-index: 20;
-        isolation: isolate;
+        isolation: auto;
         border: 0;
         border-radius: 55px;
         background: transparent !important;
@@ -3802,37 +3802,28 @@ html[data-ui="nothing"] .notif{
         display: flex;
         flex: 1 1 0%;
         min-width: 0;
+        max-width: var(--search-expanded-width, 100%);
         height: 42px;
         overflow: hidden;
         border: 1px solid rgba(255,255,255,0.83);
         border-radius: 22px;
-        background: transparent;
+        background: rgba(248,248,250,0.42);
         box-shadow:
             inset 0 1px 0 rgba(255,255,255,0.24),
             inset 0 -1px 0 rgba(0,0,0,0.16),
             0 6px 16px rgba(0,0,0,0.20);
-        isolation: isolate;
-        backdrop-filter: none !important;
-        -webkit-backdrop-filter: none !important;
-        transform-origin: left center;
+        backdrop-filter: blur(var(--blur-xxl)) saturate(1.5) var(--lg-filter-url);
+        -webkit-backdrop-filter: blur(var(--blur-xxl)) saturate(1.5) var(--lg-filter-url);
+        transform-origin: center center;
         transition:
-            flex-basis 520ms cubic-bezier(.2, .9, .25, 1.16),
-            flex-grow 420ms cubic-bezier(.2, .9, .25, 1),
-            border-radius 420ms cubic-bezier(.2, .9, .25, 1),
-            box-shadow 420ms cubic-bezier(.2, .9, .25, 1),
-            transform 420ms cubic-bezier(.2, .9, .25, 1);
+            max-width 340ms cubic-bezier(0.32, 0.72, 0, 1),
+            border-radius 340ms cubic-bezier(0.32, 0.72, 0, 1),
+            box-shadow 340ms cubic-bezier(0.32, 0.72, 0, 1),
+            transform 340ms cubic-bezier(0.32, 0.72, 0, 1);
     }
 
     #notes-list-pane .mobile-search-shell::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        z-index: 0;
-        border-radius: inherit;
-        background: rgba(24,24,28,0.72);
-        pointer-events: none;
-        backdrop-filter: blur(var(--blur-xxl)) saturate(1.08);
-        -webkit-backdrop-filter: blur(var(--blur-xxl)) saturate(1.08);
+        display: none;
     }
 
     #notes-list-pane .mobile-search-shell .search-bar {
@@ -3849,8 +3840,8 @@ html[data-ui="nothing"] .notif{
         background-position: 10px center;
         background-size: 22px 32px;
         transition:
-            background-position 460ms cubic-bezier(.2, .9, .25, 1),
-            padding 420ms cubic-bezier(.2, .9, .25, 1),
+            background-position 340ms cubic-bezier(0.32, 0.72, 0, 1),
+            padding 340ms cubic-bezier(0.32, 0.72, 0, 1),
             color 180ms ease,
             background-color 300ms ease;
         box-shadow: none;
@@ -3858,8 +3849,9 @@ html[data-ui="nothing"] .notif{
         -webkit-backdrop-filter: none;
     }
 
-    #notes-list-pane.search-collapsed .mobile-search-shell {
-        flex: 0 0 52px;
+    #notes-list-pane.search-collapsed:not(.has-search-query) .mobile-search-shell {
+        flex: 1 1 0%;
+        max-width: 48px;
         border-radius: 22px;
         box-shadow:
             inset 0 1px 0 rgba(255,255,255,0.30),
@@ -3867,7 +3859,7 @@ html[data-ui="nothing"] .notif{
         transform: scale(0.96);
     }
 
-    #notes-list-pane.search-collapsed .mobile-search-shell .search-bar {
+    #notes-list-pane.search-collapsed:not(.has-search-query) .mobile-search-shell .search-bar {
         padding-right: 10px;
         padding-left: 10px;
         color: transparent;
@@ -3875,8 +3867,21 @@ html[data-ui="nothing"] .notif{
         background-position: center;
     }
 
-    #notes-list-pane.search-collapsed .mobile-search-shell .search-bar::placeholder {
+    #notes-list-pane.search-collapsed:not(.has-search-query) .mobile-search-shell .search-bar::placeholder {
         opacity: 0;
+    }
+
+    #notes-list-pane.search-collapsed.has-search-query .mobile-search-shell {
+        flex: 1 1 0%;
+        max-width: var(--search-collapsed-width, 160px);
+        border-radius: 22px;
+        transform: scale(0.98);
+    }
+
+    #notes-list-pane.search-collapsed.has-search-query .mobile-search-shell .search-bar {
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        overflow: hidden;
     }
 
     #notes-list-pane .mobile-nav-new-note {
@@ -3926,6 +3931,7 @@ html[data-ui="nothing"] .notif{
     }
 
     [data-theme="light"] #notes-list-pane .mobile-search-shell {
+        background: rgba(248,248,250,0.42);
         border-color: rgba(255,255,255,0.48);
         box-shadow:
             inset 0 1px 0 rgba(255,255,255,0.72),
@@ -3933,20 +3939,13 @@ html[data-ui="nothing"] .notif{
             0 6px 16px rgba(0,0,0,0.14);
     }
 
-    [data-theme="light"] #notes-list-pane .mobile-search-shell::before {
-        background: rgba(248,248,250,0.72);
-    }
-
     [data-theme="dark"] #notes-list-pane .mobile-search-shell {
+        background: rgba(30,30,32,0.44);
         border-color: rgba(255,255,255,0.18);
         box-shadow:
             inset 0 1px 0 rgba(255,255,255,0.16),
             inset 0 -1px 0 rgba(0,0,0,0.24),
             0 6px 18px rgba(0,0,0,0.38);
-    }
-
-    [data-theme="dark"] #notes-list-pane .mobile-search-shell::before {
-        background: rgba(30,30,32,0.72);
     }
 
     [data-theme="dark"] #notes-list-pane .mobile-nav-new-note {

@@ -551,6 +551,7 @@ const SettingsDialog = {
                 this.modalBox.style.transform = '';
                 this.modalBox.style.transformOrigin = 'center center';
                 this.modalBox.classList.remove('change-password-modal');
+                this.modalBox.classList.remove('ota-changelog-modal');
             }
             inputContainer.innerHTML = '';
             confirmBtn.disabled = false;
@@ -587,8 +588,14 @@ window.closeCustomModal = () => {
     SettingsDialog.closeWithAnimation();
 };
 
-window.openModal = (title, message, btnText, btnColor, actionFn, sourceEl) => {
+window.openModal = (title, message, btnText, btnColor, actionFn, sourceEl, singleAction = false) => {
     SettingsDialog.cancelPendingClose();
+    const modalBox = overlay?.querySelector('.modal-box');
+    const cancelBtn = modalBox?.querySelector('.modal-btn.btn-secondary');
+    modalBox?.classList.toggle('ota-changelog-modal', singleAction);
+    if (cancelBtn) {
+        cancelBtn.style.display = singleAction ? 'none' : '';
+    }
     document.getElementById('modal-title').innerText = title;
     document.getElementById('modal-message').innerText = message;
     confirmBtn.innerText = btnText;
@@ -970,7 +977,7 @@ function showNotification(title, message, type = 'info') {
         container = document.createElement('div');
         container.id = 'notification-container';
         container.style.cssText = `
-            position: fixed; top: 4vh; left: 20px; right: 20px;
+            position: fixed; top: calc(env(safe-area-inset-top, 0px) + 72px); left: 20px; right: 20px;
             z-index: 10000; pointer-events: none; display: flex;
             flex-direction: column; gap: 12px;
         `;

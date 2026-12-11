@@ -1044,9 +1044,62 @@ const app = {
         let lastScrollTop = notesContainer.scrollTop;
         let scrollIntent = 0;
         const isMobile = () => window.matchMedia('(max-width: 1024px)').matches;
-        const setCollapsed = (collapsed) => {
-            notesPane.classList.toggle('search-collapsed', collapsed && isMobile());
+        const listHeader = notesPane.querySelector('.list-header');
+        const newNoteBtn = notesPane.querySelector('.mobile-nav-new-note');
+        const measureCanvas = document.createElement('canvas');
+        const measureCtx = measureCanvas.getContext('2d');
+
+        const getHeaderMetrics = () => {
+            const headerW = listHeader?.clientWidth || Math.max(220, window.innerWidth - 28);
+            const btnW = newNoteBtn?.offsetWidth || 42;
+            return { headerW, btnW, maxAvail: Math.max(120, headerW - btnW - 8) };
         };
+
+        const updateExpandedWidth = () => {
+            const { maxAvail } = getHeaderMetrics();
+            searchShell.style.setProperty('--search-expanded-width', `${maxAvail}px`);
+        };
+
+        const updateCollapsedWidth = () => {
+            const query = searchInput.value.trim();
+            if (!query) {
+                searchShell.style.removeProperty('--search-collapsed-width');
+                return;
+            }
+            const cs = getComputedStyle(searchInput);
+            if (measureCtx) {
+                measureCtx.font = cs.font || `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+            }
+            const textW = measureCtx ? Math.ceil(measureCtx.measureText(query).width) : query.length * 8;
+            const isGlisse = document.documentElement.getAttribute('data-ios-glisse') === 'true';
+            const chromeW = isGlisse ? 88 : 64;
+            const { maxAvail } = getHeaderMetrics();
+            const targetW = Math.min(maxAvail, Math.max(84, textW + chromeW));
+            searchShell.style.setProperty('--search-collapsed-width', `${targetW}px`);
+        };
+
+        const setCollapsed = (collapsed) => {
+            const next = collapsed && isMobile();
+            if (next) {
+                updateCollapsedWidth();
+                if (document.activeElement === searchInput) {
+                    searchInput.blur();
+                }
+            }
+            notesPane.classList.toggle('search-collapsed', next);
+        };
+        const syncQueryState = () => {
+            const hasQuery = searchInput.value.trim().length > 0;
+            notesPane.classList.toggle('has-search-query', hasQuery);
+            updateCollapsedWidth();
+        };
+        updateExpandedWidth();
+        syncQueryState();
+        searchInput.addEventListener('input', syncQueryState);
+        window.addEventListener('glisse-ios-changed', () => {
+            updateExpandedWidth();
+            updateCollapsedWidth();
+        });
 
         notesContainer.addEventListener('scroll', () => {
             const scrollTop = notesContainer.scrollTop;
@@ -1062,11 +1115,6 @@ const app = {
             if (scrollTop <= 4) {
                 scrollIntent = 0;
                 setCollapsed(false);
-                return;
-            }
-
-            if (document.activeElement === searchInput) {
-                scrollIntent = 0;
                 return;
             }
 
@@ -1089,6 +1137,7 @@ const app = {
         window.addEventListener('resize', () => {
             lastScrollTop = notesContainer.scrollTop;
             scrollIntent = 0;
+            updateExpandedWidth();
             setCollapsed(false);
         });
     },
@@ -3438,6 +3487,7 @@ app.applyTheme = function (theme) {
     const actualTheme = theme === 'system' ? (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme;
     document.documentElement.setAttribute('data-theme', actualTheme);
     localStorage.setItem('notozApp_theme', theme);
+    window.updateLGFilterReference?.();
     window.updateThemeColor?.(document.documentElement.getAttribute('data-ui'), actualTheme);
     this.updateThemeToggleIcon();
 };
