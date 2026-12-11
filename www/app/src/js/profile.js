@@ -6,10 +6,11 @@ const SUPABASE_ANON_KEY = 'sb_publishable_mAXfLlr54xCYHL4aXCnRmg_0BULcwxs';
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 let currentUser = null;
-let currentAvatarMode = 'initials'; // 'initials' or 'emoji'
+let currentAvatarMode = 'initials'; // 'initials' | 'emoji' | 'photo' | 'memoji'
 let currentEmoji = null;
 let currentDisplayName = null;
 let currentGradientIndex = null; // Index of selected gradient
+let currentAvatarRecord = null;
 
 function _b64FromBuf(buf) {
     const bytes = new Uint8Array(buf);
@@ -141,18 +142,111 @@ document.addEventListener('DOMContentLoaded', async () => {
  */
 function setupAvatarEventListeners() {
     // Listen for emoji selected event from avatar picker
-    window.addEventListener('emojiSelected', (e) => {
+    window.addEventListener('emojiSelected', async (e) => {
         currentEmoji = e.detail.emoji;
         currentAvatarMode = 'emoji';
-        displayProfileAvatar();
+        if (window.NotozAvatarStore) {
+            currentAvatarRecord = await window.NotozAvatarStore.save(currentUser?.id, { mode: 'emoji' });
+        }
+        syncAvatarUIState();
         saveAvatarPreferences();
     });
 
     // Listen for gradient selected event from gradient picker
-    window.addEventListener('gradientSelected', (e) => {
+    window.addEventListener('gradientSelected', async (e) => {
         currentGradientIndex = e.detail.index;
-        displayProfileAvatar();
+        if (window.NotozAvatarStore && currentAvatarMode !== 'initials' && currentAvatarMode !== 'emoji') {
+            currentAvatarMode = currentEmoji ? 'emoji' : 'initials';
+            currentAvatarRecord = await window.NotozAvatarStore.save(currentUser?.id, { mode: currentAvatarMode });
+            syncAvatarUIState();
+        } else {
+            displayProfileAvatar();
+        }
         saveAvatarPreferences();
+    });
+
+    const photoInput = document.getElementById('profilePhotoInput');
+    if (photoInput) {
+        photoInput.addEventListener('change', async (e) => {
+            const file = e.target.files?.[0];
+            photoInput.value = '';
+            if (!file || !window.NotozAvatarStore) return;
+            try {
+                const photoDataUri = await window.NotozAvatarStore.processPhotoFile(file, 256);
+                currentAvatarMode = 'photo';
+                currentAvatarRecord = await window.NotozAvatarStore.save(currentUser?.id, {
+                    mode: 'photo',
+                    photoDataUri
+                });
+                syncAvatarUIState();
+                await saveAvatarPreferences();
+                showNotification('Photo Saved', 'Your profile photo was saved locally.', 'success');
+            } catch (err) {
+                console.error('[Avatar] Photo processing failed:', err);
+                showNotification('Photo Error', err.message || 'Could not process photo.', 'error');
+            }
+        });
+    }
+
+    const memojiClose = document.getElementById('memojiModalClose');
+    const memojiModal = document.getElementById('memojiModal');
+    if (memojiClose) memojiClose.addEventListener('click', () => window.closeMemojiCreator());
+    if (memojiModal) {
+        memojiModal.addEventListener('click', (e) => {
+            if (e.target === memojiModal) window.closeMemojiCreator();
+        });
+    }
+
+    window.addEventListener('storage', (e) => {
+        if (
+            e.key === 'notozApp_developer_mode' ||
+            e.key === 'notozApp_exp_avatars_enabled' ||
+            e.key === (window.NotozAvatarStore?.PING_KEY || 'notoz_avatar_updated_at')
+        ) {
+            syncAvatarUIState();
+        }
+    });
+
+    window.addEventListener('message', async (e) => {
+        if (e.data?.type === 'INIT_THEME' && e.source === window.parent) {
+            syncAvatarUIState();
+            return;
+        }
+        const frame = document.getElementById('memojiFrame');
+        if (!frame || e.source !== frame.contentWindow) return;
+        const d = e.data;
+        if (!d || typeof d !== 'object') return;
+
+        if (d.type === 'BIT_AVATAR_READY') {
+            frame.contentWindow?.postMessage(
+                {
+                    type: 'INIT_THEME',
+                    ui: localStorage.getItem('ui-theme') || 'ios',
+                    theme: localStorage.getItem('notozApp_theme') || 'system',
+                    seed: localStorage.getItem('md3e-seed') || '#6750A4'
+                },
+                window.location.origin
+            );
+        } else if (d.type === 'BIT_AVATAR_RESIZE' && d.height) {
+            const maxH = Math.max(360, Math.round(window.innerHeight * 0.9 - 64));
+            frame.style.height = `${Math.min(maxH, Math.max(380, d.height + 8))}px`;
+        } else if (d.type === 'BIT_AVATAR_SAVE' && (d.dataUri || d.svg)) {
+            const memojiDataUri =
+                d.dataUri || window.NotozAvatarStore?.svgToDataUri(d.svg);
+            window.closeMemojiCreator();
+            if (window.NotozAvatarStore && memojiDataUri) {
+                currentAvatarMode = 'memoji';
+                currentAvatarRecord = await window.NotozAvatarStore.save(currentUser?.id, {
+                    mode: 'memoji',
+                    memojiSvg: d.svg || null,
+                    memojiDataUri,
+                    memojiMeta: d.meta || null
+                });
+                syncAvatarUIState();
+                await saveAvatarPreferences();
+                showNotification('Notoji Saved', 'Your Notoji avatar is active.', 'success');
+            }
+        }
     });
 }
 
@@ -171,31 +265,57 @@ window.toggleAvatarEditMode = () => {
     }
 };
 
+function isCustomAvatarsEnabled() {
+    return Boolean(window.NotozAvatarStore?.isExperimentalEnabled?.());
+}
+
 /**
- * Toggle between initials and emoji avatar modes
+ * Toggle between initials, emoji, photo, and memoji avatar modes
  */
 window.toggleAvatarMode = async (mode) => {
-    currentAvatarMode = mode;
-    
-    // Update button states
-    document.getElementById('initialsMode').classList.toggle('active', mode === 'initials');
-    document.getElementById('emojiMode').classList.toggle('active', mode === 'emoji');
-    
-    // Update action buttons
-    const actionButtons = document.getElementById('avatarActionButtons');
-    if (mode === 'initials') {
-        actionButtons.innerHTML = `
-            <button type="button" class="change-gradient-btn" onclick="window.selectGradient()">Change Gradient</button>
-        `;
-    } else {
-        actionButtons.innerHTML = `
-            <button type="button" class="change-emoji-btn" onclick="window.selectNewEmoji()">Select Emoji</button>
-            <button type="button" class="change-gradient-btn" onclick="window.selectGradient()">Change Gradient</button>
-        `;
+    if (!['initials', 'emoji', 'photo', 'memoji'].includes(mode)) return;
+    if ((mode === 'photo' || mode === 'memoji') && !isCustomAvatarsEnabled()) return;
+
+    if (mode === 'photo' && !currentAvatarRecord?.photoDataUri) {
+        window.selectProfilePhoto();
+        return;
     }
-    
-    displayProfileAvatar();
+    if (mode === 'memoji' && !currentAvatarRecord?.memojiDataUri) {
+        window.openMemojiCreator();
+        return;
+    }
+
+    currentAvatarMode = mode;
+    if (window.NotozAvatarStore) {
+        currentAvatarRecord = await window.NotozAvatarStore.save(currentUser?.id, { mode });
+    }
+    syncAvatarUIState();
     await saveAvatarPreferences();
+};
+
+window.selectProfilePhoto = () => {
+    document.getElementById('profilePhotoInput')?.click();
+};
+
+window.openMemojiCreator = () => {
+    const modal = document.getElementById('memojiModal');
+    const frame = document.getElementById('memojiFrame');
+    if (!modal || !frame) return;
+    const ui = encodeURIComponent(localStorage.getItem('ui-theme') || 'ios');
+    const theme = encodeURIComponent(localStorage.getItem('notozApp_theme') || 'system');
+    const seed = encodeURIComponent((localStorage.getItem('md3e-seed') || '#6750A4').replace('#', ''));
+    frame.src = `./avatar-test.html?embed=1&wizard=1&header=0&ui=${ui}&theme=${theme}&seed=${seed}`;
+    modal.classList.add('open');
+};
+
+window.closeMemojiCreator = () => {
+    const modal = document.getElementById('memojiModal');
+    const frame = document.getElementById('memojiFrame');
+    try {
+        frame?.contentWindow?.postMessage({ type: 'BIT_AVATAR_STOP_CAMERA' }, window.location.origin);
+    } catch {}
+    if (frame) frame.src = 'about:blank';
+    modal?.classList.remove('open');
 };
 
 /**
@@ -222,7 +342,21 @@ window.selectGradient = () => {
 function displayProfileAvatar() {
     const avatarElement = document.getElementById('profileAvatarDisplay');
     if (!avatarElement) return;
-    
+
+    const customUri = window.NotozAvatarStore?.getActiveDataUri(
+        currentAvatarRecord,
+        currentAvatarMode
+    );
+    if (customUri) {
+        window.NotozAvatarStore.applyCustomAvatar(
+            avatarElement,
+            customUri,
+            null,
+            currentAvatarMode === 'memoji' ? 'Notoji' : 'Profile Photo'
+        );
+        return;
+    }
+
     const initials = window.AdvancedAvatarGenerator.getInitials(currentDisplayName);
     let customGradient = null;
     
@@ -283,6 +417,9 @@ async function saveAvatarPreferences() {
  */
 async function loadAvatarPreferences() {
     try {
+        currentAvatarRecord = window.NotozAvatarStore
+            ? await window.NotozAvatarStore.get(currentUser?.id)
+            : null;
         const { data: profile, error } = await supabase
             .from('profiles')
             .select('avatar_mode, avatar_emoji, avatar_gradient_index')
@@ -299,17 +436,17 @@ async function loadAvatarPreferences() {
             if (profile.avatar_gradient_index !== null && profile.avatar_gradient_index !== undefined) {
                 currentGradientIndex = profile.avatar_gradient_index;
             }
-            console.log('[Avatar] ✓ Preferences loaded:', { 
-                mode: currentAvatarMode, 
-                emoji: currentEmoji,
-                gradientIndex: currentGradientIndex
-            });
-            
-            // Sync UI to match loaded preferences
-            syncAvatarUIState();
         }
+        if (
+            currentAvatarRecord?.mode &&
+            window.NotozAvatarStore?.getActiveDataUri(currentAvatarRecord, currentAvatarRecord.mode)
+        ) {
+            currentAvatarMode = currentAvatarRecord.mode;
+        }
+        syncAvatarUIState();
     } catch (error) {
         console.warn('[Avatar] Could not load preferences:', error);
+        syncAvatarUIState();
     }
 }
 
@@ -317,24 +454,50 @@ async function loadAvatarPreferences() {
  * Sync UI buttons and action buttons to match current avatar state
  */
 function syncAvatarUIState() {
+    const expOn = isCustomAvatarsEnabled();
+    const effectiveMode =
+        !expOn && (currentAvatarMode === 'photo' || currentAvatarMode === 'memoji')
+            ? currentEmoji
+                ? 'emoji'
+                : 'initials'
+            : currentAvatarMode;
+
     // Update mode buttons if they exist
     const initialsBtn = document.getElementById('initialsMode');
     const emojiBtn = document.getElementById('emojiMode');
+    const photoBtn = document.getElementById('photoMode');
+    const avatarBtn = document.getElementById('avatarMode');
     
-    if (initialsBtn) initialsBtn.classList.toggle('active', currentAvatarMode === 'initials');
-    if (emojiBtn) emojiBtn.classList.toggle('active', currentAvatarMode === 'emoji');
+    if (initialsBtn) initialsBtn.classList.toggle('active', effectiveMode === 'initials');
+    if (emojiBtn) emojiBtn.classList.toggle('active', effectiveMode === 'emoji');
+    if (photoBtn) {
+        photoBtn.hidden = !expOn;
+        photoBtn.classList.toggle('active', expOn && effectiveMode === 'photo');
+    }
+    if (avatarBtn) {
+        avatarBtn.hidden = !expOn;
+        avatarBtn.classList.toggle('active', expOn && effectiveMode === 'memoji');
+    }
     
     // Update action buttons
     const actionButtons = document.getElementById('avatarActionButtons');
     if (actionButtons) {
-        if (currentAvatarMode === 'initials') {
+        if (effectiveMode === 'initials') {
             actionButtons.innerHTML = `
                 <button type="button" class="change-gradient-btn" onclick="window.selectGradient()">Change Gradient</button>
             `;
-        } else {
+        } else if (effectiveMode === 'emoji') {
             actionButtons.innerHTML = `
                 <button type="button" class="change-emoji-btn" onclick="window.selectNewEmoji()">Select Emoji</button>
                 <button type="button" class="change-gradient-btn" onclick="window.selectGradient()">Change Gradient</button>
+            `;
+        } else if (effectiveMode === 'photo') {
+            actionButtons.innerHTML = `
+                <button type="button" class="change-gradient-btn" onclick="window.selectProfilePhoto()">Upload New Photo</button>
+            `;
+        } else if (effectiveMode === 'memoji') {
+            actionButtons.innerHTML = `
+                <button type="button" class="change-gradient-btn" onclick="window.openMemojiCreator()">Customize / Recreate Notoji</button>
             `;
         }
     }

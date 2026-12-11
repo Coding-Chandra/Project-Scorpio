@@ -51,10 +51,12 @@
                 <div class="avatar-mode-toggle" style="width: 100%; gap: 8px;">
                     <button type="button" class="avatar-mode-btn" id="initialsMode" onclick="window.toggleAvatarMode('initials')">Initials</button>
                     <button type="button" class="avatar-mode-btn" id="emojiMode" onclick="window.toggleAvatarMode('emoji')">Emoji</button>
-                    <button type="button" class="avatar-mode-btn" id="photoMode" onclick="window.toggleAvatarMode('#')">Photo</button>
-                    <button type="button" class="avatar-mode-btn" id="avatarMode" onclick="window.toggleAvatarMode('#')">Notoz Memoji</button>
+                    <button type="button" class="avatar-mode-btn" id="photoMode" onclick="window.toggleAvatarMode('photo')" hidden>Photo</button>
+                    <button type="button" class="avatar-mode-btn" id="avatarMode" onclick="window.toggleAvatarMode('memoji')" hidden>Notoji</button>
                 </div>
             </div>
+
+            <input type="file" id="profilePhotoInput" accept="image/*" hidden>
 
             <div id="avatarActionButtons">
                 <button type="button" class="change-gradient-btn" onclick="window.selectGradient()">Change Gradient</button>
@@ -294,6 +296,11 @@
     }
 }
 
+.avatar-mode-btn[hidden],
+[hidden] {
+    display: none !important;
+}
+
 @keyframes pageSlideIn {
     from {
         transform: translateY(-20px);
@@ -335,7 +342,89 @@
         opacity: 1;
     }
 }
+
+.avatar-mode-btn[hidden],
+[hidden] {
+    display: none !important;
+}
+
+.memoji-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 10020;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: var(--overlay-bg, rgba(0, 0, 0, 0.58));
+    backdrop-filter: blur(var(--blur-m, 8px));
+    -webkit-backdrop-filter: blur(var(--blur-m, 8px));
+}
+.memoji-modal-backdrop.open {
+    display: flex;
+    animation: modalBackdropFade 0.22s ease-out;
+}
+.memoji-modal-card {
+    width: min(920px, 100%);
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg-secondary, var(--bg-card));
+    border: 1px solid var(--sep);
+    border-radius: 24px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
+    animation: modalScaleIn 0.24s cubic-bezier(0.22, 1.12, 0.28, 1);
+}
+html[data-ui="nothing"] .memoji-modal-card {
+    border-radius: var(--radius-l, 12px);
+}
+.memoji-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--sep);
+    background: var(--bg-secondary, var(--bg-card));
+}
+.memoji-modal-header h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text-main);
+}
+.memoji-modal-close {
+    border: 1px solid var(--sep);
+    background: var(--bg-active, rgba(128, 128, 128, 0.14));
+    color: var(--text-main);
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+}
+.memoji-modal-frame {
+    width: 100%;
+    height: 540px;
+    max-height: calc(90vh - 60px);
+    border: 0;
+    display: block;
+    background: var(--bg-main);
+}
 </style>
+
+<div id="memojiModal" class="memoji-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="memojiModalTitle">
+    <div class="memoji-modal-card">
+        <div class="memoji-modal-header">
+            <h2 id="memojiModalTitle">Notoji</h2>
+            <button id="memojiModalClose" class="memoji-modal-close" type="button" aria-label="Close">&times;</button>
+        </div>
+        <iframe id="memojiFrame" class="memoji-modal-frame" allow="camera" title="Notoji Studio"></iframe>
+    </div>
+</div>
 
 <script src="../js/avatars.js"></script>
 <script src="../js/animation-utils.js"></script>

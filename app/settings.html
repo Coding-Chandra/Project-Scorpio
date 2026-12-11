@@ -593,6 +593,15 @@
                         <span class="notifThumb"></span>
                     </button>
                 </div>
+                <div id="mobile-exp-avatars-entry" class="row developer-subpage-entry label settings-feature-label" hidden>
+                    <div>
+                        <span class="">Custom Avatars (Photo &amp; Notoji)</span>
+                        <p class="developer-setting-hint">Upload portrait photos or create an on-device Notoji in Profile</p>
+                    </div>
+                    <button id="mobile-exp-avatars-toggle" type="button" class="notifToggle" role="switch" aria-label="Custom Avatars (Photo and Notoji)" aria-checked="false" data-checked="false" onclick="toggleExpAvatars(event)">
+                        <span class="notifThumb"></span>
+                    </button>
+                </div>
             </section>
             <section id="mobile-developer-export-page" aria-labelledby="mobile-developer-export-title" hidden>
                 <div class="header-main animate-slide-in">
@@ -773,6 +782,26 @@
                 });
             }
 
+            function isExpAvatarsEnabled() {
+                const devOn = window.isDeveloperOptionsEnabled
+                    ? window.isDeveloperOptionsEnabled()
+                    : (localStorage.getItem("notozApp_developer_mode") === "true");
+                return Boolean(devOn && localStorage.getItem("notozApp_exp_avatars_enabled") === "true");
+            }
+
+            function syncExpAvatarsUI(enabled) {
+                const val = Boolean(enabled);
+                [
+                    "mobile-exp-avatars-toggle",
+                    "desktop-exp-avatars-toggle",
+                ].forEach((id) => {
+                    const toggle = document.getElementById(id);
+                    if (!toggle) return;
+                    toggle.setAttribute("aria-checked", String(val));
+                    toggle.dataset.checked = String(val);
+                });
+            }
+
             function syncPerfOptionsUI() {
                 const noAnim = window.isPerfNoAnimationsEnabled ? window.isPerfNoAnimationsEnabled() : (localStorage.getItem("notozApp_perf_no_animations") === "true");
                 const reduceBlur = window.isPerfReduceBlurEnabled ? window.isPerfReduceBlurEnabled() : (localStorage.getItem("notozApp_perf_reduce_blur") === "true");
@@ -818,6 +847,8 @@
                         "desktop-hfr-hud-entry",
                         "mobile-glisse-ios-entry",
                         "desktop-glisse-ios-entry",
+                        "mobile-exp-avatars-entry",
+                        "desktop-exp-avatars-entry",
                     ].map((id) => document.getElementById(id)),
                 ].forEach((entry) => {
                     if (entry) entry.hidden = !enabled;
@@ -825,6 +856,7 @@
 
                 syncHfrHudUI(window.isHfrHudEnabled ? window.isHfrHudEnabled() : (localStorage.getItem("notozApp_hfr_hud_enabled") === "true"));
                 syncGlisseIosUI(window.isGlisseIosEnabled ? window.isGlisseIosEnabled() : (Boolean(enabled) && localStorage.getItem("notozApp_glisse_ios_enabled") === "true"));
+                syncExpAvatarsUI(isExpAvatarsEnabled());
                 syncPerfOptionsUI();
 
                 if (
@@ -896,6 +928,17 @@
                 window.syncThemeToFrames?.();
             };
 
+            window.toggleExpAvatars = function (event) {
+                event?.stopPropagation();
+                const current = localStorage.getItem("notozApp_exp_avatars_enabled") === "true";
+                const next = !current;
+                localStorage.setItem("notozApp_exp_avatars_enabled", String(next));
+                syncExpAvatarsUI(isExpAvatarsEnabled());
+                window.dispatchEvent(new CustomEvent("exp-avatars-changed", { detail: { enabled: next } }));
+                window.syncThemeToFrames?.();
+                window.refreshDeveloperTools?.();
+            };
+
             window.togglePerfNoAnimations = function (event) {
                 event?.stopPropagation();
                 const current = window.isPerfNoAnimationsEnabled ? window.isPerfNoAnimationsEnabled() : (localStorage.getItem("notozApp_perf_no_animations") === "true");
@@ -959,6 +1002,10 @@
                 syncGlisseReadabilityUI(Boolean(event.detail?.enabled));
                 window.syncThemeToFrames?.();
             });
+            window.addEventListener("exp-avatars-changed", () => {
+                syncExpAvatarsUI(isExpAvatarsEnabled());
+                window.syncThemeToFrames?.();
+            });
             window.addEventListener("perf-options-changed", () => {
                 syncPerfOptionsUI();
                 window.syncThemeToFrames?.();
@@ -972,6 +1019,9 @@
                     syncGlisseIosUI(window.isGlisseIosEnabled ? window.isGlisseIosEnabled() : false);
                 } else if (event.key === "notozApp_glisse_readability_enabled") {
                     syncGlisseReadabilityUI(window.isGlisseReadabilityEnabled ? window.isGlisseReadabilityEnabled() : false);
+                } else if (event.key === "notozApp_exp_avatars_enabled") {
+                    syncExpAvatarsUI(isExpAvatarsEnabled());
+                    window.syncThemeToFrames?.();
                 } else if (event.key?.startsWith("notozApp_perf_")) {
                     syncPerfOptionsUI();
                 }
@@ -1105,7 +1155,7 @@
                     </div></header>
 
                 <div class="desktop-settings-content">
-                    <iframe id="desktop-settings-frame" title="Settings detail"></iframe>
+                    <iframe id="desktop-settings-frame" allow="camera" title="Settings detail"></iframe>
 
                     <div id="desktop-settings-native" class="desktop-native-content">
 
@@ -1341,6 +1391,15 @@
                                     <span class="notifThumb"></span>
                                 </button>
                             </div>
+                            <div id="desktop-exp-avatars-entry" class="row developer-subpage-entry" hidden>
+                                <div>
+                                    <span class="label">Custom Avatars (Photo &amp; Notoji)</span>
+                                    <p class="developer-setting-hint">Upload portrait photos or create an on-device Notoji in Profile</p>
+                                </div>
+                                <button id="desktop-exp-avatars-toggle" type="button" class="notifToggle" role="switch" aria-label="Custom Avatars (Photo and Notoji)" aria-checked="false" data-checked="false" onclick="toggleExpAvatars(event)">
+                                    <span class="notifThumb"></span>
+                                </button>
+                            </div>
                             <button class="back-btn" type="button" onclick="openDesktopSettingsSection('developer-options')">Dev Tools</button>
                         </section>
                         <section class="desktop-native-section" data-native-section="dev-export">
@@ -1393,7 +1452,7 @@
                     <svg viewBox="0 0 24 24"><path d="M13.83 19a 1 1 0 0 1-.78-.37l-4.83-6a 1 1 0 0 1 0-1.27l5-6a 1 1 0 0 1 1.54 1.28L10.29 12l4.32 5.36a 1 1 0 0 1-.78 1.64"/></svg> Settings
                 </button>
             </div>
-            <iframe id="portal-frame"></iframe>
+            <iframe id="portal-frame" allow="camera"></iframe>
         </div>
 
 
@@ -1595,6 +1654,7 @@
         <script type="module" src="./src/js/cache-update.js"></script>
         <script src="./src/js/lf-engine.js"></script>
         <script src="./src/js/lf-ui.js"></script>
+        <script src="./src/js/avatars.js"></script>
         <script src="./src/js/settings.js"></script>
         <script src="./src/js/md3e-enhance.js"></script>
         <script src="./src/js/animation-utils.js"></script>

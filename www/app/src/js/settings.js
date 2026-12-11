@@ -268,7 +268,8 @@ function syncThemeToFrames() {
         theme: getThemeMode(),
         ui: localStorage.getItem('ui-theme') || 'ios',
         seed: localStorage.getItem('md3e-seed') || '#6750A4',
-        iosGlisse: Boolean(window.isGlisseIosEnabled?.())
+        iosGlisse: Boolean(window.isGlisseIosEnabled?.()),
+        expAvatars: Boolean(window.NotozAvatarStore?.isExperimentalEnabled?.())
     });
 }
 window.syncThemeToFrames = syncThemeToFrames;
@@ -1187,11 +1188,18 @@ async function load() {
         nameEl.textContent = user.user_metadata?.display_name || user.email.split('@')[0];
     });
 
-    // ✅ LOAD AVATAR WITH PREFERENCES FROM DATABASE
+    // ✅ LOAD AVATAR WITH PREFERENCES FROM DATABASE / LOCAL STORE
     if (avatarEl && window.AdvancedAvatarGenerator) {
         try {
             const displayName = user.user_metadata?.display_name || user.email.split('@')[0];
             const initials = window.AdvancedAvatarGenerator.getInitials(displayName);
+            const localRecord = await window.NotozAvatarStore?.get(user.id);
+            const localUri = window.NotozAvatarStore?.getActiveDataUri(localRecord);
+            if (localUri) {
+                window.NotozAvatarStore.applyCustomAvatar(avatarEl, localUri);
+                return;
+            }
+            window.NotozAvatarStore?.clearCustomAvatar(avatarEl);
             
             // Load avatar preferences from database
             const { data: profile, error } = await supabase
@@ -1528,6 +1536,20 @@ window.addEventListener("message", (event) => {
                 label ? `${label} wallpaper selected.` : "Wallpaper selected.",
                 "success"
             );
+            break;
+        }
+
+        case "NOTOZ_AVATAR_UPDATED": {
+            const avatarEl = document.getElementById("accountAvatar");
+            const rec = event.data.record;
+            const customUri = window.NotozAvatarStore?.getActiveDataUri(rec);
+            if (avatarEl) {
+                if (customUri) {
+                    window.NotozAvatarStore.applyCustomAvatar(avatarEl, customUri);
+                } else {
+                    window.NotozAvatarStore?.clearCustomAvatar(avatarEl);
+                }
+            }
             break;
         }
     }

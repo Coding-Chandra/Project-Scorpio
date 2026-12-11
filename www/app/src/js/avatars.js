@@ -486,8 +486,210 @@ const AvatarPickerDialog = {
     }
 };
 
+// Plain IndexedDB store for custom Photo & Notoz Memoji avatars (local-first; Supabase cloud sync layer can plug in later)
+const NotozAvatarStore = {
+    DB_NAME: 'notoz_avatars',
+    STORE_NAME: 'avatars',
+    PING_KEY: 'notoz_avatar_updated_at',
+    DEV_MODE_KEY: 'notozApp_developer_mode',
+    EXP_FLAG_KEY: 'notozApp_exp_avatars_enabled',
+    _dbPromise: null,
+    _channel: null,
+
+    isExperimentalEnabled() {
+        try {
+            return (
+                localStorage.getItem(this.DEV_MODE_KEY) === 'true' &&
+                localStorage.getItem(this.EXP_FLAG_KEY) === 'true'
+            );
+        } catch {
+            return false;
+        }
+    },
+
+    open() {
+        if (this._dbPromise) return this._dbPromise;
+        this._dbPromise = new Promise((resolve, reject) => {
+            if (typeof indexedDB === 'undefined') {
+                reject(new Error('IndexedDB is unavailable'));
+                return;
+            }
+            const req = indexedDB.open(this.DB_NAME, 1);
+            req.onupgradeneeded = () => {
+                const db = req.result;
+                if (!db.objectStoreNames.contains(this.STORE_NAME)) {
+                    db.createObjectStore(this.STORE_NAME, { keyPath: 'id' });
+                }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => {
+                this._dbPromise = null;
+                reject(req.error);
+            };
+        });
+        return this._dbPromise;
+    },
+
+    async _getById(id) {
+        const db = await this.open();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(this.STORE_NAME, 'readonly');
+            const req = tx.objectStore(this.STORE_NAME).get(id);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+        });
+    },
+
+    async get(userId) {
+        try {
+            const key = userId ? String(userId) : 'active';
+            const rec = await this._getById(key);
+            if (rec) return rec;
+            return key !== 'active' ? await this._getById('active') : null;
+        } catch (err) {
+            console.warn('[NotozAvatarStore] Read failed:', err);
+            return null;
+        }
+    },
+
+    async save(userId, patch = {}) {
+        const key = userId ? String(userId) : 'active';
+        const existing = (await this.get(key)) || {
+            id: key,
+            userId: key,
+            mode: 'initials',
+            photoDataUri: null,
+            memojiSvg: null,
+            memojiDataUri: null,
+            memojiMeta: null
+        };
+        const record = {
+            ...existing,
+            ...patch,
+            id: key,
+            userId: key,
+            updatedAt: Date.now()
+        };
+        const db = await this.open();
+        await new Promise((resolve, reject) => {
+            const tx = db.transaction(this.STORE_NAME, 'readwrite');
+            const store = tx.objectStore(this.STORE_NAME);
+            store.put(record);
+            if (key !== 'active') {
+                store.put({ ...record, id: 'active' });
+            }
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => reject(tx.error);
+        });
+        this.broadcast(record);
+        return record;
+    },
+
+    getActiveDataUri(record, modeOverride = null) {
+        if (!record || !this.isExperimentalEnabled()) return null;
+        const mode = modeOverride || record.mode;
+        if (mode === 'memoji') return record.memojiDataUri || null;
+        if (mode === 'photo') return record.photoDataUri || null;
+        return null;
+    },
+
+    svgToDataUri(svg) {
+        if (!svg) return null;
+        const b64 = btoa(unescape(encodeURIComponent(svg)));
+        return `data:image/svg+xml;base64,${b64}`;
+    },
+
+    processPhotoFile(file, size = 256) {
+        return new Promise((resolve, reject) => {
+            if (!file) {
+                reject(new Error('No photo selected'));
+                return;
+            }
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => {
+                try {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+                    const side = Math.min(img.naturalWidth, img.naturalHeight);
+                    const sx = (img.naturalWidth - side) / 2;
+                    const sy = (img.naturalHeight - side) / 2;
+                    ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+                    let dataUri = canvas.toDataURL('image/webp', 0.86);
+                    if (!dataUri.startsWith('data:image/webp')) {
+                        dataUri = canvas.toDataURL('image/jpeg', 0.86);
+                    }
+                    URL.revokeObjectURL(url);
+                    resolve(dataUri);
+                } catch (err) {
+                    URL.revokeObjectURL(url);
+                    reject(err);
+                }
+            };
+            img.onerror = () => {
+                URL.revokeObjectURL(url);
+                reject(new Error('Could not decode selected image'));
+            };
+            img.src = url;
+        });
+    },
+
+    broadcast(record) {
+        try {
+            localStorage.setItem(this.PING_KEY, String(Date.now()));
+        } catch {}
+        try {
+            if (!this._channel && typeof BroadcastChannel !== 'undefined') {
+                this._channel = new BroadcastChannel('notoz_avatars');
+            }
+            this._channel?.postMessage({ type: 'NOTOZ_AVATAR_UPDATED', record });
+        } catch {}
+        try {
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage(
+                    { type: 'NOTOZ_AVATAR_UPDATED', record },
+                    window.location.origin
+                );
+            }
+        } catch {}
+    },
+
+    applyCustomAvatar(element, dataUri, spanToHide = null, altText = 'Avatar') {
+        if (!element || !dataUri) return false;
+        if (element.tagName === 'IMG') {
+            element.src = dataUri;
+            element.alt = altText;
+        } else {
+            element.style.backgroundImage = `url("${dataUri}")`;
+            element.style.backgroundSize = 'cover';
+            element.style.backgroundPosition = 'center';
+            element.style.backgroundRepeat = 'no-repeat';
+        }
+        if (spanToHide) {
+            spanToHide.style.display = 'none';
+        }
+        return true;
+    },
+
+    clearCustomAvatar(element, spanToShow = null) {
+        if (!element) return;
+        if (element.tagName !== 'IMG') {
+            element.style.backgroundImage = '';
+            element.style.backgroundSize = '';
+            element.style.backgroundPosition = '';
+            element.style.backgroundRepeat = '';
+        }
+        if (spanToShow) {
+            spanToShow.style.display = '';
+        }
+    }
+};
+
 // Export for use
 if (typeof window !== 'undefined') {
     window.AdvancedAvatarGenerator = AdvancedAvatarGenerator;
     window.AvatarPickerDialog = AvatarPickerDialog;
+    window.NotozAvatarStore = NotozAvatarStore;
 }

@@ -1,5 +1,14 @@
 [
   {
+    "version": "2.6.115",
+    "date": "2026-12-11",
+    "highlights": [
+      "Renamed Notoz Memoji to Notoji across Profile, Settings, and avatar studio",
+      "Added experimental Custom Avatars (Photo & Notoji) toggle in Dev Tools -> Experimental",
+      "Added local IndexedDB avatar store with live cross-frame and cross-tab sync for Profile Photo and Notoji avatars"
+    ]
+  },
+  {
     "version": "2.6.107",
     "date": "2026-12-11",
     "highlights": [
@@ -29,13 +38,6 @@
       "Added in-app APK updater with live download progress bar and automatic system installer launch",
       "Added 4-layer APK security verification: HTTPS + GitHub release host allowlist, package name check, signing certificate match, and anti-downgrade versionCode check",
       "Added direct Android diagnostic report export to Downloads/Notoz with formatted email attachment to webgdev25@gmail.com"
-    ]
-  },
-  {
-    "version": "2.6.097",
-    "date": "2026-12-11",
-    "highlights": [
-      "Native Android shell update with in-app APK downloader, REQUEST_INSTALL_PACKAGES permission flow, and signing/package/anti-downgrade verification"
     ]
   }
 ]

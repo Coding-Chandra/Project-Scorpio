@@ -3774,7 +3774,33 @@ async function updateAccountUI() {
             .join('') || 'U';
     }
 
+    const avatarContainer = largeAvatarDiv || smallAvatarDiv;
+
     try {
+        const localRecord = window.NotozAvatarStore
+            ? await window.NotozAvatarStore.get(user.id)
+            : null;
+        const customUri = window.NotozAvatarStore?.getActiveDataUri(localRecord);
+        if (customUri && avatarContainer) {
+            window.NotozAvatarStore.applyCustomAvatar(
+                avatarContainer,
+                customUri,
+                smallAvatarSpan,
+                localRecord?.mode === 'memoji' ? 'Notoji' : 'Profile Photo'
+            );
+            if (smallAvatarDiv && smallAvatarDiv !== avatarContainer) {
+                window.NotozAvatarStore.applyCustomAvatar(smallAvatarDiv, customUri, smallAvatarSpan);
+            }
+            if (largeAvatarSpan && largeAvatarSpan !== smallAvatarSpan) {
+                largeAvatarSpan.style.display = 'none';
+            }
+            return;
+        }
+        window.NotozAvatarStore?.clearCustomAvatar(avatarContainer, smallAvatarSpan);
+        if (largeAvatarSpan && largeAvatarSpan !== smallAvatarSpan) {
+            largeAvatarSpan.style.display = '';
+        }
+
         const { data: profile, error } = await supabaseClient
             .from('profiles')
             .select('avatar_mode, avatar_emoji, avatar_gradient_index')
@@ -3807,12 +3833,39 @@ async function updateAccountUI() {
         }
     } catch (err) {
         console.warn('Avatar update error:', err);
+        window.NotozAvatarStore?.clearCustomAvatar(avatarContainer, smallAvatarSpan);
         if (smallAvatarSpan) smallAvatarSpan.textContent = initials;
         if (largeAvatarSpan) largeAvatarSpan.textContent = initials;
     }
 }
 
 app.updateAccountUI = updateAccountUI;
+
+window.addEventListener('storage', (e) => {
+    if (
+        (e.key === (window.NotozAvatarStore?.PING_KEY || 'notoz_avatar_updated_at') ||
+            e.key === 'notozApp_developer_mode' ||
+            e.key === 'notozApp_exp_avatars_enabled') &&
+        app.currentUser
+    ) {
+        updateAccountUI();
+    }
+});
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && app.currentUser) {
+        updateAccountUI();
+    }
+});
+try {
+    if (typeof BroadcastChannel !== 'undefined') {
+        const avBc = new BroadcastChannel('notoz_avatars');
+        avBc.addEventListener('message', (e) => {
+            if (e.data?.type === 'NOTOZ_AVATAR_UPDATED' && app.currentUser) {
+                updateAccountUI();
+            }
+        });
+    }
+} catch {}
 
 // ============================================================================
 // 10. SHARE & EXPORT FUNCTIONS 

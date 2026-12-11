@@ -356,6 +356,13 @@
             readRow.hidden = !Boolean(window.isGlisseIosEnabled?.());
             panel.appendChild(readRow);
         }
+        const avatarRow = document.getElementById(
+            isMobile ? "mobile-exp-avatars-entry" : "desktop-exp-avatars-entry",
+        );
+        if (avatarRow) {
+            avatarRow.hidden = false;
+            panel.appendChild(avatarRow);
+        }
         const status = element("p", "developer-options-status");
         const actions = element("div", "dev-tools-actions");
         const switchBtn = button("Switch UI theme to iOS", () => {
