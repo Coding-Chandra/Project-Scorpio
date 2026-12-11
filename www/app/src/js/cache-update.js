@@ -960,7 +960,7 @@ function showNotification(title, message, type = 'info') {
 
     container.style.cssText = `
       position: fixed;
-      top: calc(env(safe-area-inset-top, 0px) + 72px);
+      top: max(16px, calc(env(safe-area-inset-top, 0px) + 6px));
       left: 20px;
       right: 20px;
       z-index: 9999;

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'notoj-app-v2.6.100';
+const CACHE_NAME = 'notoj-app-v2.6.101';
 const BASE = self.registration.scope;
 const urlsToCache = [
   './',
