@@ -1,5 +1,14 @@
 [
   {
+    "version": "2.6.106",
+    "date": "2026-12-11",
+    "highlights": [
+      "Added native Android haptic feedback bridge for Locked Folder PIN keypad taps",
+      "Added WindowInsetsCompat cutout, status/navigation bar, and IME inset bridge (--android-inset-top) for accurate notification placement across OEMs",
+      "Added automatic startup cleanup of cached update APKs and strict native compatibility gating for OTA downloads"
+    ]
+  },
+  {
     "version": "2.6.101",
     "date": "2026-12-11",
     "highlights": [
@@ -30,15 +39,6 @@
       "Smoothed mobile search bar scroll collapse and expand animation without mid-flight lens snapping or icon jumps",
       "Lowered in-app notification banners cleanly below the mobile navigation bar",
       "Added direct Android diagnostic report export to Downloads/Notoz with pre-formatted email attachment to webgdev25@gmail.com"
-    ]
-  },
-  {
-    "version": "2.6.093",
-    "date": "2026-12-08",
-    "highlights": [
-      "Added the HFR Motion demo with interactive 120Hz/144Hz components, spring tuning, stress testing, and live telemetry",
-      "Added native notification settings with per-type controls and a Locked Folder notifications switch",
-      "Slightly reduced notification toast spacing while preserving their existing content and behavior"
     ]
   }
 ]
