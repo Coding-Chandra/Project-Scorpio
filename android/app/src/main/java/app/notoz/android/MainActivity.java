@@ -700,6 +700,10 @@ public class MainActivity extends BridgeActivity {
                     String currentUrl = apkUrl.trim();
                     for (int redirects = 0; redirects < 6; redirects++) {
                         java.net.URL url = new java.net.URL(currentUrl);
+                        if (!isAllowedApkUrl(url, redirects == 0)) {
+                            notifyApkDone(false, "Blocked untrusted APK download URL");
+                            return;
+                        }
                         conn = (java.net.HttpURLConnection) url.openConnection();
                         conn.setInstanceFollowRedirects(false);
                         conn.setConnectTimeout(15000);
@@ -748,6 +752,13 @@ public class MainActivity extends BridgeActivity {
                     }
 
                     notifyApkProgress(100);
+                    String verifyError = verifyDownloadedApk(outFile);
+                    if (verifyError != null) {
+                        //noinspection ResultOfMethodCallIgnored
+                        outFile.delete();
+                        notifyApkDone(false, verifyError);
+                        return;
+                    }
                     runOnUiThread(() -> triggerApkInstall(outFile));
                     notifyApkDone(true, "");
                 } catch (Exception e) {
@@ -781,6 +792,89 @@ public class MainActivity extends BridgeActivity {
                 );
             }
         });
+    }
+
+    private boolean isAllowedApkUrl(java.net.URL url, boolean isInitial) {
+        if (url == null || !"https".equalsIgnoreCase(url.getProtocol())) return false;
+        String host = url.getHost() != null ? url.getHost().toLowerCase(java.util.Locale.US) : "";
+        if (isInitial) {
+            String path = url.getPath() != null ? url.getPath() : "";
+            return "github.com".equals(host) && path.startsWith("/Coding-Chandra/Project-Scorpio/");
+        }
+        return "github.com".equals(host) || host.endsWith(".githubusercontent.com");
+    }
+
+    @SuppressWarnings("deprecation")
+    private java.util.Set<String> extractCertDigests(android.content.pm.PackageInfo pkgInfo) {
+        java.util.Set<String> digests = new java.util.HashSet<>();
+        if (pkgInfo == null) return digests;
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            android.content.pm.Signature[] sigs = null;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && pkgInfo.signingInfo != null) {
+                sigs = pkgInfo.signingInfo.hasMultipleSigners()
+                        ? pkgInfo.signingInfo.getApkContentsSigners()
+                        : pkgInfo.signingInfo.getSigningCertificateHistory();
+            } else {
+                sigs = pkgInfo.signatures;
+            }
+            if (sigs != null) {
+                for (android.content.pm.Signature sig : sigs) {
+                    if (sig == null) continue;
+                    byte[] hash = md.digest(sig.toByteArray());
+                    StringBuilder sb = new StringBuilder(hash.length * 2);
+                    for (byte b : hash) sb.append(String.format(java.util.Locale.US, "%02x", b));
+                    digests.add(sb.toString());
+                }
+            }
+        } catch (Exception ignored) {}
+        return digests;
+    }
+
+    @SuppressWarnings("deprecation")
+    private String verifyDownloadedApk(File apkFile) {
+        try {
+            android.content.pm.PackageManager pm = getPackageManager();
+            int flags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                    ? android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+                    : android.content.pm.PackageManager.GET_SIGNATURES;
+
+            android.content.pm.PackageInfo archiveInfo = pm.getPackageArchiveInfo(apkFile.getAbsolutePath(), flags);
+            if (archiveInfo == null) return "Corrupted or invalid APK file";
+            if (!getPackageName().equals(archiveInfo.packageName)) {
+                return "APK package mismatch: " + archiveInfo.packageName;
+            }
+
+            android.content.pm.PackageInfo installedInfo = pm.getPackageInfo(getPackageName(), flags);
+            long archiveVer = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                    ? archiveInfo.getLongVersionCode()
+                    : archiveInfo.versionCode;
+            long installedVer = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                    ? installedInfo.getLongVersionCode()
+                    : installedInfo.versionCode;
+            if (archiveVer < installedVer) {
+                return "Blocked APK downgrade (" + archiveVer + " < " + installedVer + ")";
+            }
+
+            java.util.Set<String> installedCerts = extractCertDigests(installedInfo);
+            java.util.Set<String> archiveCerts = extractCertDigests(archiveInfo);
+            if (installedCerts.isEmpty() || archiveCerts.isEmpty()) {
+                return "Could not verify APK signing certificate";
+            }
+            boolean certMatches = false;
+            for (String c : archiveCerts) {
+                if (installedCerts.contains(c)) {
+                    certMatches = true;
+                    break;
+                }
+            }
+            if (!certMatches) {
+                return "APK signing certificate mismatch";
+            }
+            return null;
+        } catch (Exception e) {
+            return "APK verification failed: " + (e.getMessage() != null ? e.getMessage() : "unknown error");
+        }
     }
 
     private void triggerApkInstall(File apkFile) {

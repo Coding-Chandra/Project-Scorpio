@@ -1,5 +1,21 @@
 [
   {
+    "version": "2.6.100",
+    "date": "2026-12-11",
+    "highlights": [
+      "Added in-app APK updater with live download progress bar and automatic system installer launch",
+      "Added 4-layer APK security verification: HTTPS + GitHub release host allowlist, package name check, signing certificate match, and anti-downgrade versionCode check",
+      "Added direct Android diagnostic report export to Downloads/Notoz with formatted email attachment to webgdev25@gmail.com"
+    ]
+  },
+  {
+    "version": "2.6.097",
+    "date": "2026-12-11",
+    "highlights": [
+      "Native Android shell update with in-app APK downloader, REQUEST_INSTALL_PACKAGES permission flow, and signing/package/anti-downgrade verification"
+    ]
+  },
+  {
     "version": "2.6.094",
     "date": "2026-12-11",
     "highlights": [
@@ -30,27 +46,6 @@
       "Unified avatar picker buttons and restored plain iOS blue Settings navigation back buttons",
       "Dev Tools Environment displays native APK version alongside OTA version (Browser row removed on APK)",
       "Fixed MD3E color lock after enabling Android System Monet, synced themes across Support/About/Privacy/Terms pages, and renamed Sponsor Me to Support Notoz"
-    ]
-  },
-  {
-    "version": "2.6.089",
-    "date": "2026-12-06",
-    "highlights": [
-      "Clear iOS 26 Liquid Glass (Glisse) engine, OG vs Glisse selector, and Readability option"
-    ]
-  },
-  {
-    "version": "2.6.016",
-    "date": "2026-12-06",
-    "highlights": [
-      "Glisse iOS 26 mobile layout, wallpaper canvas integration, and rim optics fixes"
-    ]
-  },
-  {
-    "version": "2.6.015",
-    "date": "2026-12-04",
-    "highlights": [
-      "Introduced experimental Glisse iOS 26 Liquid Glass theme"
     ]
   }
 ]
