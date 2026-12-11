@@ -533,6 +533,20 @@
             );
     }
 
+    function formatBytes(bytes) {
+        const n = Number(bytes);
+        if (!Number.isFinite(n) || n < 0) return "Unknown";
+        if (n < 1024) return `${n} B`;
+        const units = ["KB", "MB", "GB"];
+        let val = n / 1024;
+        let idx = 0;
+        while (val >= 1024 && idx < units.length - 1) {
+            val /= 1024;
+            idx++;
+        }
+        return `${val.toFixed(1)} ${units[idx]}`;
+    }
+
     async function exportReport(status) {
         try {
             assertEnabled();

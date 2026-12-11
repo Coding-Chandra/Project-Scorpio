@@ -1,5 +1,12 @@
 [
   {
+    "version": "2.6.107",
+    "date": "2026-12-11",
+    "highlights": [
+      "Fixed diagnostic report export failing with missing formatBytes helper"
+    ]
+  },
+  {
     "version": "2.6.106",
     "date": "2026-12-11",
     "highlights": [
@@ -29,16 +36,6 @@
     "date": "2026-12-11",
     "highlights": [
       "Native Android shell update with in-app APK downloader, REQUEST_INSTALL_PACKAGES permission flow, and signing/package/anti-downgrade verification"
-    ]
-  },
-  {
-    "version": "2.6.094",
-    "date": "2026-12-11",
-    "highlights": [
-      "Matched Glisse Clear Liquid Glass optics and specular rim on the mobile search bar to the new-note and multi-select pills",
-      "Smoothed mobile search bar scroll collapse and expand animation without mid-flight lens snapping or icon jumps",
-      "Lowered in-app notification banners cleanly below the mobile navigation bar",
-      "Added direct Android diagnostic report export to Downloads/Notoz with pre-formatted email attachment to webgdev25@gmail.com"
     ]
   }
 ]
