@@ -3534,6 +3534,7 @@ html[data-ui="nothing"] .notif{
         min-width: 32px;
         min-height: 32px;
         padding: 5px;
+        color: var(--text-main, #1c1c1e);
         border-radius: 10px;
         border: 1px solid rgba(255,255,255,0.34);
         box-shadow:
@@ -3568,6 +3569,7 @@ html[data-ui="nothing"] .notif{
     }
 
     [data-theme="dark"] .toolbar button {
+        color: var(--text-main, #f2f2f7);
         border-color: rgba(255,255,255,0.16);
         background: rgba(255,255,255,0.075);
         box-shadow:
@@ -4103,7 +4105,10 @@ html, body { height: 100%; }
 
 body {
   position: fixed;
-  inset: 0 0 auto;
+  top: var(--vv-offset-top, 0px);
+  left: 0;
+  right: 0;
+  bottom: auto;
   height: calc(var(--vh, 1vh) * 100);
   overflow: hidden;
 }

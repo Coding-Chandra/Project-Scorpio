@@ -529,7 +529,7 @@ html:root[data-ui="ios"][data-ios-glisse="true"] .toolbar .btn,
 html:root[data-ui="ios"][data-ios-glisse="true"] .toolbar button {
     border-radius: 999px;
     corner-shape: round;
-    color: var(--lg-el-fg, var(--lg-foreground));
+    color: var(--lg-foreground);
     transition: background-color 0.14s ease, color 0.14s ease;
 }
 

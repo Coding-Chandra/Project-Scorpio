@@ -170,9 +170,12 @@
         document.body.classList.add('keyboard-visible');
 
         setTimeout(() => {
+          if (window.scrollX !== 0 || window.scrollY !== 0) {
+            window.scrollTo(0, 0);
+          }
           const active = document.activeElement;
-          if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)) {
-            active.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          if (active && active.closest?.('.editor-inputs') && (active.tagName === 'TEXTAREA' || active.isContentEditable)) {
+            active.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
           }
         }, 120);
       });

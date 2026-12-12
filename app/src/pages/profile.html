@@ -31,23 +31,27 @@
         <h1>Profile</h1>
     </div>
 
-    <div class="settings-group animate-list-item-in" style="animation-delay: 0.1s">
-        <div style="display: flex; align-items: center; flex-direction: column; gap: 16px; padding: 16px 0;">
-            <img id="profileAvatarDisplay" style="width: 60px; height: 60px; border-radius: 50%; object-fit: cover;" />
-            <div style="flex: 1;">
-                <p style="color: var(--text-dim); font-size: 13px; margin: 0 0 4px 0;">Avatar</p>
-                
-                <button class="edit-btn-float" onclick="window.toggleAvatarEditMode()" title="Edit Avatar" style="width: 32px; height: 32px;">
+    <div class="settings-group profile-hero-card animate-list-item-in" style="animation-delay: 0.08s">
+        <div class="profile-hero-inner">
+            <div class="profile-avatar-wrap">
+                <img id="profileAvatarDisplay" class="profile-hero-avatar" alt="Profile Avatar" />
+                <button class="edit-btn-float profile-avatar-edit-btn" onclick="window.toggleAvatarEditMode()" title="Edit Avatar" aria-label="Edit Avatar">
+                    <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z"></path><path d="M20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"></path></svg>
+                </button>
+            </div>
+            <div class="profile-name-row">
+                <p id="displayNameText" class="profile-display-name">Loading...</p>
+                <button class="edit-btn-float profile-name-edit-btn" onclick="toggleEditMode()" title="Edit Display Name" aria-label="Edit Display Name">
                     <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z"></path><path d="M20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"></path></svg>
                 </button>
             </div>
         </div>
     </div>
 
-    <div id="avatarEditSection" class="settings-group" style="display: none; animation-delay: 0.1s;">
-        <div style="padding: 16px; background: var(--bg-input); border-radius: 12px; gap: 12px; display: flex; flex-direction: column;">
+    <div id="avatarEditSection" class="settings-group profile-edit-card" style="display: none;">
+        <div class="profile-edit-panel">
             <div>
-                <label style="display: block; font-size: 13px; color: var(--text-dim); margin-bottom: 8px; font-weight: 600;">Avatar Style</label>
+                <label class="profile-edit-label">Avatar Style</label>
                 <div class="avatar-mode-toggle" style="width: 100%; gap: 8px;">
                     <button type="button" class="avatar-mode-btn" id="initialsMode" onclick="window.toggleAvatarMode('initials')">Initials</button>
                     <button type="button" class="avatar-mode-btn" id="emojiMode" onclick="window.toggleAvatarMode('emoji')">Emoji</button>
@@ -62,42 +66,31 @@
                 <button type="button" class="change-gradient-btn" onclick="window.selectGradient()">Change Gradient</button>
             </div>
 
-            <div style="display: flex; gap: 12px; flex-direction: row-reverse;">
+            <div class="profile-edit-actions">
                 <button class="modal-btn" onclick="window.toggleAvatarEditMode()" id="avatarDoneBtn">Done</button>
             </div>
         </div>
     </div>
 
-    <div class="settings-group animate-list-item-in" style="animation-delay: 0.12s">
-        <div style="display: flex; align-items: flex-start; gap: 16px; padding: 16px 0;">
-            <div style="flex: 1;">
-                <p style="color: var(--text-dim); font-size: 13px; margin: 0 0 4px 0;">Name</p>
-                <p id="displayNameText" style="font-size: 18px; font-weight: 600; color: var(--text-main); margin: 0;">Loading...</p>
-                <button class="edit-btn-float" onclick="toggleEditMode()" title="Edit Display Name" style="width: 32px; height: 32px;">
-                    <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z"></path><path d="M20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"></path></svg>
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <div id="editSection" class="settings-group" style="display: none; animation-delay: 0.12s;">
-        <div style="padding: 16px; background: var(--bg-input); border-radius: 12px; gap: 12px; display: flex; flex-direction: column;">
+    <div id="editSection" class="settings-group profile-edit-card" style="display: none;">
+        <div class="profile-edit-panel">
             <div>
-                <label style="display: block; font-size: 13px; color: var(--text-dim); margin-bottom: 8px; font-weight: 600;">Edit Name</label>
+                <label class="profile-edit-label">Edit Name</label>
                 <input type="text" id="displayNameInput" placeholder="Enter display name" class="form-input">
-                <p style="font-size: 12px; color: var(--text-dim); margin: 6px 0 0 0;">Your name might be visible to others</p>
+                <p class="profile-edit-hint">Your name might be visible to others</p>
             </div>
 
-            <div style="display: flex; gap: 12px; flex-direction: row-reverse;">
+            <div class="profile-edit-actions">
                 <button class="modal-btn" onclick="window.saveDisplayName()" id="saveBtn">Save Changes</button>
-                <button class="modal-btn" onclick="window.toggleEditMode()" style="opacity: 0.6;">Cancel</button>
+                <button class="modal-btn" onclick="window.toggleEditMode()" style="opacity: 0.65;">Cancel</button>
             </div>
         </div>
     </div>
 
     <div id="statsSection"></div>
 
-    <div class="settings-group animate-list-item-in" style="animation-delay: 0.25s">
+    <div class="profile-section-title">Account</div>
+    <div class="settings-group animate-list-item-in" style="animation-delay: 0.16s">
         <div class="row">
             <span class="label">Email Address</span>
             <span id="emailText" class="value">Loading...</span>
@@ -106,11 +99,6 @@
             <span class="label">User ID</span>
             <span id="userIdText" class="value">Loading...</span>
         </div>
-    </div>
-   
-    <p id="exportStatus" style="font-size: 12px; color: var(--text-dim); padding: 8px 16px 0 16px; margin: 0;"></p>
-
-    <div class="settings-group animate-list-item-in" style="animation-delay: 0.3s"> 
         <div class="row">
             <span class="label">Joined</span>
             <span id="joinedText" class="value">Loading...</span>
@@ -120,14 +108,13 @@
             <span id="lastUpdatedText" class="value">Loading...</span>
         </div>
     </div>
-    
-    <div class="settings-group animate-list-item-in" style="animation-delay: 0.25s">
+
+    <div class="profile-section-title">Data &amp; Backup</div>
+    <div class="settings-group animate-list-item-in" style="animation-delay: 0.2s">
         <div class="row clickable" onclick="window.promptImportFiles()" id="importFilesBtn">
             <span class="label" style="color: var(--accent);">Import File/Note</span>
             <svg class="chevron" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
         </div>
-    </div>
-    <div class="settings-group animate-list-item-in" style="animation-delay: 0.25s">
         <div class="row clickable" onclick="window.promptExportNotes()" id="exportBtn">
             <span class="label" style="color: var(--accent);">Backup</span>
             <svg class="chevron" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
@@ -137,8 +124,10 @@
             <svg class="chevron" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
         </div>
     </div>
+    <p id="exportStatus" class="profile-export-status"></p>
 
-    <div class="settings-group animate-list-item-in" style="animation-delay: 0.25s">
+    <div class="profile-section-title">Security</div>
+    <div class="settings-group animate-list-item-in" style="animation-delay: 0.24s">
         <div class="row clickable" onclick="window.parent.openChangePasswordModal()">
             <span class="label">Change Password</span>
             <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
@@ -147,9 +136,6 @@
             <span class="label" style="color: var(--accent1);">Delete Account</span>
             <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
         </div>
-    </div>
-
-    <div class="settings-group animate-list-item-in" style="animation-delay: 0.3s">
     </div>
 
 </div>
@@ -348,6 +334,114 @@
     display: none !important;
 }
 
+.profile-hero-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 22px 16px;
+}
+
+.profile-avatar-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.profile-hero-avatar {
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--sep);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+    background: var(--bg-input);
+    transition: transform 0.18s ease;
+}
+
+.profile-hero-avatar:active {
+    transform: scale(0.96);
+}
+
+.profile-avatar-edit-btn {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+}
+
+.profile-name-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+}
+
+.profile-display-name {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-main);
+    margin: 0;
+    text-align: center;
+    word-break: break-word;
+}
+
+.profile-name-edit-btn {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 auto;
+}
+
+.profile-edit-panel {
+    padding: 16px;
+    background: var(--bg-input);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.profile-edit-label {
+    display: block;
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+
+.profile-edit-hint {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin: 6px 0 0 0;
+}
+
+.profile-edit-actions {
+    display: flex;
+    gap: 10px;
+    flex-direction: row-reverse;
+}
+
+.profile-section-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding: 14px 16px 6px 16px;
+    margin: 0;
+}
+
+.profile-export-status {
+    font-size: 12px;
+    color: var(--text-dim);
+    padding: 6px 16px 0 16px;
+    margin: 0;
+}
+
 .memoji-modal-backdrop {
     position: fixed;
     inset: 0;
@@ -355,7 +449,7 @@
     display: none;
     align-items: center;
     justify-content: center;
-    padding: 16px;
+    padding: 8px;
     background: var(--overlay-bg, rgba(0, 0, 0, 0.58));
     backdrop-filter: blur(var(--blur-m, 8px));
     -webkit-backdrop-filter: blur(var(--blur-m, 8px));
@@ -365,8 +459,9 @@
     animation: modalBackdropFade 0.22s ease-out;
 }
 .memoji-modal-card {
-    width: min(920px, 100%);
-    max-height: 90vh;
+    width: min(1140px, 98vw);
+    height: min(95vh, 880px);
+    max-height: 95vh;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -408,11 +503,61 @@ html[data-ui="nothing"] .memoji-modal-card {
 }
 .memoji-modal-frame {
     width: 100%;
-    height: 540px;
-    max-height: calc(90vh - 60px);
+    flex: 1 1 auto;
+    height: 100%;
+    min-height: 560px;
     border: 0;
     display: block;
     background: var(--bg-main);
+}
+.avatar-full-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 10025;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.76);
+    backdrop-filter: blur(var(--blur-l, 16px));
+    -webkit-backdrop-filter: blur(var(--blur-l, 16px));
+}
+.avatar-full-backdrop.open {
+    display: flex;
+    animation: modalBackdropFade 0.2s ease-out;
+}
+.avatar-full-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 22px;
+    max-width: min(92vw, 420px);
+    width: 100%;
+    border-radius: 28px;
+    background: var(--bg-secondary, var(--bg-card));
+    border: 1px solid var(--sep);
+    box-shadow: 0 28px 72px rgba(0, 0, 0, 0.45);
+    animation: modalScaleIn 0.24s cubic-bezier(0.22, 1.12, 0.28, 1);
+}
+.avatar-full-img {
+    width: min(74vw, 320px);
+    height: min(74vw, 320px);
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.28);
+    background: var(--bg-main);
+}
+.avatar-full-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-dim);
+}
+.avatar-full-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
 }
 </style>
 
@@ -423,6 +568,14 @@ html[data-ui="nothing"] .memoji-modal-card {
             <button id="memojiModalClose" class="memoji-modal-close" type="button" aria-label="Close">&times;</button>
         </div>
         <iframe id="memojiFrame" class="memoji-modal-frame" allow="camera" title="Notoji Studio"></iframe>
+    </div>
+</div>
+
+<div id="avatarFullViewModal" class="avatar-full-backdrop" role="dialog" aria-modal="true" aria-labelledby="avatarFullViewLabel">
+    <div class="avatar-full-card">
+        <button id="avatarFullViewClose" class="memoji-modal-close avatar-full-close" type="button" aria-label="Close">&times;</button>
+        <img id="avatarFullViewImg" class="avatar-full-img" alt="Profile Avatar Full View" />
+        <span id="avatarFullViewLabel" class="avatar-full-label">Profile Photo</span>
     </div>
 </div>
 

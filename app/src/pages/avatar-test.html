@@ -944,13 +944,28 @@
         <canvas id="lc" width="32" height="32" hidden></canvas>
         <script src="../js/animation-utils.js"></script>
         <script type="module">
-            import {
-                FilesetResolver,
-                FaceLandmarker,
-                ImageSegmenter,
-            } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
+            const rawFetch = (window.CapacitorWebFetch || window.fetch).bind(window);
+            if (window.CapacitorWebFetch) {
+                try {
+                    window.fetch = rawFetch;
+                } catch {}
+            }
             const $ = (id) => document.getElementById(id),
-                V = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
+                MP_VER = "0.10.14",
+                DB_VER = "9",
+                MP_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`,
+                ASSET_URLS = {
+                    mp_vision_js: `${MP_BASE}/vision_bundle.mjs`,
+                    db_core_js: `https://cdn.jsdelivr.net/npm/@dicebear/core@${DB_VER}/+esm`,
+                    db_avatar_js: `https://cdn.jsdelivr.net/npm/@dicebear/avataaars@${DB_VER}/+esm`,
+                    face_task:
+                        "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+                    seg_tflite:
+                        "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite",
+                },
+                MODEL_DB = "notoz_model_cache",
+                MODEL_STORE = "assets",
+                MODEL_CHECK_MS = 6 * 60 * 60 * 1000;
             const OV = [
                 10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379,
                 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127,
@@ -1244,18 +1259,156 @@
                 modelsReady = false,
                 dbCreateAvatar = null,
                 dbAvataaars = null,
-                dbPromise = null;
-            async function ensureDiceBear() {
-                if (dbCreateAvatar && dbAvataaars) return;
+                dbPromise = null,
+                assetDbPromise = null,
+                mpVisionMod = null,
+                autoUpdateScheduled = false;
+
+            function openAssetDb() {
+                if (assetDbPromise) return assetDbPromise;
+                assetDbPromise = new Promise((resolve, reject) => {
+                    if (typeof indexedDB === "undefined") {
+                        reject(new Error("IndexedDB unavailable"));
+                        return;
+                    }
+                    const req = indexedDB.open(MODEL_DB, 1);
+                    req.onupgradeneeded = () => {
+                        const db = req.result;
+                        if (!db.objectStoreNames.contains(MODEL_STORE)) {
+                            db.createObjectStore(MODEL_STORE, { keyPath: "key" });
+                        }
+                    };
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => {
+                        assetDbPromise = null;
+                        reject(req.error);
+                    };
+                });
+                return assetDbPromise;
+            }
+            async function idbGetAsset(key) {
+                try {
+                    const db = await openAssetDb();
+                    return await new Promise((resolve) => {
+                        const tx = db.transaction(MODEL_STORE, "readonly");
+                        const req = tx.objectStore(MODEL_STORE).get(key);
+                        req.onsuccess = () => resolve(req.result || null);
+                        req.onerror = () => resolve(null);
+                    });
+                } catch {
+                    return null;
+                }
+            }
+            async function idbPutAsset(record) {
+                try {
+                    const db = await openAssetDb();
+                    await new Promise((resolve, reject) => {
+                        const tx = db.transaction(MODEL_STORE, "readwrite");
+                        tx.objectStore(MODEL_STORE).put(record);
+                        tx.oncomplete = () => resolve(true);
+                        tx.onerror = () => reject(tx.error);
+                    });
+                } catch {}
+            }
+            async function fetchAssetFresh(key, url) {
+                const res = await rawFetch(url, { mode: "cors", cache: "no-cache" });
+                if (!res.ok) throw new Error(`HTTP ${res.status} loading ${key}`);
+                const etag = res.headers.get("etag") || "";
+                const lastModified = res.headers.get("last-modified") || "";
+                const contentLength = res.headers.get("content-length") || "";
+                const data = await res.arrayBuffer();
+                await idbPutAsset({
+                    key,
+                    url,
+                    etag,
+                    lastModified,
+                    contentLength,
+                    checkedAt: Date.now(),
+                    data,
+                });
+                return data;
+            }
+            async function getCachedAsset(key, url, staleQueue) {
+                const rec = await idbGetAsset(key);
+                if (rec && rec.url === url && rec.data instanceof ArrayBuffer && rec.data.byteLength > 0) {
+                    if (
+                        staleQueue &&
+                        navigator.onLine &&
+                        Date.now() - (rec.checkedAt || 0) > MODEL_CHECK_MS
+                    ) {
+                        staleQueue.push({ key, url, rec });
+                    }
+                    return { data: rec.data, fromCache: true };
+                }
+                if (navigator.onLine === false) {
+                    throw new Error("Offline: connect to internet once to download AI models.");
+                }
+                const data = await fetchAssetFresh(key, url);
+                return { data, fromCache: false };
+            }
+            async function loadCachedEsm(key, url, staleQueue) {
+                const { data, fromCache } = await getCachedAsset(key, url, staleQueue);
+                const blobUrl = URL.createObjectURL(
+                    new Blob([data], { type: "application/javascript" }),
+                );
+                try {
+                    const mod = await import(blobUrl);
+                    URL.revokeObjectURL(blobUrl);
+                    return { mod, fromCache };
+                } catch (err) {
+                    URL.revokeObjectURL(blobUrl);
+                    return { mod: await import(url), fromCache: false };
+                }
+            }
+            function scheduleAutoUpdate(staleQueue) {
+                if (autoUpdateScheduled || !staleQueue.length || navigator.onLine === false) return;
+                autoUpdateScheduled = true;
+                setTimeout(async () => {
+                    for (const { key, url, rec } of staleQueue) {
+                        if (navigator.onLine === false) break;
+                        try {
+                            const head = await rawFetch(url, { method: "HEAD", mode: "cors", cache: "no-cache" });
+                            if (!head.ok) continue;
+                            const etag = head.headers.get("etag") || "";
+                            const lastMod = head.headers.get("last-modified") || "";
+                            const len = head.headers.get("content-length") || "";
+                            const changed =
+                                (etag && rec.etag && etag !== rec.etag) ||
+                                (lastMod && rec.lastModified && lastMod !== rec.lastModified) ||
+                                (len && rec.contentLength && len !== rec.contentLength);
+                            if (changed) {
+                                await fetchAssetFresh(key, url);
+                            } else {
+                                await idbPutAsset({ ...rec, checkedAt: Date.now() });
+                            }
+                        } catch {}
+                    }
+                }, 1800);
+            }
+            async function hasWasmSimd() {
+                try {
+                    await WebAssembly.instantiate(
+                        new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]),
+                    );
+                    return true;
+                } catch {
+                    return false;
+                }
+            }
+            async function ensureDiceBear(staleQueue) {
+                if (dbCreateAvatar && dbAvataaars) return true;
                 if (dbPromise) return dbPromise;
                 dbPromise = (async () => {
                     try {
-                        const [core, style] = await Promise.all([
-                            import("https://cdn.jsdelivr.net/npm/@dicebear/core@9/+esm"),
-                            import("https://cdn.jsdelivr.net/npm/@dicebear/avataaars@9/+esm"),
+                        const [coreRes, styleRes] = await Promise.all([
+                            loadCachedEsm("db_core_js", ASSET_URLS.db_core_js, staleQueue),
+                            loadCachedEsm("db_avatar_js", ASSET_URLS.db_avatar_js, staleQueue),
                         ]);
+                        const core = coreRes.mod;
+                        const style = styleRes.mod;
                         dbCreateAvatar = core.createAvatar;
                         dbAvataaars = style.create ? style : style.default || style;
+                        return coreRes.fromCache && styleRes.fromCache;
                     } catch (e) {
                         dbPromise = null;
                         throw e;
@@ -1264,44 +1417,78 @@
                 return dbPromise;
             }
             async function ensure() {
-                await Promise.all([
-                    ensureDiceBear(),
-                    (async () => {
-                        if (lm) return;
-                        if (lmPromise) return lmPromise;
-                        lmPromise = (async () => {
-                            try {
-                                st("Loading models (first time only)...");
-                                const v = await FilesetResolver.forVisionTasks(V);
-                                lm = await FaceLandmarker.createFromOptions(v, {
-                                    baseOptions: {
-                                        modelAssetPath:
-                                            "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
-                                        delegate: "CPU",
-                                    },
-                                    runningMode: "IMAGE",
-                                    numFaces: 1,
-                                });
-                                sg = await ImageSegmenter.createFromOptions(v, {
-                                    baseOptions: {
-                                        modelAssetPath:
-                                            "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite",
-                                        delegate: "CPU",
-                                    },
-                                    runningMode: "IMAGE",
-                                    outputCategoryMask: true,
-                                    outputConfidenceMasks: true,
-                                });
-                            } catch (e) {
-                                lmPromise = null;
-                                throw e;
-                            }
-                        })();
-                        return lmPromise;
-                    })(),
-                ]);
-                modelsReady = true;
-                if (typeof syncModelsUi === "function") syncModelsUi();
+                if (lm && sg && dbCreateAvatar && dbAvataaars) return;
+                if (lmPromise) return lmPromise;
+                lmPromise = (async () => {
+                    const staleQueue = [];
+                    try {
+                        const cachedCheck = await Promise.all([
+                            idbGetAsset("mp_vision_js"),
+                            idbGetAsset("face_task"),
+                            idbGetAsset("seg_tflite"),
+                        ]);
+                        const allCached = cachedCheck.every(Boolean);
+                        st(
+                            allCached
+                                ? "Loading cached AI models..."
+                                : "Downloading AI models once for offline use...",
+                        );
+                        const wasmVariant = (await hasWasmSimd())
+                            ? "vision_wasm_internal"
+                            : "vision_wasm_nosimd_internal";
+                        const wasmJsUrl = `${MP_BASE}/wasm/${wasmVariant}.js`;
+                        const wasmBinUrl = `${MP_BASE}/wasm/${wasmVariant}.wasm`;
+
+                        const [mpRes, wasmJsRes, wasmBinRes, faceRes, segRes] =
+                            await Promise.all([
+                                mpVisionMod
+                                    ? Promise.resolve({ mod: mpVisionMod, fromCache: true })
+                                    : loadCachedEsm("mp_vision_js", ASSET_URLS.mp_vision_js, staleQueue),
+                                getCachedAsset("mp_wasm_js", wasmJsUrl, staleQueue),
+                                getCachedAsset("mp_wasm_bin", wasmBinUrl, staleQueue),
+                                getCachedAsset("face_task", ASSET_URLS.face_task, staleQueue),
+                                getCachedAsset("seg_tflite", ASSET_URLS.seg_tflite, staleQueue),
+                                ensureDiceBear(staleQueue),
+                            ]);
+
+                        mpVisionMod = mpRes.mod;
+                        const { FaceLandmarker, ImageSegmenter } = mpVisionMod;
+                        const wasmFileset = {
+                            wasmLoaderPath: URL.createObjectURL(
+                                new Blob([wasmJsRes.data], { type: "application/javascript" }),
+                            ),
+                            wasmBinaryPath: URL.createObjectURL(
+                                new Blob([wasmBinRes.data], { type: "application/wasm" }),
+                            ),
+                        };
+
+                        lm = await FaceLandmarker.createFromOptions(wasmFileset, {
+                            baseOptions: {
+                                modelAssetBuffer: new Uint8Array(faceRes.data.slice(0)),
+                                delegate: "CPU",
+                            },
+                            runningMode: "IMAGE",
+                            numFaces: 1,
+                        });
+                        sg = await ImageSegmenter.createFromOptions(wasmFileset, {
+                            baseOptions: {
+                                modelAssetBuffer: new Uint8Array(segRes.data.slice(0)),
+                                delegate: "CPU",
+                            },
+                            runningMode: "IMAGE",
+                            outputCategoryMask: true,
+                            outputConfidenceMasks: true,
+                        });
+
+                        modelsReady = true;
+                        if (typeof syncModelsUi === "function") syncModelsUi();
+                        scheduleAutoUpdate(staleQueue);
+                    } catch (e) {
+                        lmPromise = null;
+                        throw e;
+                    }
+                })();
+                return lmPromise;
             }
 
             function poseCheck(L) {

@@ -1,4 +1,5 @@
-const CACHE_NAME = 'notoj-app-v2.6.115';
+const CACHE_NAME = 'notoj-app-v2.6.121';
+const MEMOJI_ASSET_CACHE = 'notoz-memoji-assets-v1';
 const BASE = self.registration.scope;
 const urlsToCache = [
   './',
@@ -18,6 +19,7 @@ const urlsToCache = [
 
   // JS
   'app/src/js/app.js',
+  'app/src/js/avatars.js',
   'app/src/js/dev-logs.js',
   'app/src/js/dev-tools.js',
   'app/src/js/glisse-ios.js',
@@ -32,6 +34,8 @@ const urlsToCache = [
   'app/src/js/security-monitor.js',
   'vendor/supabase.min.js',
 
+  'app/src/pages/avatar-test.html',
+  'app/src/pages/profile.html',
   // Fonts
   'app/src/assets/fonts/SFR.ttf',
   'app/src/assets/fonts/Ndot-57-Aligned.otf',
@@ -88,7 +92,7 @@ self.addEventListener('activate', event => {
     caches.keys().then(cacheNames =>
       Promise.all(
         cacheNames
-          .filter(name => name.startsWith('notoj-app-') && name !== CACHE_NAME)
+          .filter(name => name.startsWith('notoj-app-') && name !== CACHE_NAME && name !== MEMOJI_ASSET_CACHE)
           .map(name => {
             console.log('[SW] Deleting old cache:', name);
             return caches.delete(name);
@@ -98,10 +102,35 @@ self.addEventListener('activate', event => {
   );
 });
 
+function isCacheableMemojiRemote(urlStr) {
+  return (
+    urlStr.startsWith('https://cdn.jsdelivr.net/npm/@mediapipe/') ||
+    urlStr.startsWith('https://cdn.jsdelivr.net/npm/@dicebear/') ||
+    urlStr.startsWith('https://storage.googleapis.com/mediapipe-models/')
+  );
+}
+
 // ============================================================================
-// FETCH: Cache-First with URL normalization
+// FETCH: Cache-First with URL normalization + Memoji CDN/Model cache
 // ============================================================================
 self.addEventListener('fetch', event => {
+  if (isCacheableMemojiRemote(event.request.url)) {
+    event.respondWith(
+      caches.open(MEMOJI_ASSET_CACHE).then(async cache => {
+        const cached = await cache.match(event.request);
+        if (cached) {
+          return cached;
+        }
+        const netRes = await fetch(event.request);
+        if (netRes && (netRes.status === 200 || netRes.type === 'opaque')) {
+          cache.put(event.request, netRes.clone()).catch(() => {});
+        }
+        return netRes;
+      })
+    );
+    return;
+  }
+
   if (!event.request.url.startsWith(self.location.origin)) return;
 
   const url = new URL(event.request.url);

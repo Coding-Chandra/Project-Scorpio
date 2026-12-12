@@ -197,6 +197,36 @@ function setupAvatarEventListeners() {
         });
     }
 
+    const avatarImg = document.getElementById('profileAvatarDisplay');
+    const fullModal = document.getElementById('avatarFullViewModal');
+    const fullClose = document.getElementById('avatarFullViewClose');
+    const closeFullView = () => fullModal?.classList.remove('open');
+    if (avatarImg && fullModal) {
+        avatarImg.addEventListener('click', () => {
+            if (!isCustomAvatarsEnabled()) return;
+            if (currentAvatarMode !== 'photo' && currentAvatarMode !== 'memoji') return;
+            if (!avatarImg.src) return;
+            const fullImg = document.getElementById('avatarFullViewImg');
+            const fullLabel = document.getElementById('avatarFullViewLabel');
+            if (fullImg) fullImg.src = avatarImg.src;
+            if (fullLabel) {
+                fullLabel.textContent = currentAvatarMode === 'memoji' ? 'Notoji' : 'Profile Photo';
+            }
+            fullModal.classList.add('open');
+        });
+    }
+    if (fullClose) fullClose.addEventListener('click', closeFullView);
+    if (fullModal) {
+        fullModal.addEventListener('click', (e) => {
+            if (e.target === fullModal) closeFullView();
+        });
+    }
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && fullModal?.classList.contains('open')) {
+            closeFullView();
+        }
+    });
+
     window.addEventListener('storage', (e) => {
         if (
             e.key === 'notozApp_developer_mode' ||
@@ -228,8 +258,8 @@ function setupAvatarEventListeners() {
                 window.location.origin
             );
         } else if (d.type === 'BIT_AVATAR_RESIZE' && d.height) {
-            const maxH = Math.max(360, Math.round(window.innerHeight * 0.9 - 64));
-            frame.style.height = `${Math.min(maxH, Math.max(380, d.height + 8))}px`;
+            const maxH = Math.max(540, Math.round(window.innerHeight * 0.95 - 56));
+            frame.style.height = `${Math.min(maxH, Math.max(560, d.height + 16))}px`;
         } else if (d.type === 'BIT_AVATAR_SAVE' && (d.dataUri || d.svg)) {
             const memojiDataUri =
                 d.dataUri || window.NotozAvatarStore?.svgToDataUri(d.svg);
@@ -502,6 +532,13 @@ function syncAvatarUIState() {
         }
     }
     
+    const avatarImg = document.getElementById('profileAvatarDisplay');
+    if (avatarImg) {
+        const expandable = expOn && (effectiveMode === 'photo' || effectiveMode === 'memoji');
+        avatarImg.style.cursor = expandable ? 'zoom-in' : 'default';
+        avatarImg.title = expandable ? 'Tap to view full size' : '';
+    }
+
     // Re-display avatar with loaded preferences
     displayProfileAvatar();
 }

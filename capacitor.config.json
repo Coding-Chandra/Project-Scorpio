@@ -7,6 +7,7 @@
       "scorpio-native-app.webg.workers.dev",
       "cdn.jsdelivr.net",
       "cdnjs.cloudflare.com",
+      "storage.googleapis.com",
       "*.supabase.co",
       "*.supabase.in",
       "github.com",

@@ -1,5 +1,15 @@
 [
   {
+    "version": "2.6.121",
+    "date": "2026-12-12",
+    "highlights": [
+      "Redesigned Profile page with a centered hero avatar card, grouped Account/Data/Security sections, and cleaner inline edit panels",
+      "Added tap-to-expand full-view lightbox for Profile Photo and Notoji avatars, plus a larger Create Notoji studio modal",
+      "Fixed editor toolbar button & checklist icon colors to adapt cleanly across Light and Dark themes",
+      "Fixed wide gap above the mobile keyboard by tracking visualViewport offsetTop and scoping keyboard scroll adjustments"
+    ]
+  },
+  {
     "version": "2.6.115",
     "date": "2026-12-11",
     "highlights": [
@@ -29,15 +39,6 @@
     "date": "2026-12-11",
     "highlights": [
       "Positioned in-app notification banners directly below the status bar and camera cutout"
-    ]
-  },
-  {
-    "version": "2.6.100",
-    "date": "2026-12-11",
-    "highlights": [
-      "Added in-app APK updater with live download progress bar and automatic system installer launch",
-      "Added 4-layer APK security verification: HTTPS + GitHub release host allowlist, package name check, signing certificate match, and anti-downgrade versionCode check",
-      "Added direct Android diagnostic report export to Downloads/Notoz with formatted email attachment to webgdev25@gmail.com"
     ]
   }
 ]
