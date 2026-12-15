@@ -108,6 +108,7 @@
                 width: 100%;
                 height: auto;
                 min-height: 100vh;
+                min-height: 100svh;
                 margin: 0;
                 overflow: visible;
                 touch-action: pan-y;
@@ -136,6 +137,7 @@
                 width: 100%;
                 height: auto;
                 min-height: 100vh;
+                min-height: 100svh;
                 margin: 0 auto;
                 padding: max(22px, env(safe-area-inset-top)) 18px max(48px, env(safe-area-inset-bottom));
                 overflow: visible;
@@ -696,6 +698,196 @@
             .av-grid .row.av-row-hidden {
                 display: none !important;
             }
+            .av-grid .row.av-row-hidden {
+                display: none !important;
+            }
+            .av-pick-row .av-pick-right {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                min-width: 0;
+                max-width: 56%;
+                flex: 0 1 auto;
+            }
+            .av-pick-row .value {
+                font-size: 14px;
+                font-weight: 500;
+                color: var(--text-dim);
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                text-align: right;
+            }
+            .av-pick-row.av-disabled {
+                opacity: 0.42;
+                pointer-events: none;
+            }
+            .av-seg {
+                display: inline-flex;
+                align-items: center;
+                padding: 2px;
+                border-radius: 10px;
+                background: var(--ctl-bg);
+                border: 1px solid var(--sep);
+                gap: 2px;
+                flex: 0 0 auto;
+            }
+            html[data-ui="nothing"] .av-seg {
+                border-radius: var(--radius-xs, 6px);
+            }
+            html[data-ui="md3e"] .av-seg {
+                border-radius: 999px;
+            }
+            .av-seg-btn {
+                border: 0;
+                background: transparent;
+                color: var(--text-dim);
+                font: inherit;
+                font-size: 12.5px;
+                font-weight: 600;
+                padding: 5px 10px;
+                border-radius: 8px;
+                cursor: pointer;
+                transition:
+                    background-color 0.16s ease,
+                    color 0.16s ease,
+                    transform 0.12s ease;
+            }
+            html[data-ui="nothing"] .av-seg-btn {
+                border-radius: 4px;
+            }
+            html[data-ui="md3e"] .av-seg-btn {
+                border-radius: 999px;
+            }
+            .av-seg-btn.on {
+                background: var(--accent, #0a84ff);
+                color: #fff;
+            }
+            .dropdown-menu.av-pick-dropdown {
+                --origin-x: 80%;
+                --origin-y: 0%;
+                --menu-translate-y: 8px;
+                position: fixed;
+                z-index: 240;
+                min-width: 196px;
+                max-width: min(292px, calc(100vw - 16px));
+                background: rgba(255, 255, 255, 0.84);
+                border: 1px solid rgba(0, 0, 0, 0.14);
+                border-radius: 14px;
+                backdrop-filter: blur(24px) saturate(1.6);
+                -webkit-backdrop-filter: blur(24px) saturate(1.6);
+                box-shadow:
+                    0 4px 10px rgba(0, 0, 0, 0.06),
+                    0 20px 50px rgba(0, 0, 0, 0.18);
+                padding: 6px;
+                opacity: 0;
+                pointer-events: none;
+                clip-path: circle(0 at var(--origin-x) var(--origin-y));
+                transform: translate3d(0, var(--menu-translate-y), 0) scale(0.86);
+                transform-origin: var(--origin-x) var(--origin-y);
+                will-change: clip-path, transform, opacity;
+                overscroll-behavior: contain;
+                transition:
+                    clip-path 220ms cubic-bezier(0.4, 0, 1, 1),
+                    opacity 160ms cubic-bezier(0.4, 0, 1, 1),
+                    transform 220ms cubic-bezier(0.4, 0, 1, 1),
+                    box-shadow 200ms cubic-bezier(0.4, 0, 1, 1);
+            }
+            [data-theme="dark"] .dropdown-menu.av-pick-dropdown {
+                background: rgba(28, 28, 30, 0.88);
+                border-color: rgba(255, 255, 255, 0.14);
+                color: #f5f5f7;
+                box-shadow:
+                    0 6px 14px rgba(0, 0, 0, 0.35),
+                    0 22px 54px rgba(0, 0, 0, 0.55);
+            }
+            .dropdown-menu.av-pick-dropdown.direction-up {
+                --origin-y: 100%;
+                --menu-translate-y: -8px;
+            }
+            .dropdown-menu.av-pick-dropdown.direction-down {
+                --origin-y: 0%;
+                --menu-translate-y: 8px;
+            }
+            .dropdown-menu.av-pick-dropdown.open,
+            .dropdown-menu.av-pick-dropdown.is-open {
+                opacity: 1;
+                pointer-events: auto;
+                clip-path: circle(150% at var(--origin-x) var(--origin-y));
+                transform: translate3d(0, 0, 0) scale(1);
+                box-shadow:
+                    0 6px 14px rgba(0, 0, 0, 0.08),
+                    0 28px 60px rgba(0, 0, 0, 0.22);
+                transition:
+                    clip-path 420ms cubic-bezier(0.16, 1, 0.3, 1),
+                    opacity 160ms ease-out,
+                    transform 380ms cubic-bezier(0.22, 1.18, 0.36, 1),
+                    box-shadow 320ms ease-out;
+            }
+            html[data-ui="nothing"] .dropdown-menu.av-pick-dropdown {
+                padding: 6px;
+            }
+            .av-menu-list {
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+            }
+            .av-menu-group {
+                padding: 8px 10px 4px;
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: 0.06em;
+                text-transform: uppercase;
+                color: var(--text-dim);
+            }
+            .av-menu-item {
+                width: 100%;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                padding: 9px 10px;
+                border: 0;
+                border-radius: 10px;
+                background: transparent;
+                color: var(--text-main);
+                font: inherit;
+                font-size: 14px;
+                font-weight: 500;
+                text-align: left;
+                cursor: pointer;
+                transition: background-color 0.14s ease, color 0.14s ease;
+            }
+            html[data-ui="nothing"] .av-menu-item {
+                border-radius: var(--radius-xs, 6px);
+            }
+            .av-menu-item:hover {
+                background: var(--ctl-bg);
+            }
+            .av-menu-item.on {
+                background: color-mix(in srgb, var(--accent, #0a84ff) 14%, transparent);
+                color: var(--accent, #0a84ff);
+                font-weight: 600;
+            }
+            .av-menu-check {
+                width: 16px;
+                height: 16px;
+                flex: 0 0 16px;
+                stroke: currentColor;
+                fill: none;
+                stroke-width: 2.4;
+                stroke-linecap: round;
+                stroke-linejoin: round;
+                opacity: 0;
+            }
+            .av-menu-item.on .av-menu-check {
+                opacity: 1;
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .dropdown-menu.av-pick-dropdown {
+                    transition-duration: 1ms !important;
+                }
+            }
             @media (max-width: 460px) {
                 .av-circle-frame {
                     width: 216px;
@@ -763,12 +955,15 @@
                 </div>
             </div>
         </div>
+        <div id="pickDropdown" class="dropdown-menu direction-down av-pick-dropdown" role="menu" aria-hidden="true">
+            <div id="pickDropdownList" class="av-menu-list" role="none"></div>
+        </div>
         <div class="container av-container animate-fade-in">
             <header class="av-hero animate-slide-in">
                 <div class="header-main av-header-main">
                     <h1>Bit-Avatar</h1>
                 </div>
-                <p class="av-subtitle">On-device camera &amp; selfie to DiceBear Avataaars studio</p>
+                <p class="av-subtitle">On-device camera &amp; selfie vector avatar studio</p>
             </header>
             <div class="av-grid">
                 <div class="settings-group animate-list-item-in" id="cc" style="animation-delay:0.04s">
@@ -815,128 +1010,134 @@
                     </div>
                 </div>
                 <div id="avCustomCard" class="settings-group animate-list-item-in" style="animation-delay:0.16s">
-                    <div class="row">
-                        <label class="label settings-feature-label" for="engine">
+                    <div class="row clickable av-pick-row" role="button" tabindex="0" data-pick="engine">
+                        <span class="label settings-feature-label">
                             <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="M13 17h8M17 13v8"/></svg>
                             Avatar style
-                        </label>
-                        <select id="engine" class="av-select">
-                            <option value="avataaars">Avataaars</option>
-                            <option value="traced">Traced SVG</option>
-                        </select>
+                        </span>
+                        <span class="av-pick-right">
+                            <span id="val-engine" class="value">Notoz Studio</span>
+                            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                        </span>
                     </div>
-                    <div class="row av-db-only">
-                        <label class="label settings-feature-label" for="topStyle">
-                            <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14a7 7 0 0 1 14 0"/><path d="M4 15c0-5 3.5-10 8-10s8 5 8 10"/><path d="M8 9c1.5 1.5 3 2 5 2s3-.5 4-1.5"/></svg>
-                            Hairstyle
-                        </label>
-                        <select id="topStyle" class="av-select">
-                            <option value="auto">Auto (Detected)</option>
-                            <optgroup label="Short">
-                                <option value="shortFlat">Short Flat</option>
-                                <option value="shortRound">Short Round</option>
-                                <option value="shortWaved">Short Waved</option>
-                                <option value="shortCurly">Short Curly</option>
-                                <option value="theCaesar">Caesar</option>
-                                <option value="theCaesarAndSidePart">Side Part</option>
-                                <option value="shaggy">Shaggy</option>
-                                <option value="shaggyMullet">Mullet</option>
-                                <option value="sides">Sides</option>
-                                <option value="frizzle">Frizzle</option>
-                                <option value="dreads01">Short Dreads</option>
-                            </optgroup>
-                            <optgroup label="Long &amp; Medium">
-                                <option value="straight01">Long Straight</option>
-                                <option value="straight02">Long Layered</option>
-                                <option value="straightAndStrand">Straight + Strand</option>
-                                <option value="longButNotTooLong">Shoulder Length</option>
-                                <option value="curvy">Long Curvy</option>
-                                <option value="curly">Long Curly</option>
-                                <option value="bob">Bob</option>
-                                <option value="miaWallace">Mia Wallace</option>
-                                <option value="bun">Bun</option>
-                                <option value="bigHair">Big Hair</option>
-                                <option value="fro">Afro</option>
-                                <option value="froBand">Afro + Band</option>
-                                <option value="dreads">Dreads</option>
-                                <option value="frida">Frida</option>
-                            </optgroup>
-                            <optgroup label="Headwear &amp; Bare">
-                                <option value="bald">No Hair / Bald</option>
-                                <option value="hat">Hat</option>
-                                <option value="turban">Turban</option>
-                                <option value="hijab">Hijab</option>
-                                <option value="winterHat1">Beanie</option>
-                            </optgroup>
-                        </select>
-                    </div>
-                    <div class="row av-db-only">
-                        <label class="label settings-feature-label" for="exprStyle">
-                            <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/></svg>
-                            Expression
-                        </label>
-                        <select id="exprStyle" class="av-select">
-                            <option value="auto">Auto (Detected)</option>
-                            <option value="default">Default</option>
-                            <option value="twinkle">Warm Smile</option>
-                            <option value="smile">Open Smile</option>
-                            <option value="happy">Happy</option>
-                            <option value="serious">Serious</option>
-                            <option value="surprised">Surprised</option>
-                            <option value="wink">Wink</option>
-                        </select>
-                    </div>
-                    <div class="row av-db-only">
-                        <label class="label settings-feature-label" for="clStyle">
-                            <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5 9 3c1 1.4 2 2 3 2s2-.6 3-2l2.5 1.5L21 8l-2 3-2-1v10H7V10l-2 1-2-3 3.5-3.5Z"/></svg>
-                            Clothing
-                        </label>
-                        <select id="clStyle" class="av-select">
-                            <option value="shirtCrewNeck">Crew Neck</option>
-                            <option value="collarAndSweater">Collar &amp; Sweater</option>
-                            <option value="hoodie">Hoodie</option>
-                            <option value="blazerAndShirt">Blazer &amp; Shirt</option>
-                            <option value="blazerAndSweater">Blazer &amp; Sweater</option>
-                            <option value="shirtVNeck">V-Neck</option>
-                            <option value="shirtScoopNeck">Scoop Neck</option>
-                            <option value="graphicShirt">Graphic Tee</option>
-                            <option value="overall">Overall</option>
-                        </select>
-                    </div>
-                    <div class="row av-traced-only av-row-hidden">
+                    <div class="row av-traced-only">
                         <label class="label settings-feature-label" for="eyeK">
                             <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
                             Eye size
                         </label>
                         <input id="eyeK" class="av-range" type="range" min="1" max="1.6" step="0.05" value="1.2">
                     </div>
+                    <div class="row clickable av-pick-row av-traced-only" role="button" tabindex="0" data-pick="hairStyleTraced">
+                        <span class="label settings-feature-label">
+                            <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14a7 7 0 0 1 14 0"/><path d="M4 15c0-5 3.5-10 8-10s8 5 8 10"/><path d="M8 9c1.5 1.5 3 2 5 2s3-.5 4-1.5"/></svg>
+                            Hairstyle
+                        </span>
+                        <span class="av-pick-right">
+                            <span id="val-hairStyleTraced" class="value">Auto (Traced)</span>
+                            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                        </span>
+                    </div>
+                    <div class="row clickable av-pick-row av-traced-only" role="button" tabindex="0" data-pick="clStyleTraced">
+                        <span class="label settings-feature-label">
+                            <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5 9 3c1 1.4 2 2 3 2s2-.6 3-2l2.5 1.5L21 8l-2 3-2-1v10H7V10l-2 1-2-3 3.5-3.5Z"/></svg>
+                            Clothing
+                        </span>
+                        <span class="av-pick-right">
+                            <span id="val-clStyleTraced" class="value">Auto (Traced)</span>
+                            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                        </span>
+                    </div>
+                    <div class="row clickable av-pick-row av-db-only av-row-hidden" role="button" tabindex="0" data-pick="topStyle">
+                        <span class="label settings-feature-label">
+                            <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14a7 7 0 0 1 14 0"/><path d="M4 15c0-5 3.5-10 8-10s8 5 8 10"/><path d="M8 9c1.5 1.5 3 2 5 2s3-.5 4-1.5"/></svg>
+                            Hairstyle
+                        </span>
+                        <span class="av-pick-right">
+                            <span id="val-topStyle" class="value">Auto (Detected)</span>
+                            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                        </span>
+                    </div>
+                    <div class="row clickable av-pick-row av-db-only av-row-hidden" role="button" tabindex="0" data-pick="exprStyle">
+                        <span class="label settings-feature-label">
+                            <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/></svg>
+                            Expression
+                        </span>
+                        <span class="av-pick-right">
+                            <span id="val-exprStyle" class="value">Auto (Detected)</span>
+                            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                        </span>
+                    </div>
+                    <div class="row clickable av-pick-row av-db-only av-row-hidden" role="button" tabindex="0" data-pick="clStyleDb">
+                        <span class="label settings-feature-label">
+                            <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5 9 3c1 1.4 2 2 3 2s2-.6 3-2l2.5 1.5L21 8l-2 3-2-1v10H7V10l-2 1-2-3 3.5-3.5Z"/></svg>
+                            Clothing
+                        </span>
+                        <span class="av-pick-right">
+                            <span id="val-clStyleDb" class="value">Crew Neck</span>
+                            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                        </span>
+                    </div>
                     <div class="row">
-                        <label class="label settings-feature-label" for="fh">
+                        <span class="label settings-feature-label">
                             <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12c0 4 2.5 8 6 8s6-4 6-8c-1.5 1-3 1.5-6 1.5S7.5 13 6 12Z"/></svg>
                             Facial hair
-                        </label>
-                        <select id="fh" class="av-select"><option value="auto">Auto</option><option value="on">On</option><option value="off">Off</option></select>
+                        </span>
+                        <div class="av-seg" data-seg="fh" role="radiogroup" aria-label="Facial hair">
+                            <button class="av-seg-btn on" type="button" data-val="auto">Auto</button>
+                            <button class="av-seg-btn" type="button" data-val="on">On</button>
+                            <button class="av-seg-btn" type="button" data-val="off">Off</button>
+                        </div>
                     </div>
-                    <div class="row">
-                        <label class="label settings-feature-label" for="fhStyle">
+                    <div class="row clickable av-pick-row av-traced-only" role="button" tabindex="0" data-pick="fhStyleTraced">
+                        <span class="label settings-feature-label">
                             <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10c1.5 6 4 10 7 10s5.5-4 7-10"/><path d="M8 10c1.5 1.5 2.5 2 4 2s2.5-.5 4-2"/></svg>
                             Beard style
-                        </label>
-                        <select id="fhStyle" class="av-select"><option value="auto">Auto (Detected)</option><option value="stubble">Light Beard</option><option value="goatee">Goatee / Light</option><option value="full">Medium Beard</option><option value="majestic">Majestic Beard</option><option value="mustache">Fancy Mustache</option><option value="magnum">Magnum Mustache</option></select>
+                        </span>
+                        <span class="av-pick-right">
+                            <span id="val-fhStyleTraced" class="value">Auto (Traced)</span>
+                            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                        </span>
+                    </div>
+                    <div class="row clickable av-pick-row av-db-only av-row-hidden" role="button" tabindex="0" data-pick="fhStyleDb">
+                        <span class="label settings-feature-label">
+                            <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10c1.5 6 4 10 7 10s5.5-4 7-10"/><path d="M8 10c1.5 1.5 2.5 2 4 2s2.5-.5 4-2"/></svg>
+                            Beard style
+                        </span>
+                        <span class="av-pick-right">
+                            <span id="val-fhStyleDb" class="value">Auto (Detected)</span>
+                            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                        </span>
                     </div>
                     <div class="row">
-                        <label class="label settings-feature-label" for="gl">
+                        <span class="label settings-feature-label">
                             <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="12.5" r="3.5"/><circle cx="16.5" cy="12.5" r="3.5"/><path d="M11 12.5h2M2 12.5h2M20 12.5h2"/></svg>
-                            Specs
-                        </label>
-                        <select id="gl" class="av-select"><option value="auto">Auto</option><option value="on">On</option><option value="off">Off</option></select>
+                            Goggles / Specs
+                        </span>
+                        <div class="av-seg" data-seg="gl" role="radiogroup" aria-label="Specs">
+                            <button class="av-seg-btn on" type="button" data-val="auto">Auto</button>
+                            <button class="av-seg-btn" type="button" data-val="on">On</button>
+                            <button class="av-seg-btn" type="button" data-val="off">Off</button>
+                        </div>
                     </div>
-                    <div class="row">
-                        <label class="label settings-feature-label" for="glStyle">
+                    <div class="row clickable av-pick-row av-traced-only" role="button" tabindex="0" data-pick="glStyleTraced">
+                        <span class="label settings-feature-label">
                             <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5c0-1 .8-1.5 2-1.5h3c1.5 0 2 .8 2 2v2a3 3 0 0 1-3 3H6a2 2 0 0 1-2-2v-3.5Zm16 0c0-1-.8-1.5-2-1.5h-3c-1.5 0-2 .8-2 2v2a3 3 0 0 0 3 3h2a2 2 0 0 0 2-2v-3.5Z"/><path d="M11 11h2"/></svg>
-                            Frame
-                        </label>
-                        <select id="glStyle" class="av-select"><option value="auto">Auto</option><option value="classic">Prescription</option><option value="thin">Thin Frame</option><option value="round">Round</option><option value="bold">Bold (Kurt)</option><option value="aviator">Wayfarers</option><option value="sunglasses">Sunglasses</option><option value="eyepatch">Eyepatch</option></select>
+                            Goggles style
+                        </span>
+                        <span class="av-pick-right">
+                            <span id="val-glStyleTraced" class="value">Auto</span>
+                            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                        </span>
+                    </div>
+                    <div class="row clickable av-pick-row av-db-only av-row-hidden" role="button" tabindex="0" data-pick="glStyleDb">
+                        <span class="label settings-feature-label">
+                            <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5c0-1 .8-1.5 2-1.5h3c1.5 0 2 .8 2 2v2a3 3 0 0 1-3 3H6a2 2 0 0 1-2-2v-3.5Zm16 0c0-1-.8-1.5-2-1.5h-3c-1.5 0-2 .8-2 2v2a3 3 0 0 0 3 3h2a2 2 0 0 0 2-2v-3.5Z"/><path d="M11 11h2"/></svg>
+                            Frame style
+                        </span>
+                        <span class="av-pick-right">
+                            <span id="val-glStyleDb" class="value">Auto</span>
+                            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                        </span>
                     </div>
                 </div>
             </div>
@@ -1417,7 +1618,12 @@
                 return dbPromise;
             }
             async function ensure() {
-                if (lm && sg && dbCreateAvatar && dbAvataaars) return;
+                if (lm && sg) {
+                    if (ctlState.engine === "avataaars" && (!dbCreateAvatar || !dbAvataaars)) {
+                        await ensureDiceBear([]);
+                    }
+                    return;
+                }
                 if (lmPromise) return lmPromise;
                 lmPromise = (async () => {
                     const staleQueue = [];
@@ -1448,7 +1654,6 @@
                                 getCachedAsset("mp_wasm_bin", wasmBinUrl, staleQueue),
                                 getCachedAsset("face_task", ASSET_URLS.face_task, staleQueue),
                                 getCachedAsset("seg_tflite", ASSET_URLS.seg_tflite, staleQueue),
-                                ensureDiceBear(staleQueue),
                             ]);
 
                         mpVisionMod = mpRes.mod;
@@ -1482,6 +1687,12 @@
 
                         modelsReady = true;
                         if (typeof syncModelsUi === "function") syncModelsUi();
+                        // Preload DiceBear silently after Notoz models are ready (or immediately if Avataaars selected)
+                        if (ctlState.engine === "avataaars") {
+                            await ensureDiceBear(staleQueue);
+                        } else if (navigator.onLine !== false) {
+                            ensureDiceBear(staleQueue).catch(() => {});
+                        }
                         scheduleAutoUpdate(staleQueue);
                     } catch (e) {
                         lmPromise = null;
@@ -1742,6 +1953,14 @@
                     fhHead[idx].y = Math.min(oval[idx].y, 0.25 * a + 0.5 * b + 0.25 * c);
                 });
                 const facePath = cr(fhHead, 1);
+                const fhMid = (fhIdx.length - 1) * 0.5;
+                const skullRaise = Math.max(6, dd(P(234), P(454)) * 0.14);
+                const skullHead = oval.map((p) => ({ ...p }));
+                fhIdx.forEach((idx, j) => {
+                    const w = Math.max(0, Math.cos(((j - fhMid) / Math.max(1, fhMid)) * 1.35));
+                    skullHead[idx].y = oval[idx].y - skullRaise * w;
+                });
+                const faceOvalPath = cr(skullHead, 1);
 
                 // Hair: 2px blur + area/crown filter drops detached earbuds & spiky side wisps
                 const keepHair = (ls) =>
@@ -2272,6 +2491,28 @@
                     ? pathOf(clL)
                     : `M${f(neckCx - neckHw * 2.5)} 202 Q${f(neckCx - neckHw * 1.4)} 176 ${f(neckCx)} 178 Q${f(neckCx + neckHw * 1.4)} 176 ${f(neckCx + neckHw * 2.5)} 202 Z`;
 
+                const jawRatio = dd(P(172), P(397)) / Math.max(10, faceW);
+                const hasBeardSignal =
+                    (chinFrac > 0.28 &&
+                        (stacheFrac > 0.18 ||
+                            (jawFrac > 0.24 && jawBoth > 0.15) ||
+                            (chinFrac > 0.42 && jawFrac > 0.22))) ||
+                    stacheFrac > 0.34 ||
+                    (chinFrac > 0.5 && coreFrac > 0.38);
+                const hairPref =
+                    !hasBeardSignal &&
+                    (longRatio > 0.12 ||
+                        longPx > 190 ||
+                        midSidePx > 135 ||
+                        ["curly", "miaWallace", "bob", "curvy", "straight01", "bigHair"].includes(autoTop))
+                        ? "long"
+                        : hasBeardSignal ||
+                            coreFrac > 0.26 ||
+                            (longRatio < 0.08 && midSidePx < 105) ||
+                            (jawRatio > 0.78 && browGap < 0.48 && longPx < 150)
+                          ? "short"
+                          : "long";
+
                 return {
                     P,
                     skin,
@@ -2283,6 +2524,7 @@
                     th,
                     yaw,
                     hasHair,
+                    hairPref,
                     autoTop,
                     autoMouth,
                     autoEyes,
@@ -2298,13 +2540,7 @@
                     jawFrac,
                     beardProfile,
                     autoBeardStyle,
-                    hasBeard:
-                        (chinFrac > 0.28 &&
-                            (stacheFrac > 0.18 ||
-                                (jawFrac > 0.24 && jawBoth > 0.15) ||
-                                (chinFrac > 0.42 && jawFrac > 0.22))) ||
-                        stacheFrac > 0.34 ||
-                        (chinFrac > 0.5 && coreFrac > 0.38),
+                    hasBeard: hasBeardSignal,
                     glasses: tot(glL) > 95,
                     pd: {
                         hb: pathOf(outerOf(hairL)),
@@ -2312,6 +2548,7 @@
                         cl: clPath,
                         bo: pathOf(bodyL),
                         fa: facePath,
+                        faOval: faceOvalPath,
                         fs: pathOf(faceSkinL),
                         gl: pathOf(glL),
                         be: pathOf(bL),
@@ -2326,14 +2563,23 @@
                 fhStyle = "auto",
                 glMode = "auto",
                 glStyle = "auto",
+                clStyle = "auto",
+                hairStyle = "auto",
+                dbHairSvg = "",
             ) {
                 const { P, skin, hairC, clC, lipC, beardC, ec, pd } = B,
                     yaw = B.yaw || 0,
                     lScale = Math.max(0.12, Math.min(1, 1 + yaw * 1.15)),
                     rScale = Math.max(0.12, Math.min(1, 1 - yaw * 1.15)),
                     ink = hsl(skin, 0.68),
-                    brow = hairC
-                        ? hsl(hairC, 0.8)
+                    activeHairC =
+                        hairStyle === "bald"
+                            ? null
+                            : hairStyle === "auto"
+                              ? hairC
+                              : hairC || [28, 0.28, 0.2],
+                    brow = activeHairC
+                        ? hsl(activeHairC, 0.8)
                         : hsl([skin[0], Math.min(skin[1], 0.5), skin[2] * 0.35]);
                 const fb =
                     fh == "on"
@@ -2475,9 +2721,6 @@
                           ? false
                           : B.glasses;
                 const specsSvg = (style) => {
-                    if (style == "auto" && B.glasses && pd.gl) {
-                        return `<path d="${pd.gl}" fill="#22242a" fill-opacity=".86" stroke="#111" stroke-width=".6" fill-rule="evenodd"/>`;
-                    }
                     const s = style == "auto" ? "classic" : style;
                     const cen = (ids) => {
                         const pts = ids.map(P);
@@ -2490,129 +2733,264 @@
                         rc0 = cen(ER),
                         lw = dd(P(33), P(133)),
                         rw = dd(P(362), P(263)),
-                        rx = Math.max(lw, rw) * 0.84,
+                        rx = Math.max(lw, rw) * 0.86,
+                        rxL = rx * (0.76 + 0.24 * lScale),
+                        rxR = rx * (0.76 + 0.24 * rScale),
                         ry =
                             s == "round"
-                                ? rx * 0.94
+                                ? rx * 0.92
                                 : s == "aviator"
                                   ? rx * 0.86
-                                  : s == "bold"
-                                    ? rx * 0.72
-                                    : rx * 0.64,
-                        yOff = s == "aviator" ? 1.8 : 0.4,
+                                  : s == "shades"
+                                    ? rx * 0.74
+                                    : s == "bold"
+                                      ? rx * 0.72
+                                      : s == "thin"
+                                        ? rx * 0.68
+                                        : rx * 0.65,
+                        yOff = s == "aviator" ? 1.8 : s == "shades" ? 0.8 : 0.4,
                         tl = P(127),
                         tr = P(356),
-                        br = P(168);
+                        br = P(168),
+                        midX = (lc0.x + rc0.x) * 0.5,
+                        midY = (lc0.y + rc0.y) * 0.5,
+                        tiltDeg = Math.max(
+                            -18,
+                            Math.min(18, (Math.atan2(rc0.y - lc0.y, rc0.x - lc0.x) * 180) / Math.PI),
+                        );
+
+                    const glDefs =
+                        `<defs>` +
+                        `<linearGradient id="glGlass" x1="0" y1="0" x2="1" y2="1">` +
+                        `<stop offset="0%" stop-color="#ffffff" stop-opacity=".34"/>` +
+                        `<stop offset="42%" stop-color="#dbeafe" stop-opacity=".11"/>` +
+                        `<stop offset="72%" stop-color="#99f6e4" stop-opacity=".07"/>` +
+                        `<stop offset="100%" stop-color="#ffffff" stop-opacity=".22"/>` +
+                        `</linearGradient>` +
+                        `<linearGradient id="glShine" x1="0" y1="0" x2="1" y2="1">` +
+                        `<stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>` +
+                        `<stop offset="45%" stop-color="#ffffff" stop-opacity=".46"/>` +
+                        `<stop offset="55%" stop-color="#ffffff" stop-opacity=".55"/>` +
+                        `<stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>` +
+                        `</linearGradient>` +
+                        `<linearGradient id="glAvTint" x1="0" y1="0" x2="0" y2="1">` +
+                        `<stop offset="0%" stop-color="#1a241c" stop-opacity=".72"/>` +
+                        `<stop offset="55%" stop-color="#3a452e" stop-opacity=".48"/>` +
+                        `<stop offset="100%" stop-color="#7c5c2b" stop-opacity=".24"/>` +
+                        `</linearGradient>` +
+                        `<linearGradient id="glShade" x1="0" y1="0" x2=".3" y2="1">` +
+                        `<stop offset="0%" stop-color="#0b0d14" stop-opacity=".92"/>` +
+                        `<stop offset="55%" stop-color="#1f2536" stop-opacity=".82"/>` +
+                        `<stop offset="100%" stop-color="#31394f" stop-opacity=".72"/>` +
+                        `</linearGradient>` +
+                        `<linearGradient id="glCyberTint" x1="0" y1="0" x2="1" y2=".4">` +
+                        `<stop offset="0%" stop-color="#06b6d4" stop-opacity=".52"/>` +
+                        `<stop offset="50%" stop-color="#6366f1" stop-opacity=".38"/>` +
+                        `<stop offset="100%" stop-color="#ec4899" stop-opacity=".46"/>` +
+                        `</linearGradient>` +
+                        `<linearGradient id="glRoseTint" x1="0" y1="0" x2="0" y2="1">` +
+                        `<stop offset="0%" stop-color="#fda4af" stop-opacity=".52"/>` +
+                        `<stop offset="100%" stop-color="#e11d48" stop-opacity=".24"/>` +
+                        `</linearGradient>` +
+                        `<linearGradient id="glGoldTint" x1="0" y1="0" x2="0" y2="1">` +
+                        `<stop offset="0%" stop-color="#fef08a" stop-opacity=".52"/>` +
+                        `<stop offset="100%" stop-color="#f59e0b" stop-opacity=".24"/>` +
+                        `</linearGradient>` +
+                        `<linearGradient id="glRimGold" x1="0" y1="0" x2="1" y2="1">` +
+                        `<stop offset="0%" stop-color="#f6d88f"/><stop offset="50%" stop-color="#b48441"/><stop offset="100%" stop-color="#7c5321"/>` +
+                        `</linearGradient>` +
+                        `<linearGradient id="glRimMetal" x1="0" y1="0" x2="1" y2="1">` +
+                        `<stop offset="0%" stop-color="#e2e8f0"/><stop offset="55%" stop-color="#64748b"/><stop offset="100%" stop-color="#334155"/>` +
+                        `</linearGradient>` +
+                        `<linearGradient id="glRimDark" x1="0" y1="0" x2="0" y2="1">` +
+                        `<stop offset="0%" stop-color="#323846"/><stop offset="100%" stop-color="#11131a"/>` +
+                        `</linearGradient>` +
+                        `</defs>`;
+
+                    const sheenClipped = (id, pathAttr, cx, cy, rw0, rh0, op = ".85") =>
+                        `<clipPath id="${id}">${pathAttr}</clipPath>` +
+                        `<g clip-path="url(#${id})" opacity="${op}">` +
+                        `<polygon points="${f(cx - rw0 * 0.72)},${f(cy - rh0)} ${f(cx - rw0 * 0.24)},${f(cy - rh0)} ${f(cx + rw0 * 0.28)},${f(cy + rh0)} ${f(cx - rw0 * 0.2)},${f(cy + rh0)}" fill="url(#glShine)"/>` +
+                        `<polygon points="${f(cx - rw0 * 0.04)},${f(cy - rh0)} ${f(cx + rw0 * 0.14)},${f(cy - rh0)} ${f(cx + rw0 * 0.64)},${f(cy + rh0)} ${f(cx + rw0 * 0.46)},${f(cy + rh0)}" fill="url(#glShine)" opacity=".65"/>` +
+                        `</g>`;
 
                     if (s == "deal") {
                         const bw = rx * 0.34,
                             bh = ry * 0.36;
-                        const pxLens = (cx, cy) =>
-                            `<rect x="${f(cx - rx)}" y="${f(cy - bh * 1.4)}" width="${f(rx * 2)}" height="${f(bh * 1.2)}" fill="#111"/>` +
-                            `<rect x="${f(cx - rx * 0.82)}" y="${f(cy - bh * 0.2)}" width="${f(rx * 1.64)}" height="${f(bh * 1.1)}" fill="#111"/>` +
-                            `<rect x="${f(cx - rx * 0.56)}" y="${f(cy + bh * 0.9)}" width="${f(rx * 1.12)}" height="${f(bh * 0.8)}" fill="#111"/>` +
-                            `<rect x="${f(cx - rx * 0.6)}" y="${f(cy - bh * 0.9)}" width="${f(bw * 0.7)}" height="${f(bh * 0.7)}" fill="#fff"/>` +
-                            `<rect x="${f(cx - rx * 0.2)}" y="${f(cy - bh * 0.2)}" width="${f(bw * 0.7)}" height="${f(bh * 0.7)}" fill="#fff"/>`;
-                        const midB = `<rect x="${f(lc0.x + rx * 0.85)}" y="${f(lc0.y - bh * 1.4)}" width="${f(rc0.x - lc0.x - rx * 1.7)}" height="${f(bh * 1.0)}" fill="#111"/>`;
-                        const armL = `<rect x="${f(tl.x - 1)}" y="${f(lc0.y - bh * 1.4)}" width="${f(lc0.x - rx - tl.x + 2)}" height="${f(bh * 0.9)}" fill="#111"/>`;
-                        const armR = `<rect x="${f(rc0.x + rx - 1)}" y="${f(rc0.y - bh * 1.4)}" width="${f(tr.x - (rc0.x + rx) + 2)}" height="${f(bh * 0.9)}" fill="#111"/>`;
-                        return `<g>${armL}${armR}${midB}${pxLens(lc0.x, lc0.y)}${pxLens(rc0.x, rc0.y)}</g>`;
+                        const pxLens = (cx, cy, rw0) =>
+                            `<rect x="${f(cx - rw0)}" y="${f(cy - bh * 1.4)}" width="${f(rw0 * 2)}" height="${f(bh * 1.2)}" fill="#111"/>` +
+                            `<rect x="${f(cx - rw0 * 0.82)}" y="${f(cy - bh * 0.2)}" width="${f(rw0 * 1.64)}" height="${f(bh * 1.1)}" fill="#111"/>` +
+                            `<rect x="${f(cx - rw0 * 0.56)}" y="${f(cy + bh * 0.9)}" width="${f(rw0 * 1.12)}" height="${f(bh * 0.8)}" fill="#111"/>` +
+                            `<rect x="${f(cx - rw0 * 0.6)}" y="${f(cy - bh * 0.9)}" width="${f(bw * 0.7)}" height="${f(bh * 0.7)}" fill="#fff"/>` +
+                            `<rect x="${f(cx - rw0 * 0.2)}" y="${f(cy - bh * 0.2)}" width="${f(bw * 0.7)}" height="${f(bh * 0.7)}" fill="#fff"/>`;
+                        const midB = `<rect x="${f(lc0.x + rxL * 0.85)}" y="${f(lc0.y - bh * 1.4)}" width="${f(rc0.x - lc0.x - (rxL + rxR) * 0.85)}" height="${f(bh * 1.0)}" fill="#111"/>`;
+                        const armL = `<rect x="${f(tl.x - 1)}" y="${f(lc0.y - bh * 1.4)}" width="${f(lc0.x - rxL - tl.x + 2)}" height="${f(bh * 0.9)}" fill="#111"/>`;
+                        const armR = `<rect x="${f(rc0.x + rxR - 1)}" y="${f(rc0.y - bh * 1.4)}" width="${f(tr.x - (rc0.x + rxR) + 2)}" height="${f(bh * 0.9)}" fill="#111"/>`;
+                        return `<g>${armL}${armR}${midB}${pxLens(lc0.x, lc0.y, rxL)}${pxLens(rc0.x, rc0.y, rxR)}</g>`;
                     }
                     if (s == "thug") {
-                        const thLens = (cx, cy) =>
-                            `<rect x="${f(cx - rx * 1.05)}" y="${f(cy - ry * 0.78)}" width="${f(rx * 2.1)}" height="${f(ry * 1.56)}" rx="1.5" fill="#101114" stroke="#000" stroke-width="1.6"/>` +
-                            `<path d="M${f(cx - rx * 0.55)} ${f(cy - ry * 0.45)}L${f(cx - rx * 0.05)} ${f(cy + ry * 0.4)}M${f(cx - rx * 0.22)} ${f(cy - ry * 0.45)}L${f(cx + rx * 0.22)} ${f(cy + ry * 0.4)}" stroke="#fff" stroke-width="1.6" stroke-linecap="square" opacity=".75"/>`;
-                        const bar = `<rect x="${f(tl.x - 1)}" y="${f((lc0.y + rc0.y) / 2 - ry * 0.78)}" width="${f(tr.x - tl.x + 2)}" height="${f(ry * 0.42)}" fill="#000"/>`;
-                        return `<g>${bar}${thLens(lc0.x, lc0.y)}${thLens(rc0.x, rc0.y)}</g>`;
+                        const thLens = (cx, cy, rw0, n) => {
+                            const rectAttr = `<rect x="${f(cx - rw0 * 1.05)}" y="${f(cy - ry * 0.78)}" width="${f(rw0 * 2.1)}" height="${f(ry * 1.56)}" rx="1.6"/>`;
+                            return (
+                                `<rect x="${f(cx - rw0 * 1.05)}" y="${f(cy - ry * 0.78)}" width="${f(rw0 * 2.1)}" height="${f(ry * 1.56)}" rx="1.6" fill="url(#glShade)" stroke="#08090c" stroke-width="1.8"/>` +
+                                sheenClipped(`glTh${n}`, rectAttr, cx, cy, rw0 * 1.05, ry * 0.78, ".78")
+                            );
+                        };
+                        const bar = `<rect x="${f(tl.x - 1)}" y="${f(midY - ry * 0.78)}" width="${f(tr.x - tl.x + 2)}" height="${f(ry * 0.42)}" fill="#08090c"/>`;
+                        return `<g>${glDefs}${bar}${thLens(lc0.x, lc0.y, rxL, 0)}${thLens(rc0.x, rc0.y, rxR, 1)}</g>`;
                     }
                     if (s == "visor") {
-                        const vx0 = lc0.x - rx * 1.15,
-                            vx1 = rc0.x + rx * 1.15,
-                            vy0 = Math.min(lc0.y, rc0.y) - ry * 0.85,
-                            vh = ry * 1.7;
+                        const vx0 = lc0.x - rxL * 1.18,
+                            vx1 = rc0.x + rxR * 1.18,
+                            vy0 = Math.min(lc0.y, rc0.y) - ry * 0.88,
+                            vh = ry * 1.78,
+                            vd = `M${f(vx0)} ${f(vy0)}L${f(vx1)} ${f(vy0)}C${f(vx1 + 1.5)} ${f(vy0 + vh * 0.4)} ${f(vx1 - 1.5)} ${f(vy0 + vh * 0.8)} ${f(vx1 - 4)} ${f(vy0 + vh)}Q${f(br.x)} ${f(vy0 + vh * 0.76)} ${f(vx0 + 4)} ${f(vy0 + vh)}C${f(vx0 + 1.5)} ${f(vy0 + vh * 0.8)} ${f(vx0 - 1.5)} ${f(vy0 + vh * 0.4)} ${f(vx0)} ${f(vy0)}Z`;
                         return (
-                            `<g><path d="M${f(vx0)} ${f(vy0 + 4)}L${f(tl.x)} ${f(tl.y)}M${f(vx1)} ${f(vy0 + 4)}L${f(tr.x)} ${f(tr.y)}" stroke="#0ea5e9" stroke-width="2.4" stroke-linecap="round"/>` +
-                            `<path d="M${f(vx0)} ${f(vy0)}L${f(vx1)} ${f(vy0)}L${f(vx1 - 3)} ${f(vy0 + vh)}Q${f(br.x)} ${f(vy0 + vh * 0.78)} ${f(vx0 + 3)} ${f(vy0 + vh)}Z" fill="#06b6d4" fill-opacity=".32" stroke="#22d3ee" stroke-width="2" stroke-linejoin="round"/>` +
-                            `<path d="M${f(vx0 + 8)} ${f(vy0 + 4)}L${f(vx1 - 12)} ${f(vy0 + 4)}" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".55"/></g>`
+                            `<g>${glDefs}` +
+                            `<path d="M${f(vx0)} ${f(vy0 + 3.5)}L${f(tl.x)} ${f(tl.y)}M${f(vx1)} ${f(vy0 + 3.5)}L${f(tr.x)} ${f(tr.y)}" stroke="#0ea5e9" stroke-width="2.5" stroke-linecap="round"/>` +
+                            `<path d="${vd}" fill="url(#glCyberTint)" stroke="#22d3ee" stroke-width="1.9" stroke-linejoin="round"/>` +
+                            `<path d="${vd}" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width=".7"/>` +
+                            sheenClipped("glVisC", `<path d="${vd}"/>`, (vx0 + vx1) * 0.5, vy0 + vh * 0.5, (vx1 - vx0) * 0.48, vh * 0.5, ".72") +
+                            `<path d="M${f(vx0 + 8)} ${f(vy0 + 2.8)}L${f(vx1 - 10)} ${f(vy0 + 2.8)}" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".55"/></g>`
                         );
                     }
                     if (s == "heart" || s == "star") {
-                        const col = s == "heart" ? "#e11d48" : "#d97706",
-                            tint = s == "heart" ? "#fb7185" : "#fde047";
-                        const shape = (cx, cy) => {
+                        const col = s == "heart" ? "#be123c" : "#b45309",
+                            fillUrl = s == "heart" ? "url(#glRoseTint)" : "url(#glGoldTint)";
+                        const shape = (cx, cy, rw0, n) => {
+                            let shapeEl = "";
                             if (s == "heart") {
-                                const w = rx * 1.05,
-                                    h = ry * 1.18;
-                                return `<path d="M${f(cx)} ${f(cy + h)}C${f(cx - w * 1.25)} ${f(cy + h * 0.2)} ${f(cx - w * 1.15)} ${f(cy - h * 0.95)} ${f(cx)} ${f(cy - h * 0.25)}C${f(cx + w * 1.15)} ${f(cy - h * 0.95)} ${f(cx + w * 1.25)} ${f(cy + h * 0.2)} ${f(cx)} ${f(cy + h)}Z" fill="${tint}" fill-opacity=".28" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>`;
+                                const w = rw0 * 1.08,
+                                    h = ry * 1.18,
+                                    d = `M${f(cx)} ${f(cy + h)}C${f(cx - w * 1.25)} ${f(cy + h * 0.2)} ${f(cx - w * 1.15)} ${f(cy - h * 0.95)} ${f(cx)} ${f(cy - h * 0.25)}C${f(cx + w * 1.15)} ${f(cy - h * 0.95)} ${f(cx + w * 1.25)} ${f(cy + h * 0.2)} ${f(cx)} ${f(cy + h)}Z`;
+                                shapeEl = `<path d="${d}" fill="${fillUrl}" stroke="${col}" stroke-width="2.1" stroke-linejoin="round"/>`;
+                                return shapeEl + sheenClipped(`glSh${n}`, `<path d="${d}"/>`, cx, cy, w, h, ".72");
                             }
                             const pts = [];
                             for (let i = 0; i < 10; i++) {
-                                const rad = i % 2 === 0 ? rx * 1.15 : rx * 0.52,
+                                const rad = i % 2 === 0 ? rw0 * 1.16 : rw0 * 0.52,
                                     ang = (i * Math.PI) / 5 - Math.PI / 2;
                                 pts.push(`${f(cx + Math.cos(ang) * rad)},${f(cy + Math.sin(ang) * rad)}`);
                             }
-                            return `<polygon points="${pts.join(" ")}" fill="${tint}" fill-opacity=".28" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`;
+                            const poly = `<polygon points="${pts.join(" ")}"/>`;
+                            shapeEl = `<polygon points="${pts.join(" ")}" fill="${fillUrl}" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`;
+                            return shapeEl + sheenClipped(`glSh${n}`, poly, cx, cy, rw0 * 1.1, rw0 * 1.1, ".7");
                         };
-                        const bridge = `<path d="M${f(lc0.x + rx * 0.7)} ${f(lc0.y - 2)}Q${f(br.x)} ${f(br.y)} ${f(rc0.x - rx * 0.7)} ${f(rc0.y - 2)}" fill="none" stroke="${col}" stroke-width="2"/>`;
-                        const arms = `<path d="M${f(lc0.x - rx)} ${f(lc0.y - 2)}L${f(tl.x)} ${f(tl.y)}M${f(rc0.x + rx)} ${f(rc0.y - 2)}L${f(tr.x)} ${f(tr.y)}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round"/>`;
-                        return `<g>${arms}${shape(lc0.x, lc0.y)}${shape(rc0.x, rc0.y)}${bridge}</g>`;
+                        const bridge = `<path d="M${f(lc0.x + rxL * 0.7)} ${f(lc0.y - 2)}Q${f(br.x)} ${f(br.y)} ${f(rc0.x - rxR * 0.7)} ${f(rc0.y - 2)}" fill="none" stroke="${col}" stroke-width="1.9"/>`;
+                        const arms = `<path d="M${f(lc0.x - rxL)} ${f(lc0.y - 2)}L${f(tl.x)} ${f(tl.y)}M${f(rc0.x + rxR)} ${f(rc0.y - 2)}L${f(tr.x)} ${f(tr.y)}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round"/>`;
+                        return `<g>${glDefs}${arms}${shape(lc0.x, lc0.y, rxL, 0)}${shape(rc0.x, rc0.y, rxR, 1)}${bridge}</g>`;
                     }
 
                     const col =
                             s == "aviator"
-                                ? "#927044"
-                                : s == "round"
-                                  ? "#3f3a36"
-                                  : s == "bold"
-                                    ? "#101116"
-                                    : "#2c313d",
-                        sw = s == "bold" ? 4.2 : s == "classic" ? 1.7 : 1.5,
-                        tint = s == "aviator" ? "#2e2418" : "#dce6ff",
-                        tintOp = s == "aviator" ? ".26" : ".14";
-                    const lens = (cx, cy, isL) => {
+                                ? "url(#glRimGold)"
+                                : s == "thin"
+                                  ? "url(#glRimMetal)"
+                                  : s == "round"
+                                    ? "#463c35"
+                                    : s == "bold" || s == "shades"
+                                      ? "url(#glRimDark)"
+                                      : "#272d3a",
+                        solidCol =
+                            s == "aviator"
+                                ? "#a17940"
+                                : s == "thin"
+                                  ? "#64748b"
+                                  : s == "round"
+                                    ? "#463c35"
+                                    : s == "bold" || s == "shades"
+                                      ? "#181c24"
+                                      : "#272d3a",
+                        sw = s == "bold" ? 3.8 : s == "shades" ? 3.4 : s == "thin" ? 1.15 : s == "classic" ? 1.85 : 1.5,
+                        lensFill =
+                            s == "aviator"
+                                ? "url(#glAvTint)"
+                                : s == "shades"
+                                  ? "url(#glShade)"
+                                  : "url(#glGlass)",
+                        sheenOp = s == "aviator" || s == "shades" ? ".76" : ".9",
+                        nosePad = (x, y) =>
+                            s == "bold" || s == "shades"
+                                ? ""
+                                : `<ellipse cx="${f(x)}" cy="${f(y)}" rx="1.15" ry="2.2" fill="#f8fafc" fill-opacity=".46" stroke="${solidCol}" stroke-width=".35"/>`;
+
+                    const lens = (cx, cy, rw0, isL, n) => {
+                        const dir = isL ? -1 : 1;
                         if (s == "aviator") {
-                            // Teardrop aviator lens: flat brow, steep nose side, sweeping outer-bottom lobe
-                            const dir = isL ? -1 : 1,
-                                topY = cy - ry * 0.62,
+                            const topY = cy - ry * 0.62,
                                 botY = cy + ry * 0.94,
-                                innerX = cx - dir * rx * 0.84,
-                                outerX = cx + dir * rx * 0.96;
-                            const d =
-                                `M${f(innerX)} ${f(topY)}` +
-                                `Q${f(cx)} ${f(topY - ry * 0.14)} ${f(outerX)} ${f(topY + ry * 0.08)}` +
-                                `C${f(outerX + dir * rx * 0.08)} ${f(cy + ry * 0.55)} ${f(cx + dir * rx * 0.55)} ${f(botY)} ${f(cx + dir * rx * 0.18)} ${f(botY)}` +
-                                `C${f(cx - dir * rx * 0.35)} ${f(botY)} ${f(innerX + dir * rx * 0.05)} ${f(cy + ry * 0.35)} ${f(innerX)} ${f(topY)}Z`;
+                                innerX = cx - dir * rw0 * 0.82,
+                                outerX = cx + dir * rw0 * 0.96,
+                                d =
+                                    `M${f(innerX)} ${f(topY)}` +
+                                    `Q${f(cx)} ${f(topY - ry * 0.14)} ${f(outerX)} ${f(topY + ry * 0.08)}` +
+                                    `C${f(outerX + dir * rw0 * 0.08)} ${f(cy + ry * 0.56)} ${f(cx + dir * rw0 * 0.55)} ${f(botY)} ${f(cx + dir * rw0 * 0.18)} ${f(botY)}` +
+                                    `C${f(cx - dir * rw0 * 0.34)} ${f(botY)} ${f(innerX + dir * rw0 * 0.05)} ${f(cy + ry * 0.36)} ${f(innerX)} ${f(topY)}Z`;
                             return (
-                                `<path d="${d}" fill="${tint}" fill-opacity="${tintOp}" stroke="${col}" stroke-width="${sw}" stroke-linejoin="round"/>` +
-                                `<path d="M${f(cx - rx * 0.35)} ${f(cy - ry * 0.3)}L${f(cx - rx * 0.05)} ${f(cy + ry * 0.35)}" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".35"/>`
+                                `<path d="${d}" fill="${lensFill}" stroke="${col}" stroke-width="${sw}" stroke-linejoin="round"/>` +
+                                `<path d="${d}" fill="none" stroke="#ffffff" stroke-opacity=".24" stroke-width=".65"/>` +
+                                sheenClipped(`glAv${n}`, `<path d="${d}"/>`, cx, cy, rw0, ry, sheenOp)
                             );
                         }
                         if (s == "round") {
+                            const r0 = rw0 * 0.92,
+                                circ = `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r0)}"/>`;
                             return (
-                                `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(rx * 0.92)}" fill="${tint}" fill-opacity="${tintOp}" stroke="${col}" stroke-width="${sw}"/>` +
-                                `<path d="M${f(cx - rx * 0.4)} ${f(cy - rx * 0.35)}L${f(cx - rx * 0.1)} ${f(cy + rx * 0.25)}" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".35"/>`
+                                `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r0)}" fill="${lensFill}" stroke="${col}" stroke-width="${sw}"/>` +
+                                `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(Math.max(2, r0 - sw * 0.45))}" fill="none" stroke="#ffffff" stroke-opacity=".28" stroke-width=".65"/>` +
+                                sheenClipped(`glRd${n}`, circ, cx, cy, r0, r0, sheenOp)
                             );
                         }
-                        const rad = s == "bold" ? 2.8 : 5.5;
-                        const browBar =
-                            s == "bold"
-                                ? `<line x1="${f(cx - rx - 1.5)}" y1="${f(cy - ry)}" x2="${f(cx + rx + 1.5)}" y2="${f(cy - ry)}" stroke="${col}" stroke-width="${sw + 1.1}" stroke-linecap="round"/>`
-                                : "";
+                        if (s == "shades") {
+                            const topY = cy - ry * 0.88,
+                                botY = cy + ry * 0.9,
+                                x0 = cx - rw0 * 1.04,
+                                x1 = cx + rw0 * 1.04,
+                                taper = rw0 * 0.16,
+                                d =
+                                    `M${f(x0)} ${f(topY + 2)}` +
+                                    `Q${f(cx)} ${f(topY - 1.5)} ${f(x1)} ${f(topY + 2)}` +
+                                    `C${f(x1 + 1)} ${f(cy + ry * 0.32)} ${f(x1 - taper)} ${f(botY)} ${f(cx + rw0 * 0.4)} ${f(botY)}` +
+                                    `C${f(cx - rw0 * 0.4)} ${f(botY)} ${f(x0 + taper)} ${f(botY)} ${f(x0)} ${f(cy + ry * 0.32)}Z`,
+                                hingeX = isL ? x0 + 2 : x1 - 4.2;
+                            return (
+                                `<path d="${d}" fill="${lensFill}" stroke="${col}" stroke-width="${sw}" stroke-linejoin="round"/>` +
+                                `<path d="${d}" fill="none" stroke="#ffffff" stroke-opacity=".2" stroke-width=".7"/>` +
+                                `<rect x="${f(hingeX)}" y="${f(topY + 3.2)}" width="2.4" height="1.1" rx=".5" fill="#e2e8f0" opacity=".88"/>` +
+                                sheenClipped(`glWg${n}`, `<path d="${d}"/>`, cx, cy, rw0, ry, sheenOp)
+                            );
+                        }
+                        const rad = s == "bold" ? 3.2 : s == "thin" ? 6.5 : 5.8,
+                            rxShape = `<rect x="${f(cx - rw0)}" y="${f(cy - ry)}" width="${f(rw0 * 2)}" height="${f(ry * 2)}" rx="${rad}"/>`,
+                            browBar =
+                                s == "bold"
+                                    ? `<line x1="${f(cx - rw0 - 1.2)}" y1="${f(cy - ry)}" x2="${f(cx + rw0 + 1.2)}" y2="${f(cy - ry)}" stroke="${solidCol}" stroke-width="${sw + 0.9}" stroke-linecap="round"/>`
+                                    : "",
+                            hinge =
+                                s == "classic" || s == "bold"
+                                    ? `<circle cx="${f(isL ? cx - rw0 + 1.4 : cx + rw0 - 1.4)}" cy="${f(cy - ry * 0.35)}" r="${s == "bold" ? "1.1" : ".85"}" fill="#e2e8f0" opacity=".85"/>`
+                                    : "";
                         return (
-                            `<rect x="${f(cx - rx)}" y="${f(cy - ry)}" width="${f(rx * 2)}" height="${f(ry * 2)}" rx="${rad}" fill="${tint}" fill-opacity="${tintOp}" stroke="${col}" stroke-width="${sw}"/>` +
+                            `<rect x="${f(cx - rw0)}" y="${f(cy - ry)}" width="${f(rw0 * 2)}" height="${f(ry * 2)}" rx="${rad}" fill="${lensFill}" stroke="${col}" stroke-width="${sw}"/>` +
+                            `<rect x="${f(cx - rw0 + 0.8)}" y="${f(cy - ry + 0.8)}" width="${f(Math.max(2, rw0 * 2 - 1.6))}" height="${f(Math.max(2, ry * 2 - 1.6))}" rx="${Math.max(1.5, rad - 0.6)}" fill="none" stroke="#ffffff" stroke-opacity=".26" stroke-width=".65"/>` +
                             browBar +
-                            `<path d="M${f(cx - rx * 0.5)} ${f(cy - ry * 0.45)}L${f(cx - rx * 0.15)} ${f(cy + ry * 0.35)}" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".35"/>`
+                            hinge +
+                            sheenClipped(`glBx${n}`, rxShape, cx, cy, rw0, ry, sheenOp)
                         );
                     };
-                    const lEdge = lc0.x - rx,
-                        rEdge = rc0.x + rx,
-                        by = (lc0.y + rc0.y) / 2 + yOff - ry * 0.28,
+
+                    const lEdge = lc0.x - rxL,
+                        rEdge = rc0.x + rxR,
+                        ly = lc0.y + yOff,
+                        ryPos = rc0.y + yOff,
+                        by = (ly + ryPos) / 2 - ry * 0.28,
                         bridgeSvg =
                             s == "aviator"
-                                ? `<path d="M${f(lc0.x + rx * 0.84)} ${f(by)}Q${f(br.x)} ${f(by - 2.5)} ${f(rc0.x - rx * 0.84)} ${f(by)}" fill="none" stroke="${col}" stroke-width="${sw}"/><path d="M${f(lc0.x + rx * 0.55)} ${f((lc0.y + rc0.y) / 2 + yOff - ry * 0.68)}L${f(rc0.x - rx * 0.55)} ${f((lc0.y + rc0.y) / 2 + yOff - ry * 0.68)}" fill="none" stroke="${col}" stroke-width="${sw * 0.9}" stroke-linecap="round"/>`
-                                : `<path d="M${f(lc0.x + rx * 0.92)} ${f(by)}Q${f(br.x)} ${f(by - 3.5)} ${f(rc0.x - rx * 0.92)} ${f(by)}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round"/>`;
-                    const arms = `<path d="M${f(lEdge)} ${f(lc0.y + yOff - ry * 0.25)}L${f(tl.x)} ${f(tl.y)}M${f(rEdge)} ${f(rc0.y + yOff - ry * 0.25)}L${f(tr.x)} ${f(tr.y)}" fill="none" stroke="${col}" stroke-width="${s == "bold" ? 3.4 : sw * 0.85}" stroke-linecap="round"/>`;
-                    return `<g>${arms}${lens(lc0.x, lc0.y + yOff, 1)}${lens(rc0.x, rc0.y + yOff, 0)}${bridgeSvg}</g>`;
+                                ? `<path d="M${f(lc0.x + rxL * 0.82)} ${f(by)}Q${f(br.x)} ${f(by - 2.6)} ${f(rc0.x - rxR * 0.82)} ${f(by)}" fill="none" stroke="${col}" stroke-width="${sw}"/><path d="M${f(lc0.x + rxL * 0.56)} ${f((ly + ryPos) / 2 - ry * 0.68)}L${f(rc0.x - rxR * 0.56)} ${f((ly + ryPos) / 2 - ry * 0.68)}" fill="none" stroke="${col}" stroke-width="${sw * 0.9}" stroke-linecap="round"/>`
+                                : `<path d="M${f(lc0.x + rxL * 0.9)} ${f(by)}Q${f(br.x)} ${f(by - 3.6)} ${f(rc0.x - rxR * 0.9)} ${f(by)}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round"/>`;
+                    const arms = `<path d="M${f(lEdge)} ${f(ly - ry * 0.24)}L${f(tl.x)} ${f(tl.y)}M${f(rEdge)} ${f(ryPos - ry * 0.24)}L${f(tr.x)} ${f(tr.y)}" fill="none" stroke="${solidCol}" stroke-width="${s == "bold" || s == "shades" ? 3.1 : sw * 0.88}" stroke-linecap="round"/>`;
+                    const pads = nosePad(lc0.x + rxL * 0.78, ly - ry * 0.04) + nosePad(rc0.x - rxR * 0.78, ryPos - ry * 0.04);
+                    return `<g transform="rotate(${f(tiltDeg * 0.45)} ${f(midX)} ${f(midY)})">${glDefs}${arms}${pads}${lens(lc0.x, ly, rxL, 1, 0)}${lens(rc0.x, ryPos, rxR, 0, 1)}${bridgeSvg}</g>`;
                 };
                 const eye = (n, loop, up, ctr, col) => {
                     const pts = loop.map(P),
@@ -2666,6 +3044,107 @@
                     n4 = P(4),
                     chinY = P(152).y,
                     clBase = clC || [230, 0.62, 0.56],
+                    clothesSvg = (() => {
+                        if (clStyle === "auto") {
+                            return `<path d="${pd.cl}" fill="url(#clG)" stroke="${hsl(clBase, 0.68)}" stroke-width="1" fill-rule="evenodd"/>`;
+                        }
+                        const cx = P(152).x * 0.5 + ((P(234).x + P(454).x) * 0.5) * 0.5,
+                            sy = Math.min(182, Math.max(chinY + 16, 150)),
+                            shL = Math.max(10, cx - 78),
+                            shR = Math.min(190, cx + 78),
+                            bodyD = `M${f(shL - 8)} 206C${f(shL + 8)} ${f(sy + 4)} ${f(cx - 28)} ${f(sy)} ${f(cx - 18)} ${f(sy)}Q${f(cx)} ${f(sy + 14)} ${f(cx + 18)} ${f(sy)}C${f(cx + 28)} ${f(sy)} ${f(shR - 8)} ${f(sy + 4)} ${f(shR + 8)} 206Z`,
+                            strokeC = hsl(clBase, 0.68);
+                        if (clStyle === "vneck") {
+                            const vd = `M${f(shL - 8)} 206C${f(shL + 8)} ${f(sy + 4)} ${f(cx - 28)} ${f(sy)} ${f(cx - 19)} ${f(sy)}L${f(cx)} ${f(sy + 23)}L${f(cx + 19)} ${f(sy)}C${f(cx + 28)} ${f(sy)} ${f(shR - 8)} ${f(sy + 4)} ${f(shR + 8)} 206Z`;
+                            return `<path d="${vd}" fill="url(#clG)" stroke="${strokeC}" stroke-width="1"/><path d="M${f(cx - 19)} ${f(sy)}L${f(cx)} ${f(sy + 23)}L${f(cx + 19)} ${f(sy)}" fill="none" stroke="${hsl(clBase, 1.26)}" stroke-width="2.2" stroke-linejoin="round"/>`;
+                        }
+                        if (clStyle === "collar") {
+                            return `<path d="${bodyD}" fill="url(#clG)" stroke="${strokeC}" stroke-width="1"/><path d="M${f(cx - 20)} ${f(sy - 2)}L${f(cx - 4)} ${f(sy + 14)}L${f(cx - 17)} ${f(sy + 17)}Z" fill="#f4f6fa" stroke="#cbd5e1" stroke-width=".7"/><path d="M${f(cx + 20)} ${f(sy - 2)}L${f(cx + 4)} ${f(sy + 14)}L${f(cx + 17)} ${f(sy + 17)}Z" fill="#f4f6fa" stroke="#cbd5e1" stroke-width=".7"/><rect x="${f(cx - 3.2)}" y="${f(sy + 12)}" width="6.4" height="28" rx="1.5" fill="none" stroke="${strokeC}" stroke-width=".8" opacity=".45"/><circle cx="${f(cx)}" cy="${f(sy + 19)}" r="1.4" fill="#f8fafc"/><circle cx="${f(cx)}" cy="${f(sy + 28)}" r="1.4" fill="#f8fafc"/>`;
+                        }
+                        if (clStyle === "hoodie") {
+                            return `<path d="${bodyD}" fill="url(#clG)" stroke="${strokeC}" stroke-width="1"/><path d="M${f(cx - 27)} ${f(sy - 1)}Q${f(cx)} ${f(sy + 22)} ${f(cx + 27)} ${f(sy - 1)}Q${f(cx)} ${f(sy + 10)} ${f(cx - 27)} ${f(sy - 1)}Z" fill="${hsl(clBase, 0.8)}" stroke="${strokeC}" stroke-width=".9"/><path d="M${f(cx - 24)} ${f(sy + 1)}Q${f(cx)} ${f(sy + 16)} ${f(cx + 24)} ${f(sy + 1)}" fill="none" stroke="${hsl(clBase, 1.18)}" stroke-width="1.2" opacity=".6"/><line x1="${f(cx - 7)}" y1="${f(sy + 11)}" x2="${f(cx - 8)}" y2="${f(sy + 31)}" stroke="#f1f5f9" stroke-width="1.9" stroke-linecap="round"/><line x1="${f(cx + 7)}" y1="${f(sy + 11)}" x2="${f(cx + 8)}" y2="${f(sy + 31)}" stroke="#f1f5f9" stroke-width="1.9" stroke-linecap="round"/><circle cx="${f(cx - 8)}" cy="${f(sy + 31.5)}" r="1.3" fill="#cbd5e1"/><circle cx="${f(cx + 8)}" cy="${f(sy + 31.5)}" r="1.3" fill="#cbd5e1"/>`;
+                        }
+                        if (clStyle === "sweater") {
+                            return `<path d="${bodyD}" fill="url(#clG)" stroke="${strokeC}" stroke-width="1"/><path d="M${f(cx - 21)} ${f(sy - 1)}Q${f(cx)} ${f(sy + 17)} ${f(cx + 21)} ${f(sy - 1)}" fill="none" stroke="${hsl(clBase, 0.78)}" stroke-width="5.2" stroke-linecap="round"/><path d="M${f(cx - 21)} ${f(sy - 1)}Q${f(cx)} ${f(sy + 17)} ${f(cx + 21)} ${f(sy - 1)}" fill="none" stroke="${hsl(clBase, 1.24)}" stroke-width="1.4" stroke-dasharray="2 3" stroke-linecap="round"/><line x1="${f(cx - 22)}" y1="${f(sy + 16)}" x2="${f(cx - 26)}" y2="205" stroke="${strokeC}" stroke-width="1" opacity=".28"/><line x1="${f(cx + 22)}" y1="${f(sy + 16)}" x2="${f(cx + 26)}" y2="205" stroke="${strokeC}" stroke-width="1" opacity=".28"/>`;
+                        }
+                        if (clStyle === "turtleneck") {
+                            const td = `M${f(shL - 8)} 206C${f(shL + 8)} ${f(sy + 4)} ${f(cx - 24)} ${f(sy)} ${f(cx - 17)} ${f(sy - 9)}L${f(cx + 17)} ${f(sy - 9)}C${f(cx + 24)} ${f(sy)} ${f(shR - 8)} ${f(sy + 4)} ${f(shR + 8)} 206Z`;
+                            return `<path d="${td}" fill="url(#clG)" stroke="${strokeC}" stroke-width="1"/><path d="M${f(cx - 17)} ${f(sy - 6)}Q${f(cx)} ${f(sy - 2)} ${f(cx + 17)} ${f(sy - 6)}M${f(cx - 18)} ${f(sy - 1)}Q${f(cx)} ${f(sy + 3)} ${f(cx + 18)} ${f(sy - 1)}" fill="none" stroke="${hsl(clBase, 0.72)}" stroke-width="1.2" opacity=".7"/>`;
+                        }
+                        if (clStyle === "blazer") {
+                            const shirtD = `M${f(cx - 18)} ${f(sy)}L${f(cx)} ${f(sy + 30)}L${f(cx + 18)} ${f(sy)}Z`;
+                            return `<path d="${bodyD}" fill="#262b38" stroke="#141720" stroke-width="1"/><path d="${shirtD}" fill="#f8fafc"/><path d="M${f(cx - 20)} ${f(sy)}L${f(cx - 11)} ${f(sy + 12)}L${f(cx - 17)} ${f(sy + 15)}L${f(cx)} ${f(sy + 32)}L${f(cx - 26)} ${f(sy + 26)}Z" fill="#353c4e" stroke="#181c26" stroke-width=".8"/><path d="M${f(cx + 20)} ${f(sy)}L${f(cx + 11)} ${f(sy + 12)}L${f(cx + 17)} ${f(sy + 15)}L${f(cx)} ${f(sy + 32)}L${f(cx + 26)} ${f(sy + 26)}Z" fill="#353c4e" stroke="#181c26" stroke-width=".8"/><path d="M${f(cx - 14)} ${f(sy - 1)}L${f(cx - 4)} ${f(sy + 12)}L${f(cx)} ${f(sy + 8)}L${f(cx + 4)} ${f(sy + 12)}L${f(cx + 14)} ${f(sy - 1)}" fill="#e2e8f0" stroke="#cbd5e1" stroke-width=".6"/>`;
+                        }
+                        if (clStyle === "leather") {
+                            const teeD = `M${f(cx - 17)} ${f(sy - 1)}Q${f(cx)} ${f(sy + 13)} ${f(cx + 17)} ${f(sy - 1)}L${f(cx + 13)} 206L${f(cx - 13)} 206Z`;
+                            const collarL = `M${f(cx - 21)} ${f(sy - 7)}L${f(cx - 13)} ${f(sy - 7)}Q${f(cx - 11)} ${f(sy + 4)} ${f(cx - 14)} ${f(sy + 10)}L${f(cx - 24)} ${f(sy + 4)}Z`;
+                            const collarR = `M${f(cx + 21)} ${f(sy - 7)}L${f(cx + 13)} ${f(sy - 7)}Q${f(cx + 11)} ${f(sy + 4)} ${f(cx + 14)} ${f(sy + 10)}L${f(cx + 24)} ${f(sy + 4)}Z`;
+                            const panelL = `M${f(cx - 15)} ${f(sy + 6)}L${f(cx - 7)} ${f(sy + 16)}L${f(cx - 7)} 206L${f(shL - 8)} 206C${f(shL + 8)} ${f(sy + 4)} ${f(cx - 28)} ${f(sy)} ${f(cx - 20)} ${f(sy)}Z`;
+                            const panelR = `M${f(cx + 15)} ${f(sy + 6)}L${f(cx + 7)} ${f(sy + 16)}L${f(cx + 7)} 206L${f(shR + 8)} 206C${f(shR - 8)} ${f(sy + 4)} ${f(cx + 28)} ${f(sy)} ${f(cx + 20)} ${f(sy)}Z`;
+                            return (
+                                `<defs>` +
+                                `<linearGradient id="clLeather" x1=".15" y1="0" x2=".85" y2="1"><stop offset="0%" stop-color="#2c3039"/><stop offset="42%" stop-color="#17191f"/><stop offset="100%" stop-color="#090a0d"/></linearGradient>` +
+                                `<linearGradient id="clLeatherGloss" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff" stop-opacity=".16"/><stop offset="55%" stop-color="#ffffff" stop-opacity=".04"/><stop offset="100%" stop-color="#ffffff" stop-opacity="0"/></linearGradient>` +
+                                `</defs>` +
+                                `<path d="${bodyD}" fill="#12141a" stroke="#060709" stroke-width="1"/>` +
+                                `<path d="${teeD}" fill="#1c1f26" stroke="#2c313b" stroke-width=".7"/>` +
+                                `<path d="M${f(cx - 16)} ${f(sy - 1)}Q${f(cx)} ${f(sy + 13)} ${f(cx + 16)} ${f(sy - 1)}" fill="none" stroke="#2d333e" stroke-width="2" stroke-linecap="round"/>` +
+                                `<path d="${panelL}" fill="url(#clLeather)" stroke="#07080a" stroke-width="1"/>` +
+                                `<path d="${panelR}" fill="url(#clLeather)" stroke="#07080a" stroke-width="1"/>` +
+                                `<path d="M${f(shL + 10)} ${f(sy + 7)}Q${f(cx - 32)} ${f(sy + 2)} ${f(cx - 18)} ${f(sy + 8)}" fill="none" stroke="url(#clLeatherGloss)" stroke-width="4.5" stroke-linecap="round"/>` +
+                                `<path d="M${f(shR - 10)} ${f(sy + 7)}Q${f(cx + 32)} ${f(sy + 2)} ${f(cx + 18)} ${f(sy + 8)}" fill="none" stroke="url(#clLeatherGloss)" stroke-width="4.5" stroke-linecap="round"/>` +
+                                `<path d="M${f(shL + 16)} ${f(sy + 6)}L${f(shL + 28)} ${f(sy + 18)}M${f(shL + 22)} ${f(sy + 4)}L${f(shL + 34)} ${f(sy + 16)}M${f(shR - 16)} ${f(sy + 6)}L${f(shR - 28)} ${f(sy + 18)}M${f(shR - 22)} ${f(sy + 4)}L${f(shR - 34)} ${f(sy + 16)}" fill="none" stroke="#2c313b" stroke-width=".9" stroke-linecap="round"/>` +
+                                `<line x1="${f(cx - 38)}" y1="${f(sy + 20)}" x2="${f(cx - 24)}" y2="${f(sy + 28)}" stroke="#94a3b8" stroke-width="1.4" stroke-linecap="round"/>` +
+                                `<line x1="${f(cx + 38)}" y1="${f(sy + 20)}" x2="${f(cx + 24)}" y2="${f(sy + 28)}" stroke="#94a3b8" stroke-width="1.4" stroke-linecap="round"/>` +
+                                `<path d="${collarL}" fill="#22262e" stroke="#090a0d" stroke-width=".9" stroke-linejoin="round"/>` +
+                                `<path d="${collarR}" fill="#22262e" stroke="#090a0d" stroke-width=".9" stroke-linejoin="round"/>` +
+                                `<circle cx="${f(cx - 16)}" cy="${f(sy - 1)}" r="1.4" fill="#cbd5e1" stroke="#334155" stroke-width=".4"/>` +
+                                `<circle cx="${f(cx + 16)}" cy="${f(sy - 1)}" r="1.4" fill="#cbd5e1" stroke="#334155" stroke-width=".4"/>` +
+                                `<line x1="${f(cx - 7)}" y1="${f(sy + 16)}" x2="${f(cx - 7)}" y2="205" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="1.8 1.4"/>` +
+                                `<line x1="${f(cx + 7)}" y1="${f(sy + 16)}" x2="${f(cx + 7)}" y2="205" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="1.8 1.4"/>` +
+                                `<rect x="${f(cx - 9)}" y="${f(sy + 17)}" width="3.2" height="5" rx="1" fill="#e2e8f0" stroke="#334155" stroke-width=".5"/>` +
+                                `<rect x="${f(cx + 5.8)}" y="${f(sy + 17)}" width="3.2" height="5" rx="1" fill="#e2e8f0" stroke="#334155" stroke-width=".5"/>`
+                            );
+                        }
+                        if (clStyle === "denim") {
+                            const innerD = `M${f(cx - 18)} ${f(sy)}Q${f(cx)} ${f(sy + 14)} ${f(cx + 18)} ${f(sy)}L${f(cx + 14)} 206L${f(cx - 14)} 206Z`;
+                            return `<path d="${bodyD}" fill="#355c96" stroke="#223b63" stroke-width="1"/><path d="${innerD}" fill="#f1f5f9" stroke="#cbd5e1" stroke-width=".7"/><path d="M${f(cx - 22)} ${f(sy)}L${f(cx - 12)} ${f(sy + 18)}L${f(cx - 12)} 206L${f(cx - 26)} 206Z" fill="#4672b3" stroke="#223b63" stroke-width=".8"/><path d="M${f(cx + 22)} ${f(sy)}L${f(cx + 12)} ${f(sy + 18)}L${f(cx + 12)} 206L${f(cx + 26)} 206Z" fill="#4672b3" stroke="#223b63" stroke-width=".8"/><circle cx="${f(cx - 15)}" cy="${f(sy + 24)}" r="1.6" fill="#d9b36c"/><circle cx="${f(cx + 15)}" cy="${f(sy + 24)}" r="1.6" fill="#d9b36c"/>`;
+                        }
+                        if (clStyle === "overall") {
+                            const bibD = `M${f(cx - 24)} ${f(sy + 14)}L${f(cx + 24)} ${f(sy + 14)}L${f(cx + 28)} 206L${f(cx - 28)} 206Z`;
+                            return `<path d="${bodyD}" fill="url(#clG)" stroke="${strokeC}" stroke-width="1"/><path d="M${f(cx - 24)} ${f(sy + 2)}L${f(cx - 15)} ${f(sy + 2)}L${f(cx - 17)} ${f(sy + 16)}L${f(cx - 24)} ${f(sy + 16)}Z" fill="#2f5285" stroke="#1e3557" stroke-width=".8"/><path d="M${f(cx + 24)} ${f(sy + 2)}L${f(cx + 15)} ${f(sy + 2)}L${f(cx + 17)} ${f(sy + 16)}L${f(cx + 24)} ${f(sy + 16)}Z" fill="#2f5285" stroke="#1e3557" stroke-width=".8"/><path d="${bibD}" fill="#355c96" stroke="#1e3557" stroke-width="1"/><circle cx="${f(cx - 20)}" cy="${f(sy + 17)}" r="1.8" fill="#eab308"/><circle cx="${f(cx + 20)}" cy="${f(sy + 17)}" r="1.8" fill="#eab308"/>`;
+                        }
+                        return `<path d="${bodyD}" fill="url(#clG)" stroke="${strokeC}" stroke-width="1"/><path d="M${f(cx - 19)} ${f(sy)}Q${f(cx)} ${f(sy + 16)} ${f(cx + 19)} ${f(sy)}" fill="none" stroke="${hsl(clBase, 1.24)}" stroke-width="2.4" stroke-linecap="round"/>`;
+                    })(),
+                    activeFa = hairStyle === "auto" ? pd.fa : pd.faOval || pd.fa,
+                    hairShapes =
+                        hairStyle === "auto" && activeHairC
+                            ? { back: pd.hb, front: pd.hf, maskClip: pd.hf }
+                            : null,
+                    dbHairLayer = (() => {
+                        if (!dbHairSvg || hairStyle === "auto" || hairStyle === "bald") return "";
+                        const eL = P(234),
+                            eR = P(454),
+                            tL = P(127),
+                            tR = P(356),
+                            lEye = P(468),
+                            rEye = P(473),
+                            hcx = (eL.x + eR.x) * 0.5,
+                            hw = Math.max(36, eR.x - eL.x),
+                            topRef = P(10).y - hw * 0.14,
+                            sideRef = (tL.y + tR.y) * 0.5,
+                            sx = (hw * 1.04) / 112,
+                            rawSy = Math.max(20, sideRef - topRef) / 62,
+                            sy = Math.max(sx * 0.86, Math.min(sx * 1.15, rawSy)),
+                            tiltDeg = Math.max(
+                                -16,
+                                Math.min(
+                                    16,
+                                    (Math.atan2(rEye.y - lEye.y, rEye.x - lEye.x) * 180) / Math.PI,
+                                ),
+                            );
+                        return `<g transform="translate(${f(hcx)} ${f(sideRef)}) rotate(${f(tiltDeg)}) scale(${f(sx)} ${f(sy)}) translate(-133 -98)">${dbHairSvg}</g>`;
+                    })(),
                     bridge = [168, 6, 197, 195, 5, 4].map(P),
                     earTopY = (P(33).y + P(263).y) / 2 - 2,
                     earBotY = P(2).y + 4,
@@ -2702,36 +3181,36 @@
                     `<radialGradient id="faG" cx="47%" cy="38%" r="60%"><stop offset="0%" stop-color="${hsl(skin, 1.09)}"/><stop offset="62%" stop-color="${hsl(skin)}"/><stop offset="100%" stop-color="${hsl(skin, 0.8)}"/></radialGradient>` +
                     `<radialGradient id="faRim" cx="50%" cy="45%" r="52%"><stop offset="68%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#1a0d08" stop-opacity=".22"/></radialGradient>` +
                     `<radialGradient id="blG" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="${lc}" stop-opacity=".2"/><stop offset="100%" stop-color="${lc}" stop-opacity="0"/></radialGradient>` +
-                    (hairC
-                        ? `<linearGradient id="hrG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${hsl(hairC, 1.12)}"/><stop offset="55%" stop-color="${hsl(hairC)}"/><stop offset="100%" stop-color="${hsl(hairC, 0.78)}"/></linearGradient>` +
-                          `<radialGradient id="hrHi" cx="44%" cy="22%" r="48%"><stop offset="0%" stop-color="#fff" stop-opacity=".1"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient>`
+                    (activeHairC
+                        ? `<linearGradient id="hrG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${hsl(activeHairC, 1.12)}"/><stop offset="55%" stop-color="${hsl(activeHairC)}"/><stop offset="100%" stop-color="${hsl(activeHairC, 0.78)}"/></linearGradient>` +
+                          `<radialGradient id="hrHi" cx="44%" cy="22%" r="48%"><stop offset="0%" stop-color="#fff" stop-opacity=".12"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient>`
                         : "") +
                     `<linearGradient id="beG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${hsl(beardC, 1.06)}"/><stop offset="100%" stop-color="${hsl(beardC, 0.72)}"/></linearGradient>` +
                     `<filter id="jawSh" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.8"/></filter>` +
                     `<filter id="beSoft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="0.38"/></filter>` +
                     `<clipPath id="mi"><path d="${cr(mi, 1)}"/></clipPath>` +
-                    `<clipPath id="hd"><path d="${pd.fa}"/></clipPath>` +
+                    `<clipPath id="hd"><path d="${activeFa}"/></clipPath>` +
                     `<clipPath id="boC"><path d="${pd.bo}"/></clipPath>` +
                     `<clipPath id="clC"><path d="${pd.cl}"/></clipPath>` +
-                    (hairC ? `<clipPath id="hrC"><path d="${pd.hf}"/></clipPath>` : "") +
+                    (hairShapes?.maskClip ? `<clipPath id="hrC"><path d="${hairShapes.maskClip}"/></clipPath>` : "") +
                     `</defs><g clip-path="url(#cc)">` +
                     `<rect width="200" height="200" fill="url(#bg)"/><rect width="200" height="200" fill="url(#bgg)"/>` +
-                    (hairC
-                        ? `<path d="${pd.hb}" fill="${hsl(hairC, 0.78)}" fill-rule="evenodd"/>`
+                    (hairShapes?.back
+                        ? `<path d="${hairShapes.back}" fill="${hsl(activeHairC, 0.78)}" fill-rule="evenodd"/>`
                         : "") +
                     `<path d="${pd.bo}" fill="url(#nkG)" fill-rule="evenodd"/>` +
-                    `<g clip-path="url(#boC)"><path d="${pd.fa}" fill="#000" opacity=".3" transform="translate(0 4.5)" filter="url(#jawSh)"/></g>` +
-                    `<path d="${pd.cl}" fill="url(#clG)" stroke="${hsl(clBase, 0.68)}" stroke-width="1" fill-rule="evenodd"/>` +
+                    `<g clip-path="url(#boC)"><path d="${activeFa}" fill="#000" opacity=".3" transform="translate(0 4.5)" filter="url(#jawSh)"/></g>` +
+                    clothesSvg +
                     `<g clip-path="url(#clC)"><path d="${pd.bo}" fill="#000" opacity=".18" transform="translate(0 2.5)" filter="url(#jawSh)"/></g>` +
-                    (sideTurn && pd.fs
+                    (hairStyle === "auto" && sideTurn && pd.fs
                         ? `<path d="${pd.fs}" fill="url(#faG)" stroke="${ink}" stroke-opacity=".34" stroke-width="1" fill-rule="evenodd"/>`
                         : "") +
                     earSvg +
-                    `<path d="${pd.fa}" fill="url(#faG)" stroke="${ink}" stroke-opacity="${sideTurn ? ".12" : ".42"}" stroke-width="1.1" stroke-linejoin="round" fill-rule="evenodd"/>` +
+                    `<path d="${activeFa}" fill="url(#faG)" stroke="${ink}" stroke-opacity="${hairStyle === "auto" && sideTurn ? ".12" : ".42"}" stroke-width="1.1" stroke-linejoin="round" fill-rule="evenodd"/>` +
                     `<g clip-path="url(#hd)"><rect width="200" height="200" fill="url(#faRim)"/></g>` +
                     (fb ? beardSvg(fhStyle) : "") +
-                    (hairC
-                        ? `<g clip-path="url(#hd)"><path d="${pd.hf}" fill="#000" opacity=".28" transform="translate(0 3)" fill-rule="evenodd"/></g><path d="${pd.hf}" fill="url(#hrG)" stroke="${hsl(hairC, 0.65)}" stroke-width=".9" stroke-linejoin="round" fill-rule="evenodd"/><g clip-path="url(#hrC)"><rect width="200" height="200" fill="url(#hrHi)"/></g>`
+                    (hairShapes?.front
+                        ? `<g clip-path="url(#hd)"><path d="${hairShapes.front}" fill="#000" opacity=".26" transform="translate(0 3)" fill-rule="evenodd"/></g><path d="${hairShapes.front}" fill="url(#hrG)" stroke="${hsl(activeHairC, 0.65)}" stroke-width=".9" stroke-linejoin="round" fill-rule="evenodd"/><g clip-path="url(#hrC)"><rect width="200" height="200" fill="url(#hrHi)"/></g>`
                         : "") +
                     `<circle cx="${f(P(205).x)}" cy="${f(P(205).y)}" r="12" fill="url(#blG)"/><circle cx="${f(P(425).x)}" cy="${f(P(425).y)}" r="12" fill="url(#blG)"/>` +
                     `<path d="${cr(BL.map(P), 1)}" fill="${brow}" stroke="${brow}" stroke-width="1.3" stroke-linejoin="round"/><path d="${cr(BR.map(P), 1)}" fill="${brow}" stroke="${brow}" stroke-width="1.3" stroke-linejoin="round"/>` +
@@ -2746,14 +3225,18 @@
                     (open
                         ? `<path d="${cr(mi, 1)}" fill="#4e191c"/><g clip-path="url(#mi)"><rect x="${f(tx)}" y="${f(ty)}" width="${f(Math.max(...ix) - tx)}" height="${f((Math.max(...iy) - ty) * 0.45)}" fill="#f9f9fb"/></g>`
                         : `<path d="${cr(mi, 1)}" fill="none" stroke="${hsl(lipC, 0.52)}" stroke-width="1.5" stroke-linejoin="round"/>`) +
+                    dbHairLayer +
                     (showSpecs ? specsSvg(glStyle) : "") +
                     `</g></svg>`;
                 return {
                     svg,
-                    info: `${Math.round(Math.abs(B.th * 57.3))} deg tilt fixed | hair: ${B.hasHair ? "traced" : "none"} | specs: ${showSpecs ? glStyle : "no"} | facial hair: ${fb ? activeBeard : "no"} (${Math.round(B.frac * 100)}% coverage) | mouth: ${open ? "open" : "closed"}`,
-                    sw: [skin, hairC, lipC],
+                    info: `Notoz | ${Math.round(Math.abs(B.th * 57.3))}° tilt | hair: ${hairStyle} | specs: ${showSpecs ? glStyle : "no"} | facial hair: ${fb ? activeBeard : "no"} (${Math.round(B.frac * 100)}%) | cloth: ${clStyle}`,
+                    sw: [skin, activeHairC, lipC],
                     meta: {
+                        engine: "traced",
                         hasHair: B.hasHair,
+                        hairStyle,
+                        clothing: clStyle,
                         glassesDetected: B.glasses,
                         specsShown: showSpecs,
                         activeSpecs: showSpecs ? glStyle : "none",
@@ -2868,6 +3351,35 @@
                     return null;
                 }
             }
+                function extractDiceBearTop(hairStyle, B) {
+                    if (!dbCreateAvatar || !dbAvataaars || !B || !hairStyle || hairStyle === "auto" || hairStyle === "bald") {
+                        return "";
+                    }
+                    const safeHair = B.hairC
+                        ? [B.hairC[0], B.hairC[1], Math.max(0.11, Math.min(0.84, B.hairC[2]))]
+                        : [25, 0.28, 0.18];
+                    const hairHex = hsl2hex(safeHair);
+                    const hatHex = B.clC ? hsl2hex(B.clC) : "5199e4";
+                    const full = dbCreateAvatar(dbAvataaars, {
+                        seed: `notoz-${hairStyle}`,
+                        style: ["default"],
+                        topProbability: 100,
+                        top: [hairStyle],
+                        hairColor: [hairHex],
+                        hatColor: [hatHex],
+                        facialHairProbability: 0,
+                        accessoriesProbability: 0,
+                        clothing: ["shirtCrewNeck"],
+                    }).toString();
+                    const marker = '<g transform="translate(-1)">';
+                    const start = full.indexOf(marker);
+                    if (start < 0) return "";
+                    const bodyStart = start + marker.length;
+                    const end = full.indexOf('</g><g transform="translate(49', bodyStart);
+                    if (end < 0) return "";
+                    return full.slice(bodyStart, end);
+                }
+
                 function renderAvataaars(B, ctl) {
                     const { skin, hairC, clC, lipC, beardC } = B;
                     const skinHex = hsl2hex([
@@ -2892,9 +3404,9 @@
                     const fb =
                         ctl.fh === "on" ? true : ctl.fh === "off" ? false : B.hasBeard;
                     const activeBeard =
-                        ctl.fhStyle === "auto"
+                        ctl.fhStyleDb === "auto"
                             ? B.autoBeardStyle || "full"
-                            : ctl.fhStyle;
+                            : ctl.fhStyleDb;
                     const beardMap = {
                         stubble: "beardLight",
                         goatee: "beardLight",
@@ -2918,7 +3430,7 @@
                         sunglasses: "sunglasses",
                         eyepatch: "eyepatch",
                     };
-                    const accVal = accMap[ctl.glStyle] || "prescription02";
+                    const accVal = accMap[ctl.glStyleDb] || "prescription02";
 
                     const exprPresets = {
                         default: { eyes: "default", eyebrows: "defaultNatural", mouth: "default" },
@@ -2950,7 +3462,7 @@
                         hairColor: [hairHex],
                         hatColor: [clothesHex],
                         clothesColor: [clothesHex],
-                        clothing: [ctl.clStyle || "shirtCrewNeck"],
+                        clothing: [ctl.clStyleDb || "shirtCrewNeck"],
                         topProbability: topChoice === "bald" ? 0 : 100,
                         top: topChoice === "bald" ? ["shortFlat"] : [topChoice],
                         facialHairProbability: fb ? 100 : 0,
@@ -2977,7 +3489,7 @@
                             autoMouth: B.autoMouth,
                             activeEyes: expr.eyes,
                             activeMouth: expr.mouth,
-                            clothing: ctl.clStyle,
+                            clothing: ctl.clStyleDb,
                             glassesDetected: B.glasses,
                             specsShown: showSpecs,
                             activeSpecs: showSpecs ? accVal : "none",
@@ -2997,16 +3509,199 @@
                     };
                 }
 
+                const DB_HAIR_GROUPS = [
+                    {
+                        label: "Short",
+                        items: [
+                            { v: "shortFlat", l: "Short Flat" },
+                            { v: "shortRound", l: "Short Round" },
+                            { v: "shortWaved", l: "Short Waved" },
+                            { v: "shortCurly", l: "Short Curly" },
+                            { v: "theCaesar", l: "Caesar" },
+                            { v: "theCaesarAndSidePart", l: "Side Part" },
+                            { v: "shaggy", l: "Shaggy" },
+                            { v: "shaggyMullet", l: "Mullet" },
+                            { v: "sides", l: "Sides" },
+                            { v: "frizzle", l: "Frizzle" },
+                            { v: "dreads01", l: "Short Dreads" },
+                        ],
+                    },
+                    {
+                        label: "Long & Medium",
+                        items: [
+                            { v: "straight01", l: "Long Straight" },
+                            { v: "straight02", l: "Long Layered" },
+                            { v: "straightAndStrand", l: "Straight + Strand" },
+                            { v: "longButNotTooLong", l: "Shoulder Length" },
+                            { v: "curvy", l: "Long Curvy" },
+                            { v: "curly", l: "Long Curly" },
+                            { v: "bob", l: "Bob" },
+                            { v: "miaWallace", l: "Mia Wallace" },
+                            { v: "bun", l: "Bun" },
+                            { v: "bigHair", l: "Big Hair" },
+                            { v: "fro", l: "Afro" },
+                            { v: "froBand", l: "Afro + Band" },
+                            { v: "dreads", l: "Dreads" },
+                            { v: "frida", l: "Frida" },
+                        ],
+                    },
+                    {
+                        label: "Headwear & Bare",
+                        items: [
+                            { v: "bald", l: "No Hair / Bald" },
+                            { v: "hat", l: "Hat" },
+                            { v: "turban", l: "Turban" },
+                            { v: "hijab", l: "Hijab" },
+                            { v: "winterHat1", l: "Beanie" },
+                        ],
+                    },
+                ];
+
+                const PICK_SCHEMAS = {
+                    engine: {
+                        title: "Avatar style",
+                        items: [
+                            { v: "traced", l: "Notoz Studio" },
+                            { v: "avataaars", l: "DiceBear Avataaars" },
+                        ],
+                    },
+                    hairStyleTraced: {
+                        title: "Hairstyle (Notoz)",
+                        groups: [
+                            { label: "", items: [{ v: "auto", l: "Auto (Traced)" }] },
+                            ...DB_HAIR_GROUPS,
+                        ],
+                    },
+                    clStyleTraced: {
+                        title: "Clothing (Notoz)",
+                        items: [
+                            { v: "auto", l: "Auto (Traced)" },
+                            { v: "tee", l: "Crew Tee" },
+                            { v: "vneck", l: "V-Neck" },
+                            { v: "collar", l: "Collared Shirt" },
+                            { v: "sweater", l: "Cozy Sweater" },
+                            { v: "turtleneck", l: "Turtleneck" },
+                            { v: "hoodie", l: "Hoodie" },
+                            { v: "blazer", l: "Blazer & Shirt" },
+                            { v: "leather", l: "Leather Jacket" },
+                            { v: "denim", l: "Denim Jacket" },
+                            { v: "overall", l: "Overalls" },
+                        ],
+                    },
+                    fhStyleTraced: {
+                        title: "Beard style (Notoz)",
+                        items: [
+                            { v: "auto", l: "Auto (Traced)" },
+                            { v: "stubble", l: "Stubble" },
+                            { v: "goatee", l: "Goatee" },
+                            { v: "full", l: "Full Beard" },
+                            { v: "mustache", l: "Mustache" },
+                            { v: "anchor", l: "Anchor" },
+                        ],
+                    },
+                    glStyleTraced: {
+                        title: "Goggles style (Notoz)",
+                        items: [
+                            { v: "auto", l: "Auto (Optical)" },
+                            { v: "classic", l: "Classic" },
+                            { v: "thin", l: "Thin Wire" },
+                            { v: "bold", l: "Bold Acetate" },
+                            { v: "round", l: "Round" },
+                            { v: "aviator", l: "Aviator" },
+                            { v: "shades", l: "Wayfarer Shades" },
+                            { v: "visor", l: "Cyber Visor" },
+                            { v: "heart", l: "Heart" },
+                            { v: "star", l: "Star" },
+                            { v: "thug", l: "Thug Life" },
+                            { v: "deal", l: "Deal With It" },
+                        ],
+                    },
+                    topStyle: {
+                        title: "Hairstyle (Avataaars)",
+                        groups: [
+                            { label: "", items: [{ v: "auto", l: "Auto (Detected)" }] },
+                            ...DB_HAIR_GROUPS,
+                        ],
+                    },
+                    exprStyle: {
+                        title: "Expression (Avataaars)",
+                        items: [
+                            { v: "auto", l: "Auto (Detected)" },
+                            { v: "default", l: "Default" },
+                            { v: "twinkle", l: "Warm Smile" },
+                            { v: "smile", l: "Open Smile" },
+                            { v: "happy", l: "Happy" },
+                            { v: "serious", l: "Serious" },
+                            { v: "surprised", l: "Surprised" },
+                            { v: "wink", l: "Wink" },
+                        ],
+                    },
+                    clStyleDb: {
+                        title: "Clothing (Avataaars)",
+                        items: [
+                            { v: "shirtCrewNeck", l: "Crew Neck" },
+                            { v: "collarAndSweater", l: "Collar & Sweater" },
+                            { v: "hoodie", l: "Hoodie" },
+                            { v: "blazerAndShirt", l: "Blazer & Shirt" },
+                            { v: "blazerAndSweater", l: "Blazer & Sweater" },
+                            { v: "shirtVNeck", l: "V-Neck" },
+                            { v: "shirtScoopNeck", l: "Scoop Neck" },
+                            { v: "graphicShirt", l: "Graphic Tee" },
+                            { v: "overall", l: "Overall" },
+                        ],
+                    },
+                    fhStyleDb: {
+                        title: "Beard style (Avataaars)",
+                        items: [
+                            { v: "auto", l: "Auto (Detected)" },
+                            { v: "stubble", l: "Light Beard" },
+                            { v: "full", l: "Medium Beard" },
+                            { v: "majestic", l: "Majestic Beard" },
+                            { v: "mustache", l: "Fancy Mustache" },
+                            { v: "magnum", l: "Magnum Mustache" },
+                        ],
+                    },
+                    glStyleDb: {
+                        title: "Frame style (Avataaars)",
+                        items: [
+                            { v: "auto", l: "Auto" },
+                            { v: "classic", l: "Prescription" },
+                            { v: "thin", l: "Thin Frame" },
+                            { v: "round", l: "Round" },
+                            { v: "bold", l: "Bold (Kurt)" },
+                            { v: "aviator", l: "Wayfarers" },
+                            { v: "sunglasses", l: "Sunglasses" },
+                            { v: "eyepatch", l: "Eyepatch" },
+                        ],
+                    },
+                };
+
+                const ctlState = {
+                    engine: "traced",
+                    eyeK: 1.2,
+                    hairStyleTraced: "auto",
+                    clStyleTraced: "auto",
+                    fhStyleTraced: "auto",
+                    glStyleTraced: "auto",
+                    topStyle: "auto",
+                    exprStyle: "auto",
+                    clStyleDb: "shirtCrewNeck",
+                    fhStyleDb: "auto",
+                    glStyleDb: "auto",
+                    fh: "auto",
+                    gl: "auto",
+                };
+
+                function pickLabel(key, val) {
+                    const sc = PICK_SCHEMAS[key];
+                    if (!sc) return val;
+                    const list = sc.items || (sc.groups || []).flatMap((g) => g.items);
+                    return list.find((x) => x.v === val)?.l || val;
+                }
+
                 const getControls = () => ({
-                    engine: $("engine").value,
-                    topStyle: $("topStyle").value,
-                    exprStyle: $("exprStyle").value,
-                    clStyle: $("clStyle").value,
+                    ...ctlState,
                     eyeK: +$("eyeK").value,
-                    fh: $("fh").value,
-                    fhStyle: $("fhStyle").value,
-                    gl: $("gl").value,
-                    glStyle: $("glStyle").value,
                 });
             const getUiInfo = () => ({
                 theme: document.documentElement.getAttribute("data-ui") || "ios",
@@ -3017,28 +3712,62 @@
             saveFlightLog(loadFlightLog());
 
             function syncControlRows() {
-                const isDb = $("engine").value === "avataaars";
+                const isDb = ctlState.engine === "avataaars";
                 document
                     .querySelectorAll(".av-db-only")
                     .forEach((el) => el.classList.toggle("av-row-hidden", !isDb));
                 document
                     .querySelectorAll(".av-traced-only")
                     .forEach((el) => el.classList.toggle("av-row-hidden", isDb));
-                $("fhStyle").disabled = $("fh").value === "off";
-                $("glStyle").disabled = $("gl").value === "off";
+                for (const key of Object.keys(PICK_SCHEMAS)) {
+                    const valEl = $(`val-${key}`);
+                    if (valEl) valEl.textContent = pickLabel(key, ctlState[key]);
+                }
+                document.querySelectorAll("[data-seg]").forEach((seg) => {
+                    const k = seg.dataset.seg;
+                    seg.querySelectorAll(".av-seg-btn").forEach((b) => {
+                        const on = b.dataset.val === ctlState[k];
+                        b.classList.toggle("on", on);
+                        b.setAttribute("aria-checked", String(on));
+                    });
+                });
+                const fhOff = ctlState.fh === "off";
+                const glOff = ctlState.gl === "off";
+                document
+                    .querySelector('[data-pick="fhStyleTraced"]')
+                    ?.classList.toggle("av-disabled", fhOff);
+                document
+                    .querySelector('[data-pick="fhStyleDb"]')
+                    ?.classList.toggle("av-disabled", fhOff);
+                document
+                    .querySelector('[data-pick="glStyleTraced"]')
+                    ?.classList.toggle("av-disabled", glOff);
+                document
+                    .querySelector('[data-pick="glStyleDb"]')
+                    ?.classList.toggle("av-disabled", glOff);
             }
 
             async function draw() {
                 syncControlRows();
                 if (!cache) return;
                 const ctl = getControls();
-                if (ctl.engine === "avataaars" && (!dbCreateAvatar || !dbAvataaars)) {
-                    await ensureDiceBear();
+                const needDb =
+                    ctl.engine === "avataaars" ||
+                    (ctl.hairStyleTraced &&
+                        ctl.hairStyleTraced !== "auto" &&
+                        ctl.hairStyleTraced !== "bald");
+                if (needDb && (!dbCreateAvatar || !dbAvataaars)) {
+                    st(ctl.engine === "avataaars" ? "Loading Avataaars..." : "Loading hairstyle...");
+                    await ensureDiceBear([]);
                 }
                 const tPrep0 = performance.now();
                 const hadB = !!cache.B;
                 cache.B = cache.B || prepare(cache);
                 const tPrep1 = performance.now();
+                const dbHairSvg =
+                    ctl.engine !== "avataaars"
+                        ? extractDiceBearTop(ctl.hairStyleTraced, cache.B)
+                        : "";
                 const r =
                     ctl.engine === "avataaars"
                         ? renderAvataaars(cache.B, ctl)
@@ -3046,9 +3775,12 @@
                               cache.B,
                               ctl.eyeK,
                               ctl.fh,
-                              ctl.fhStyle,
+                              ctl.fhStyleTraced,
                               ctl.gl,
-                              ctl.glStyle,
+                              ctl.glStyleTraced,
+                              ctl.clStyleTraced,
+                              ctl.hairStyleTraced,
+                              dbHairSvg,
                           );
                 const tRend1 = performance.now();
                 if (!hadB || !lastTimings) {
@@ -3375,6 +4107,7 @@
                     closePop();
                 if ($("donatePop").classList.contains("open")) closeDonatePop();
                 if ($("confirmPop").classList.contains("open")) closePopModal($("confirmPop"));
+                if ($("pickDropdown").classList.contains("open")) closePickerMenu();
             });
             function resetFeedbackUi() {
                 ftRating = null;
@@ -3763,15 +4496,188 @@
                 clearTimeout(donateTimer);
                 openPopModal($("donatePop"), $("bDonBtn"));
             };
-            $("engine").onchange = draw;
-            $("topStyle").onchange = draw;
-            $("exprStyle").onchange = draw;
-            $("clStyle").onchange = draw;
-            $("eyeK").oninput = draw;
-            $("fh").onchange = draw;
-            $("fhStyle").onchange = draw;
-            $("gl").onchange = draw;
-            $("glStyle").onchange = draw;
+            let activePickAnchor = null;
+
+            function closePickerMenu() {
+                const menu = $("pickDropdown");
+                if (!menu) return;
+                menu.classList.remove("open", "is-open");
+                menu.setAttribute("aria-hidden", "true");
+                delete menu.dataset.pickKey;
+                if (activePickAnchor) {
+                    activePickAnchor.setAttribute("aria-expanded", "false");
+                    activePickAnchor = null;
+                }
+            }
+
+            function positionPickerDropdown(menu, anchorEl) {
+                const margin = 8;
+                const gap = 6;
+                const vp = window.visualViewport;
+                const vpLeft = vp?.offsetLeft || 0;
+                const vpTop = vp?.offsetTop || 0;
+                const vpRight = vpLeft + (vp?.width || window.innerWidth);
+                const vpBottom = vpTop + (vp?.height || window.innerHeight);
+
+                const rightEl = anchorEl.querySelector(".av-pick-right") || anchorEl;
+                const rowRect = anchorEl.getBoundingClientRect();
+                const anchorRect = rightEl.getBoundingClientRect();
+
+                menu.style.maxWidth = `${Math.max(170, Math.min(292, vpRight - vpLeft - margin * 2))}px`;
+                menu.style.maxHeight = "";
+                menu.style.overflowY = "";
+
+                const menuWidth = menu.offsetWidth || 210;
+                const menuHeight = menu.offsetHeight || 180;
+                const spaceBelow = vpBottom - rowRect.bottom - gap - margin;
+                const spaceAbove = rowRect.top - vpTop - gap - margin;
+                const fitsBelow = menuHeight <= spaceBelow;
+                const fitsAbove = menuHeight <= spaceAbove;
+                const openAbove = !fitsBelow && (fitsAbove || spaceAbove > spaceBelow);
+                const availH = Math.max(110, Math.min(340, openAbove ? spaceAbove : spaceBelow));
+
+                menu.classList.remove("direction-up", "direction-down");
+                menu.classList.add(openAbove ? "direction-up" : "direction-down");
+
+                const anchorX = anchorRect.left + anchorRect.width / 2;
+                let left = rowRect.right - menuWidth - 4;
+                left = Math.max(vpLeft + margin, Math.min(left, vpRight - menuWidth - margin));
+
+                if (openAbove) {
+                    menu.style.top = `${Math.max(vpTop + margin, rowRect.top - Math.min(menuHeight, availH) - gap)}px`;
+                } else {
+                    menu.style.top = `${Math.min(vpBottom - Math.min(menuHeight, availH) - margin, rowRect.bottom + gap)}px`;
+                }
+
+                menu.style.left = `${left}px`;
+                menu.style.maxHeight = `${availH}px`;
+                menu.style.overflowY = menuHeight > availH ? "auto" : "";
+                menu.style.setProperty("--origin-x", `${Math.max(0, Math.min(100, ((anchorX - left) / menuWidth) * 100))}%`);
+            }
+
+            function openPickerMenu(key, sourceEl) {
+                const menu = $("pickDropdown");
+                const schema = PICK_SCHEMAS[key];
+                if (!menu || !schema) return;
+                if (menu.classList.contains("open") && menu.dataset.pickKey === key) {
+                    closePickerMenu();
+                    return;
+                }
+                closePickerMenu();
+
+                const listEl = $("pickDropdownList");
+                listEl.innerHTML = "";
+                const cur = ctlState[key];
+                let groups = schema.groups || [{ label: "", items: schema.items || [] }];
+                if (key === "hairStyleTraced" || key === "topStyle") {
+                    const pref = cache?.B?.hairPref;
+                    const autoGrp = groups.filter((g) => !g.label);
+                    const shortGrp = groups.find((g) => g.label === "Short");
+                    const longGrp = groups.find((g) => g.label === "Long & Medium");
+                    const otherGrps = groups.filter(
+                        (g) => g.label && g.label !== "Short" && g.label !== "Long & Medium",
+                    );
+                    if (pref === "long" && longGrp && shortGrp) {
+                        groups = [
+                            ...autoGrp,
+                            { ...longGrp, label: "Long & Medium (Suggested)" },
+                            shortGrp,
+                            ...otherGrps,
+                        ];
+                    } else if (pref === "short" && shortGrp && longGrp) {
+                        groups = [
+                            ...autoGrp,
+                            { ...shortGrp, label: "Short (Suggested)" },
+                            longGrp,
+                            ...otherGrps,
+                        ];
+                    }
+                }
+                let selectedBtn = null;
+                for (const grp of groups) {
+                    if (grp.label) {
+                        const h = document.createElement("div");
+                        h.className = "av-menu-group";
+                        h.textContent = grp.label;
+                        listEl.appendChild(h);
+                    }
+                    for (const it of grp.items) {
+                        const btn = document.createElement("button");
+                        btn.type = "button";
+                        btn.className = "btn av-menu-item" + (it.v === cur ? " on" : "");
+                        btn.setAttribute("role", "menuitemradio");
+                        btn.setAttribute("aria-checked", String(it.v === cur));
+                        const lbl = document.createElement("span");
+                        lbl.textContent = it.l;
+                        btn.appendChild(lbl);
+                        btn.insertAdjacentHTML(
+                            "beforeend",
+                            '<svg class="av-menu-check" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg>',
+                        );
+                        btn.onclick = (e) => {
+                            e.stopPropagation();
+                            ctlState[key] = it.v;
+                            closePickerMenu();
+                            draw();
+                        };
+                        if (it.v === cur) selectedBtn = btn;
+                        listEl.appendChild(btn);
+                    }
+                }
+                menu.dataset.pickKey = key;
+                activePickAnchor = sourceEl;
+                sourceEl.setAttribute("aria-expanded", "true");
+                menu.setAttribute("aria-label", schema.title);
+                positionPickerDropdown(menu, sourceEl);
+                menu.classList.add("open", "is-open");
+                menu.setAttribute("aria-hidden", "false");
+                if (selectedBtn) {
+                    requestAnimationFrame(() => selectedBtn.scrollIntoView({ block: "nearest" }));
+                }
+            }
+
+            document.addEventListener("pointerdown", (e) => {
+                const menu = $("pickDropdown");
+                if (!menu || !menu.classList.contains("open")) return;
+                if (menu.contains(e.target)) return;
+                if (e.target.closest?.("[data-pick]")) return;
+                closePickerMenu();
+            });
+            window.addEventListener("resize", () => {
+                const menu = $("pickDropdown");
+                if (menu?.classList.contains("open") && activePickAnchor) {
+                    positionPickerDropdown(menu, activePickAnchor);
+                }
+            });
+            document.querySelectorAll("[data-pick]").forEach((row) => {
+                row.setAttribute("aria-haspopup", "menu");
+                row.setAttribute("aria-expanded", "false");
+                const open = (e) => {
+                    e?.stopPropagation?.();
+                    if (row.classList.contains("av-disabled")) return;
+                    openPickerMenu(row.dataset.pick, row);
+                };
+                row.addEventListener("click", open);
+                row.addEventListener("keydown", (e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        open(e);
+                    }
+                });
+            });
+            document.querySelectorAll("[data-seg]").forEach((seg) => {
+                const key = seg.dataset.seg;
+                seg.addEventListener("click", (e) => {
+                    const btn = e.target.closest("[data-val]");
+                    if (!btn) return;
+                    ctlState[key] = btn.dataset.val;
+                    draw();
+                });
+            });
+            $("eyeK").oninput = () => {
+                ctlState.eyeK = +$("eyeK").value;
+                draw();
+            };
             function applyModeFromHost(mode) {
                 const root = document.documentElement;
                 window.__avHostTheme = mode || null;
@@ -3837,7 +4743,7 @@
             }
             const initEngine = urlParams.get("engine");
             if (initEngine === "avataaars" || initEngine === "traced") {
-                $("engine").value = initEngine;
+                ctlState.engine = initEngine;
             }
             syncControlRows();
             syncEmbedActionUi();
@@ -3914,21 +4820,12 @@
                             $("fileLabelText").textContent = d.uploadLabel;
                         if (typeof d.useLabel === "string") $("bUse").textContent = d.useLabel;
                         syncEmbedActionUi();
-                        const ctlKeys = [
-                            "engine",
-                            "topStyle",
-                            "exprStyle",
-                            "clStyle",
-                            "eyeK",
-                            "fh",
-                            "fhStyle",
-                            "gl",
-                            "glStyle",
-                        ];
+                        const ctlKeys = Object.keys(ctlState);
                         let dirty = false;
                         for (const k of ctlKeys) {
-                            if (d[k] !== undefined && $(k)) {
-                                $(k).value = String(d[k]);
+                            if (d[k] !== undefined) {
+                                ctlState[k] = k === "eyeK" ? +d[k] : String(d[k]);
+                                if (k === "eyeK" && $("eyeK")) $("eyeK").value = ctlState.eyeK;
                                 dirty = true;
                             }
                         }
@@ -3977,7 +4874,7 @@
             postToParent({
                 type: "BIT_AVATAR_READY",
                 embedded: isEmbed,
-                engine: $("engine").value,
+                engine: ctlState.engine,
                 hasCameraApi: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
             });
         </script>

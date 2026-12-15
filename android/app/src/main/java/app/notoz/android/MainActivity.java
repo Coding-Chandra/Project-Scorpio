@@ -736,7 +736,7 @@ public class MainActivity extends BridgeActivity {
                 runOnUiThread(() -> {
                     try {
                         Intent sendIntent = new Intent(Intent.ACTION_SEND);
-                        sendIntent.setType("application/json");
+                        sendIntent.setType("message/rfc822");
                         sendIntent.putExtra(Intent.EXTRA_EMAIL, new String[]{targetEmail});
                         sendIntent.putExtra(Intent.EXTRA_SUBJECT, mailSubject);
                         sendIntent.putExtra(Intent.EXTRA_TEXT, mailBody);
@@ -744,14 +744,18 @@ public class MainActivity extends BridgeActivity {
                         sendIntent.setClipData(android.content.ClipData.newRawUri("", contentUri));
                         sendIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
-                        Intent mailSelector = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"));
-                        sendIntent.setSelector(mailSelector);
+                        android.content.pm.PackageManager pm = getPackageManager();
+                        if (pm.queryIntentActivities(sendIntent, 0).isEmpty()) {
+                            sendIntent.setType("*/*");
+                        }
 
-                        try {
+                        if (!pm.queryIntentActivities(sendIntent, 0).isEmpty()) {
                             startActivity(Intent.createChooser(sendIntent, "Send Diagnostic Report"));
-                        } catch (android.content.ActivityNotFoundException noMailApp) {
-                            sendIntent.setSelector(null);
-                            startActivity(Intent.createChooser(sendIntent, "Send Diagnostic Report"));
+                        } else {
+                            Intent mailtoIntent = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + Uri.encode(targetEmail)));
+                            mailtoIntent.putExtra(Intent.EXTRA_SUBJECT, mailSubject);
+                            mailtoIntent.putExtra(Intent.EXTRA_TEXT, mailBody);
+                            startActivity(Intent.createChooser(mailtoIntent, "Send Diagnostic Report"));
                         }
                     } catch (Exception launchErr) {
                         Toast.makeText(MainActivity.this, "Could not open mail app: " + launchErr.getMessage(), Toast.LENGTH_LONG).show();

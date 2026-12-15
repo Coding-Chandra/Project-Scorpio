@@ -725,6 +725,40 @@ h2:nth-of-type(2) { animation-delay: 0.15s; }
 
 </div>
 
+<div id="tabbarAppearanceSection">
+  <h2>Tab Bar Appearance</h2>
+  <div class="card" role="radiogroup" aria-label="Tab Bar Appearance">
+    <div
+      class="row"
+      id="tabbar-mode-ai"
+      role="radio"
+      tabindex="0"
+      aria-checked="true"
+      onclick="setTabBarAppearance('ai-dynamic')"
+      onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setTabBarAppearance('ai-dynamic');}">
+      <div class="filter-option-copy">
+        <span class="label">AI Dynamic <span style="opacity:.65;font-size:12px;">(Default)</span></span>
+        <span class="filter-option-description">Automatically manages flowing gradients and accent colours while the mic is in use.</span>
+      </div>
+      <span class="check"></span>
+    </div>
+    <div
+      class="row"
+      id="tabbar-mode-theme"
+      role="radio"
+      tabindex="0"
+      aria-checked="false"
+      onclick="setTabBarAppearance('theme-reactive')"
+      onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setTabBarAppearance('theme-reactive');}">
+      <div class="filter-option-copy">
+        <span class="label">Theme Reactive</span>
+        <span class="filter-option-description">Inherits your active theme (MD3E, Nothing, iOS) and colour seed immediately.</span>
+      </div>
+      <span class="check"></span>
+    </div>
+  </div>
+</div>
+
 <script>
 /* =====================================================
    STATE & RESTORE
@@ -738,6 +772,7 @@ const MONET_KEY = "md3e-monet-enabled";
 const LG_FILTER_KEY = "notozApp_lg_filter_enabled";
 const LG_ENGINE_KEY = "notozApp_lg_engine";
 const GLISSE_READABLE_KEY = "notozApp_glisse_readability_enabled";
+const TABBAR_APPEARANCE_KEY = "notozApp_tabbar_appearance";
 const LEGACY_LG_FILTER_KEY = "notozApp_lg_filter_all_themes";
 if (localStorage.getItem(LG_FILTER_KEY) === null) {
   const legacyValue = localStorage.getItem(LEGACY_LG_FILTER_KEY);
@@ -753,6 +788,43 @@ applyUI(ui);
 applyMode(mode);
 applySeed(seed);
 applyLGFilter(localStorage.getItem(LG_FILTER_KEY) === "true");
+syncTabBarAppearanceUI();
+
+function getTabBarAppearance() {
+  try {
+    return localStorage.getItem(TABBAR_APPEARANCE_KEY) === "theme-reactive"
+      ? "theme-reactive"
+      : "ai-dynamic";
+  } catch (_) {
+    return "ai-dynamic";
+  }
+}
+
+function syncTabBarAppearanceUI() {
+  const mode = getTabBarAppearance();
+  const aiRow = document.getElementById("tabbar-mode-ai");
+  const themeRow = document.getElementById("tabbar-mode-theme");
+  if (aiRow) {
+    aiRow.classList.toggle("selected", mode === "ai-dynamic");
+    aiRow.setAttribute("aria-checked", String(mode === "ai-dynamic"));
+  }
+  if (themeRow) {
+    themeRow.classList.toggle("selected", mode === "theme-reactive");
+    themeRow.setAttribute("aria-checked", String(mode === "theme-reactive"));
+  }
+}
+
+function setTabBarAppearance(mode) {
+  const next = mode === "theme-reactive" ? "theme-reactive" : "ai-dynamic";
+  try {
+    localStorage.setItem(TABBAR_APPEARANCE_KEY, next);
+  } catch (_) {}
+  syncTabBarAppearanceUI();
+  window.parent.postMessage(
+    { type: "SET_TABBAR_APPEARANCE", mode: next },
+    window.location.origin
+  );
+}
 
 /* =====================================================
    FUNCTIONS
@@ -967,6 +1039,9 @@ window.addEventListener("storage", (e) => {
   }
   if (e.key === SEED_KEY || e.key === MONET_KEY) {
     applySeed(localStorage.getItem(SEED_KEY) || "#6750A4");
+  }
+  if (e.key === TABBAR_APPEARANCE_KEY) {
+    syncTabBarAppearanceUI();
   }
 });
 

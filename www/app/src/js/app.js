@@ -901,7 +901,7 @@ const app = {
         this.currentUser = {
             id: session.user.id,
             email: session.user.email || '',
-            name: (session.user.user_metadata?.display_name || session.user.user_metadata?.name) ||
+            name: (session.user.user_metadata?.full_name || session.user.user_metadata?.name) ||
                 (session.user.email ? session.user.email.split('@')[0] : '')
         };
         this.updateAccountUI();
@@ -2174,6 +2174,7 @@ app.renderEditor = function () {
 };
 
 app.renderMobileNav = function () {
+    this.syncUniNavBar?.();
     const bar = document.getElementById('mobileNavBar');
     if (!bar || !this.ui.isMobile) return;
 
@@ -2224,6 +2225,10 @@ app.renderMobileNav = function () {
                 </button>
             </div>
         `;
+    }
+
+    if (typeof this.bindExperimentalMobileNavTitle === 'function') {
+        this.bindExperimentalMobileNavTitle(bar);
     }
 
 };
@@ -3314,7 +3319,7 @@ app.openNoteActionsMenu = function (ev, noteId) {
     const note = this.getActiveNote();
     const moveBtn = menu.querySelector('#moveNoteBtn');
     if (moveBtn) {
-        moveBtn.style.display = this.activeFolderId === 'all' ? 'none' : '';
+        moveBtn.style.display = '';
     }
     const pinBtn = menu.querySelector('#pinBtn');
     if (note && pinBtn) {
@@ -3630,6 +3635,7 @@ app.goToMobileView = function (view) {
 
     this.ui.mobileViewDirection = this.getMobileViewDirection(previousView, view);
     this.ui.mobileView = view;
+    document.body.classList.remove('exp-uni-nav-collapsed');
     this.updateLayout();
 };
 
@@ -3650,6 +3656,7 @@ function setActiveFolder(id) {
     app.renderNotesList();
     app.renderEditor();
     if (app.ui.isMobile) {
+        app.renderMobileNav();
         app.goToMobileView('notes');
     }
 }
@@ -5151,6 +5158,10 @@ app.decryptVisibleNotesOnly = async function () {
         await DecryptQueue.priorityFull(this.activeNoteId);
     }
 
+    if (typeof this.bindExperimentalMobileNavTitle === 'function') {
+        this.bindExperimentalMobileNavTitle(bar);
+    }
+
 };
 
 // ============================================================================
@@ -5587,6 +5598,911 @@ if (typeof window.__NOTOZ_SYNC_HUD === 'function') {
 // Expose on window for Capacitor native bridge & external integrations
 window.app = app;
 window.BackHandler = BackHandler;
+
+// ============================================================================
+// EXPERIMENTAL MOBILE NAVIGATION (Option 2: Folder Switcher, Option 4: Quick-Jump)
+// ============================================================================
+(function initExperimentalMobileNav() {
+    const FOLDER_SWITCHER_KEY = 'notozApp_exp_folder_switcher';
+    const QUICK_JUMP_KEY = 'notozApp_exp_quick_jump';
+    const UNI_NAV_KEY = 'notozApp_exp_uni_nav';
+    const SHEET_ID = 'notozExpNavSheet';
+    const UNI_NAV_ID = 'notozUniNavBar';
+
+    const isFolderSwitcherOn = () => localStorage.getItem(FOLDER_SWITCHER_KEY) === 'true';
+    const isQuickJumpOn = () => localStorage.getItem(QUICK_JUMP_KEY) === 'true';
+    const isUniNavOn = () => localStorage.getItem(UNI_NAV_KEY) === 'true';
+
+    function closeExpNavSheet() {
+        const sheet = document.getElementById(SHEET_ID);
+        document.body.classList.remove('exp-sheet-open');
+        if (!sheet) return;
+        const panel = sheet.querySelector('.exp-nav-panel');
+        if (panel) {
+            panel.classList.remove('is-dragging');
+            panel.style.transform = '';
+        }
+        sheet.classList.remove('open');
+        sheet.setAttribute('aria-hidden', 'true');
+        setTimeout(() => {
+            if (!sheet.classList.contains('open')) {
+                sheet.hidden = true;
+            }
+        }, 320);
+    }
+
+    function bindSheetDrag(sheet, panel) {
+        if (!sheet || !panel || panel.dataset.dragBound === '1') return;
+        panel.dataset.dragBound = '1';
+
+        const bodyEl = panel.querySelector('.exp-nav-body');
+        let dragging = false;
+        let startY = 0;
+        let currentOffset = 0;
+        let lastY = 0;
+        let lastTime = 0;
+        let velocityY = 0;
+        let activePointerId = null;
+
+        panel.addEventListener('pointerdown', (e) => {
+            if (!sheet.classList.contains('open')) return;
+            if (e.target.closest('button, a, input')) return;
+
+            const inHandleOrHeader = Boolean(e.target.closest('.exp-nav-handle, .exp-nav-header'));
+            const atScrollTop = !bodyEl || bodyEl.scrollTop <= 0;
+            if (!inHandleOrHeader && !atScrollTop) return;
+
+            dragging = true;
+            activePointerId = e.pointerId;
+            startY = e.clientY;
+            lastY = e.clientY;
+            lastTime = performance.now();
+            velocityY = 0;
+            currentOffset = 0;
+            panel.classList.add('is-dragging');
+            try { panel.setPointerCapture(e.pointerId); } catch (_) {}
+        });
+
+        panel.addEventListener('pointermove', (e) => {
+            if (!dragging || e.pointerId !== activePointerId) return;
+            const dy = e.clientY - startY;
+
+            // If inside scrollable body and user is scrolling down into content, release drag
+            if (dy < -4 && !e.target.closest('.exp-nav-handle, .exp-nav-header') && bodyEl && bodyEl.scrollHeight > bodyEl.clientHeight) {
+                dragging = false;
+                panel.classList.remove('is-dragging');
+                panel.style.transform = '';
+                try { panel.releasePointerCapture(e.pointerId); } catch (_) {}
+                return;
+            }
+
+            const now = performance.now();
+            const dt = Math.max(1, now - lastTime);
+            velocityY = (e.clientY - lastY) / dt;
+            lastY = e.clientY;
+            lastTime = now;
+
+            let nextOffset = dy;
+            if (nextOffset < 0) {
+                // Subtle upward elastic resistance
+                nextOffset = nextOffset * 0.22;
+            }
+            currentOffset = nextOffset;
+            panel.style.transform = `translate3d(0, ${Math.round(nextOffset)}px, 0)`;
+        });
+
+        const finishDrag = (e) => {
+            if (!dragging || (e && e.pointerId !== activePointerId)) return;
+            dragging = false;
+            panel.classList.remove('is-dragging');
+            try { panel.releasePointerCapture(activePointerId); } catch (_) {}
+            activePointerId = null;
+
+            const panelHeight = Math.max(200, panel.getBoundingClientRect().height);
+            const ratio = currentOffset / panelHeight;
+
+            if (velocityY > 0.55 || ratio > 0.35) {
+                closeExpNavSheet();
+                return;
+            }
+            panel.style.transform = '';
+        };
+
+        panel.addEventListener('pointerup', finishDrag);
+        panel.addEventListener('pointercancel', finishDrag);
+    }
+
+    function ensureSheet() {
+        let sheet = document.getElementById(SHEET_ID);
+        if (sheet) return sheet;
+
+        sheet = document.createElement('div');
+        sheet.id = SHEET_ID;
+        sheet.className = 'exp-nav-sheet';
+        sheet.hidden = true;
+        sheet.setAttribute('aria-hidden', 'true');
+        sheet.setAttribute('role', 'dialog');
+        sheet.setAttribute('aria-modal', 'true');
+        sheet.innerHTML = `
+            <div class="exp-nav-backdrop" data-exp-close="1"></div>
+            <div class="exp-nav-panel">
+                <div class="exp-nav-handle" aria-hidden="true"><span></span></div>
+                <div class="exp-nav-header">
+                    <h3 class="exp-nav-title" id="expNavSheetTitle">Switch Folder</h3>
+                    <button type="button" class="exp-nav-close" data-exp-close="1" aria-label="Close">Done</button>
+                </div>
+                <div class="exp-nav-body" id="expNavSheetBody"></div>
+            </div>
+        `;
+        sheet.addEventListener('click', (e) => {
+            if (e.target.closest('[data-exp-close]')) {
+                closeExpNavSheet();
+            }
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && sheet.classList.contains('open')) {
+                closeExpNavSheet();
+            }
+        });
+        document.body.appendChild(sheet);
+        bindSheetDrag(sheet, sheet.querySelector('.exp-nav-panel'));
+        return sheet;
+    }
+
+    const FOLDER_POPOVER_ID = 'notozExpFolderPopover';
+
+    function closeFolderPopover() {
+        const pop = document.getElementById(FOLDER_POPOVER_ID);
+        const titleEl = document.querySelector('#mobileNavBar .mobile-nav-title');
+        if (titleEl) {
+            titleEl.classList.remove('is-open');
+            titleEl.setAttribute('aria-expanded', 'false');
+        }
+        if (!pop) return;
+        const panel = pop.querySelector('.exp-folder-popover-panel');
+        if (panel) {
+            panel.classList.remove('is-dragging');
+            panel.style.transform = '';
+        }
+        pop.classList.remove('open');
+        pop.setAttribute('aria-hidden', 'true');
+        setTimeout(() => {
+            if (!pop.classList.contains('open')) {
+                pop.hidden = true;
+            }
+        }, 300);
+    }
+
+    function bindFolderPopoverDrag(pop, panel) {
+        if (!pop || !panel || panel.dataset.dragBound === '1') return;
+        panel.dataset.dragBound = '1';
+
+        const listEl = panel.querySelector('.exp-folder-popover-list');
+        let dragging = false;
+        let startY = 0;
+        let currentOffset = 0;
+        let lastY = 0;
+        let lastTime = 0;
+        let velocityY = 0;
+        let activePointerId = null;
+
+        panel.addEventListener('pointerdown', (e) => {
+            if (!pop.classList.contains('open')) return;
+            if (e.target.closest('button, a, input')) return;
+
+            const inHandleOrHeader = Boolean(e.target.closest('.exp-folder-handle, .exp-folder-popover-header'));
+            const atScrollEnd = !listEl || (listEl.scrollTop + listEl.clientHeight >= listEl.scrollHeight - 2);
+            if (!inHandleOrHeader && !atScrollEnd) return;
+
+            dragging = true;
+            activePointerId = e.pointerId;
+            startY = e.clientY;
+            lastY = e.clientY;
+            lastTime = performance.now();
+            velocityY = 0;
+            currentOffset = 0;
+            panel.classList.add('is-dragging');
+            try { panel.setPointerCapture(e.pointerId); } catch (_) {}
+        });
+
+        panel.addEventListener('pointermove', (e) => {
+            if (!dragging || e.pointerId !== activePointerId) return;
+            const dy = e.clientY - startY;
+
+            const now = performance.now();
+            const dt = Math.max(1, now - lastTime);
+            velocityY = (e.clientY - lastY) / dt;
+            lastY = e.clientY;
+            lastTime = now;
+
+            let nextOffset = dy;
+            if (nextOffset > 0) {
+                // Subtle downward elastic rubber-band
+                nextOffset = nextOffset * 0.22;
+            }
+            currentOffset = nextOffset;
+            panel.style.transform = `translate3d(-50%, ${Math.round(nextOffset)}px, 0)`;
+        });
+
+        const finishDrag = (e) => {
+            if (!dragging || (e && e.pointerId !== activePointerId)) return;
+            dragging = false;
+            panel.classList.remove('is-dragging');
+            try { panel.releasePointerCapture(activePointerId); } catch (_) {}
+            activePointerId = null;
+
+            const panelHeight = Math.max(160, panel.getBoundingClientRect().height);
+            const upRatio = -currentOffset / panelHeight;
+
+            if (velocityY < -0.55 || upRatio > 0.35) {
+                closeFolderPopover();
+                return;
+            }
+            panel.style.transform = '';
+        };
+
+        panel.addEventListener('pointerup', finishDrag);
+        panel.addEventListener('pointercancel', finishDrag);
+    }
+
+    function ensureFolderPopover() {
+        let pop = document.getElementById(FOLDER_POPOVER_ID);
+        if (pop) return pop;
+
+        pop = document.createElement('div');
+        pop.id = FOLDER_POPOVER_ID;
+        pop.className = 'exp-folder-popover';
+        pop.hidden = true;
+        pop.setAttribute('aria-hidden', 'true');
+        pop.setAttribute('role', 'dialog');
+        pop.setAttribute('aria-label', 'Choose Folder');
+        pop.innerHTML = `
+            <div class="exp-folder-popover-panel" id="expFolderPopoverPanel">
+                <div class="exp-folder-popover-header">Choose Folder</div>
+                <div class="exp-nav-list exp-folder-popover-list" id="expFolderPopoverList"></div>
+                <div class="exp-nav-handle exp-folder-handle" aria-hidden="true"><span></span></div>
+            </div>
+        `;
+        document.addEventListener('pointerdown', (e) => {
+            if (!pop.classList.contains('open')) return;
+            if (e.target.closest('#expFolderPopoverPanel') || e.target.closest('#mobileNavBar .mobile-nav-title')) {
+                return;
+            }
+            closeFolderPopover();
+        }, true);
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && pop.classList.contains('open')) {
+                closeFolderPopover();
+            }
+        });
+        document.body.appendChild(pop);
+        bindFolderPopoverDrag(pop, pop.querySelector('.exp-folder-popover-panel'));
+        return pop;
+    }
+
+    function openFolderSwitcherSheet(anchorEl) {
+        const pop = ensureFolderPopover();
+        if (pop.classList.contains('open')) {
+            closeFolderPopover();
+            return;
+        }
+        const panel = document.getElementById('expFolderPopoverPanel');
+        const listEl = document.getElementById('expFolderPopoverList');
+        if (!panel || !listEl) return;
+
+        listEl.innerHTML = '';
+
+        const allCount = Array.isArray(app.notes) ? app.notes.filter(n => !n.deleted).length : 0;
+        const folderEntries = [
+            { id: 'all', name: 'All Notes', count: allCount },
+            ...(Array.isArray(app.folders) ? app.folders : []).map((f) => ({
+                id: f.id,
+                name: f.name || 'Untitled Folder',
+                count: Array.isArray(app.notes)
+                    ? app.notes.filter(n => !n.deleted && n.folder_id === f.id).length
+                    : 0,
+                locked: Boolean(f.is_locked),
+            })),
+        ];
+
+        folderEntries.forEach((entry) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'exp-nav-item' + (app.activeFolderId === entry.id ? ' active' : '');
+            btn.innerHTML = `
+                <span class="exp-nav-item-label">${Utils.escapeHtml(entry.name)}${entry.locked ? ' 🔒' : ''}</span>
+                <span class="exp-nav-item-meta">${entry.count}</span>
+            `;
+            btn.addEventListener('click', () => {
+                closeFolderPopover();
+                if (typeof app.setActiveFolder === 'function') {
+                    app.setActiveFolder(entry.id);
+                }
+            });
+            listEl.appendChild(btn);
+        });
+
+        const anchor = anchorEl || document.querySelector('#mobileNavBar .mobile-nav-title');
+        if (anchor) {
+            const rect = anchor.getBoundingClientRect();
+            const topPx = Math.round(rect.bottom + 8);
+            const centerX = Math.round(rect.left + rect.width / 2);
+            panel.style.top = `${topPx}px`;
+            panel.style.left = `${centerX}px`;
+            anchor.classList.add('is-open');
+            anchor.setAttribute('aria-expanded', 'true');
+        }
+
+        pop.hidden = false;
+        pop.setAttribute('aria-hidden', 'false');
+        requestAnimationFrame(() => pop.classList.add('open'));
+    }
+
+    function openQuickJumpSheet() {
+        const sheet = ensureSheet();
+        const titleEl = document.getElementById('expNavSheetTitle');
+        const bodyEl = document.getElementById('expNavSheetBody');
+        if (!titleEl || !bodyEl) return;
+
+        titleEl.textContent = 'Quick Jump';
+        bodyEl.innerHTML = '';
+
+        // Quick Actions row
+        const actionsRow = document.createElement('div');
+        actionsRow.className = 'exp-nav-actions-row';
+
+        const makeActionBtn = (label, onClick) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'exp-nav-chip';
+            b.textContent = label;
+            b.addEventListener('click', () => {
+                closeExpNavSheet();
+                onClick();
+            });
+            return b;
+        };
+
+        actionsRow.append(
+            makeActionBtn('+ New Note', () => app.createNewNote?.()),
+            makeActionBtn('Folders', () => app.goToMobileView?.('folders')),
+            makeActionBtn('Settings', () => {
+                if (typeof window.navigateToSettings === 'function') {
+                    window.navigateToSettings();
+                } else {
+                    window.location.href = './settings.html';
+                }
+            }),
+        );
+        bodyEl.appendChild(actionsRow);
+
+        // Recent Notes
+        const recentNotes = (Array.isArray(app.notes) ? app.notes : [])
+            .filter(n => !n.deleted)
+            .slice()
+            .sort((a, b) => new Date(b.updated_at || b.created_at || 0) - new Date(a.updated_at || a.created_at || 0))
+            .slice(0, 5);
+
+        if (recentNotes.length > 0) {
+            const sectionLabel = document.createElement('div');
+            sectionLabel.className = 'exp-nav-section-label';
+            sectionLabel.textContent = 'Recent Notes';
+            bodyEl.appendChild(sectionLabel);
+
+            const notesList = document.createElement('div');
+            notesList.className = 'exp-nav-list';
+            recentNotes.forEach((note) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'exp-nav-item' + (app.activeNoteId === note.id ? ' active' : '');
+                const folderName = note.folder_id
+                    ? (app.folders?.find(f => f.id === note.folder_id)?.name || 'Notes')
+                    : 'All Notes';
+                btn.innerHTML = `
+                    <span class="exp-nav-item-label">${Utils.escapeHtml(note.title?.trim() || 'Untitled Note')}</span>
+                    <span class="exp-nav-item-meta">${Utils.escapeHtml(folderName)}</span>
+                `;
+                btn.addEventListener('click', () => {
+                    closeExpNavSheet();
+                    if (note.folder_id && app.activeFolderId !== 'all' && app.activeFolderId !== note.folder_id) {
+                        app.activeFolderId = note.folder_id;
+                        app.renderFolders?.();
+                    }
+                    app.activeNoteId = note.id;
+                    app.renderNotesList?.();
+                    app.renderEditor?.();
+                    if (app.ui?.isMobile) {
+                        app.goToMobileView?.('editor');
+                    }
+                });
+                notesList.appendChild(btn);
+            });
+            bodyEl.appendChild(notesList);
+        }
+
+        // Folders
+        const folderLabel = document.createElement('div');
+        folderLabel.className = 'exp-nav-section-label';
+        folderLabel.textContent = 'Folders';
+        bodyEl.appendChild(folderLabel);
+
+        const foldersList = document.createElement('div');
+        foldersList.className = 'exp-nav-list';
+        const folderEntries = [
+            { id: 'all', name: 'All Notes' },
+            ...(Array.isArray(app.folders) ? app.folders : []).map(f => ({ id: f.id, name: f.name || 'Untitled Folder' })),
+        ];
+        folderEntries.forEach((entry) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'exp-nav-item' + (app.activeFolderId === entry.id ? ' active' : '');
+            btn.innerHTML = `<span class="exp-nav-item-label">${Utils.escapeHtml(entry.name)}</span>`;
+            btn.addEventListener('click', () => {
+                closeExpNavSheet();
+                app.setActiveFolder?.(entry.id);
+            });
+            foldersList.appendChild(btn);
+        });
+        bodyEl.appendChild(foldersList);
+
+        sheet.hidden = false;
+        sheet.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('exp-sheet-open');
+        requestAnimationFrame(() => sheet.classList.add('open'));
+    }
+
+    function getUniNavAnchorMetrics(bar) {
+        const btns = Array.from(bar.querySelectorAll('.exp-uni-nav-btn'));
+        const indicator = bar.querySelector('.exp-uni-nav-indicator');
+        if (!btns.length || !indicator) return null;
+        const padLeft = parseFloat(getComputedStyle(bar).paddingLeft) || 5;
+        const anchors = btns.map((btn) => ({
+            btn,
+            x: btn.offsetLeft - padLeft,
+            w: btn.offsetWidth,
+        }));
+        return { btns, indicator, anchors };
+    }
+
+    function positionUniNavIndicator(bar, index, animate = true) {
+        const m = getUniNavAnchorMetrics(bar);
+        if (!m) return;
+        const clamped = Math.max(0, Math.min(m.anchors.length - 1, index));
+        const target = m.anchors[clamped];
+        if (!target) return;
+        if (!animate) {
+            m.indicator.classList.add('is-dragging');
+        } else {
+            m.indicator.classList.remove('is-dragging');
+        }
+        m.indicator.style.width = `${Math.round(target.w)}px`;
+        m.indicator.style.transform = `translate3d(${Math.round(target.x)}px, 0, 0)`;
+        m.btns.forEach((b, i) => b.classList.toggle('active', i === clamped));
+        if (!animate) {
+            void m.indicator.offsetWidth;
+            m.indicator.classList.remove('is-dragging');
+        }
+    }
+
+    function navigateToUniAnchorAfterSnap(bar, index, onDone) {
+        const m = getUniNavAnchorMetrics(bar);
+        if (!m) {
+            onDone?.();
+            return;
+        }
+        const clamped = Math.max(0, Math.min(m.anchors.length - 1, index));
+        const target = m.anchors[clamped];
+        const currentTransform = getComputedStyle(m.indicator).transform;
+        m.indicator.classList.add('is-morphing');
+        positionUniNavIndicator(bar, clamped, true);
+
+        let finished = false;
+        const finish = () => {
+            if (finished) return;
+            finished = true;
+            m.indicator.classList.remove('is-morphing', 'is-pressed');
+            m.indicator.removeEventListener('transitionend', onEnd);
+            clearTimeout(timer);
+            onDone?.();
+        };
+        const onEnd = (ev) => {
+            if (ev.target === m.indicator && ev.propertyName === 'transform') {
+                finish();
+            }
+        };
+        m.indicator.addEventListener('transitionend', onEnd);
+        const timer = setTimeout(finish, 340);
+
+        // If already resting at exact target transform, finish right after a short frame
+        if (currentTransform && currentTransform !== 'none' && target) {
+            const match = currentTransform.match(/matrix\([^,]+,[^,]+,[^,]+,[^,]+,\s*([^,]+),/);
+            if (match && Math.abs(parseFloat(match[1]) - Math.round(target.x)) < 1) {
+                clearTimeout(timer);
+                setTimeout(finish, 60);
+            }
+        }
+    }
+
+    function executeUniAnchorAction(bar, btn) {
+        if (!btn) return;
+        const view = btn.dataset.uniView;
+        if (view) {
+            app.goToMobileView?.(view);
+            syncUniNavBar();
+            return;
+        }
+        if (btn.dataset.uniAction === 'settings') {
+            if (typeof window.navigateToSettings === 'function') {
+                window.navigateToSettings();
+            } else {
+                window.location.href = './settings.html';
+            }
+        }
+    }
+
+    function bindUniNavSelectorDrag(bar) {
+        if (!bar || bar.dataset.selectorDragBound === '1') return;
+        bar.dataset.selectorDragBound = '1';
+
+        let pointerId = null;
+        let startX = 0;
+        let startIndicatorX = 0;
+        let currentX = 0;
+        let dragged = false;
+        let activeMetrics = null;
+
+        const pickAnchorBy51Percent = (xPos, indicatorW, anchors) => {
+            const selLeft = xPos;
+            const selRight = xPos + indicatorW;
+            let bestIdx = 0;
+            let bestOverlap = -1;
+            anchors.forEach((a, i) => {
+                const overlap = Math.max(0, Math.min(selRight, a.x + a.w) - Math.max(selLeft, a.x));
+                const ratio = indicatorW > 0 ? overlap / indicatorW : 0;
+                if (ratio >= 0.51) {
+                    bestIdx = i;
+                    bestOverlap = overlap;
+                } else if (overlap > bestOverlap) {
+                    bestOverlap = overlap;
+                    bestIdx = i;
+                }
+            });
+            return bestIdx;
+        };
+
+        bar.addEventListener('pointerdown', (e) => {
+            if (document.body.classList.contains('exp-uni-nav-collapsed')) return;
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            const m = getUniNavAnchorMetrics(bar);
+            if (!m) return;
+            const activeIdx = Math.max(0, m.btns.findIndex(b => b.classList.contains('active')));
+            const activeAnchor = m.anchors[activeIdx] || m.anchors[0];
+
+            pointerId = e.pointerId;
+            startX = e.clientX;
+            startIndicatorX = activeAnchor.x;
+            currentX = startIndicatorX;
+            dragged = false;
+            activeMetrics = m;
+            m.indicator.classList.add('is-pressed');
+            try { bar.setPointerCapture(e.pointerId); } catch (_) {}
+        });
+
+        bar.addEventListener('pointermove', (e) => {
+            if (e.pointerId !== pointerId || !activeMetrics) return;
+            const dx = e.clientX - startX;
+            if (!dragged && Math.abs(dx) < 6) return;
+            dragged = true;
+
+            const { indicator, anchors, btns } = activeMetrics;
+            const minX = anchors[0].x;
+            const maxX = anchors[anchors.length - 1].x;
+            let nextX = startIndicatorX + dx;
+            if (nextX < minX) nextX = minX + (nextX - minX) * 0.2;
+            if (nextX > maxX) nextX = maxX + (nextX - maxX) * 0.2;
+            currentX = nextX;
+
+            const selW = anchors[0].w;
+            indicator.classList.add('is-dragging');
+            indicator.style.width = `${Math.round(selW)}px`;
+            indicator.style.transform = `translate3d(${Math.round(nextX)}px, 0, 0)`;
+
+            const hoverIdx = pickAnchorBy51Percent(nextX, selW, anchors);
+            btns.forEach((b, i) => b.classList.toggle('active', i === hoverIdx));
+        });
+
+        const endDrag = (e) => {
+            if (e.pointerId !== pointerId || !activeMetrics) return;
+            const m = activeMetrics;
+            const wasDragged = dragged;
+            pointerId = null;
+            dragged = false;
+            activeMetrics = null;
+            try { bar.releasePointerCapture(e.pointerId); } catch (_) {}
+            m.indicator.classList.remove('is-dragging');
+
+            if (!wasDragged) {
+                m.indicator.classList.remove('is-pressed');
+                return;
+            }
+            bar._expSuppressNextClick = true;
+            setTimeout(() => { bar._expSuppressNextClick = false; }, 120);
+
+            const targetIdx = pickAnchorBy51Percent(currentX, m.anchors[0].w, m.anchors);
+            const targetBtn = m.btns[targetIdx];
+            navigateToUniAnchorAfterSnap(bar, targetIdx, () => {
+                executeUniAnchorAction(bar, targetBtn);
+            });
+        };
+
+        bar.addEventListener('pointerup', endDrag);
+        bar.addEventListener('pointercancel', endDrag);
+    }
+
+    function syncUniNavBar() {
+        const enabled = isUniNavOn() && Boolean(app.ui?.isMobile);
+        document.body.classList.toggle('exp-uni-nav-active', enabled);
+
+        let bar = document.getElementById(UNI_NAV_ID);
+        let folderNewNoteBtn = document.getElementById('expUniFolderNewNote');
+
+        if (!enabled) {
+            if (bar) bar.hidden = true;
+            if (folderNewNoteBtn) folderNewNoteBtn.hidden = true;
+            return;
+        }
+
+        if (!bar) {
+            bar = document.createElement('nav');
+            bar.id = UNI_NAV_ID;
+            bar.className = 'exp-uni-nav';
+            bar.setAttribute('aria-label', 'Universal mobile navigation');
+            bar.innerHTML = `
+                <div class="exp-uni-nav-indicator" aria-hidden="true"><span class="exp-uni-nav-indicator-pill"></span></div>
+                <button type="button" class="exp-uni-nav-btn" data-uni-view="folders">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                    <span>Folders</span>
+                </button>
+                <button type="button" class="exp-uni-nav-btn" data-uni-view="notes">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+                    <span>Notes</span>
+                </button>
+                <button type="button" class="exp-uni-nav-btn" data-uni-action="settings">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    <span>Settings</span>
+                </button>
+            `;
+            bar.addEventListener('click', (e) => {
+                if (bar._expSuppressNextClick) return;
+                const btn = e.target.closest('.exp-uni-nav-btn');
+                if (!btn) return;
+                if (document.body.classList.contains('exp-uni-nav-collapsed')) {
+                    document.body.classList.remove('exp-uni-nav-collapsed');
+                    requestAnimationFrame(() => {
+                        const curIdx = Array.from(bar.querySelectorAll('.exp-uni-nav-btn')).findIndex(b => b.classList.contains('active'));
+                        positionUniNavIndicator(bar, Math.max(0, curIdx), false);
+                    });
+                    return;
+                }
+                const btns = Array.from(bar.querySelectorAll('.exp-uni-nav-btn'));
+                const targetIdx = btns.indexOf(btn);
+                if (targetIdx < 0) return;
+                navigateToUniAnchorAfterSnap(bar, targetIdx, () => {
+                    executeUniAnchorAction(bar, btn);
+                });
+            });
+            document.body.appendChild(bar);
+            bindLongPressQuickJump(bar);
+            bindUniNavSelectorDrag(bar);
+            window.GlisseIOS?.sync?.();
+        }
+
+        if (!folderNewNoteBtn) {
+            folderNewNoteBtn = document.createElement('button');
+            folderNewNoteBtn.id = 'expUniFolderNewNote';
+            folderNewNoteBtn.type = 'button';
+            folderNewNoteBtn.className = 'exp-uni-folder-new-note';
+            folderNewNoteBtn.setAttribute('aria-label', 'New Folder');
+            folderNewNoteBtn.innerHTML = `
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v6M9 14h6"/></svg>
+                <span>New Folder</span>
+            `;
+            folderNewNoteBtn.addEventListener('click', () => app.createNewFolder?.());
+            document.body.appendChild(folderNewNoteBtn);
+            window.GlisseIOS?.sync?.();
+        }
+
+        const currentView = app.ui?.mobileView || 'notes';
+        bar.hidden = false;
+        const btns = Array.from(bar.querySelectorAll('.exp-uni-nav-btn'));
+        const activeIdx = Math.max(0, btns.findIndex((b) => b.dataset.uniView === currentView));
+        btns.forEach((btn, idx) => {
+            btn.classList.toggle('active', idx === activeIdx);
+        });
+        folderNewNoteBtn.hidden = currentView !== 'folders';
+        requestAnimationFrame(() => {
+            if (!document.body.classList.contains('exp-uni-nav-collapsed')) {
+                positionUniNavIndicator(bar, activeIdx, false);
+            }
+        });
+    }
+
+    app.syncUniNavBar = syncUniNavBar;
+
+    function triggerEdgeBounce(el, edge) {
+        if (!el) return;
+        const cls = edge === 'top' ? 'exp-bounce-top' : 'exp-bounce-bottom';
+        el.classList.remove('exp-bounce-top', 'exp-bounce-bottom');
+        void el.offsetWidth;
+        el.classList.add(cls);
+        clearTimeout(el._expBounceTimer);
+        el._expBounceTimer = setTimeout(() => {
+            el.classList.remove('exp-bounce-top', 'exp-bounce-bottom');
+        }, 360);
+    }
+
+    function bindUniNavScrollCollapse() {
+        const bindScroller = (el) => {
+            if (!el || el.dataset.uniNavScrollBound === '1') return;
+            el.dataset.uniNavScrollBound = '1';
+            let lastTop = el.scrollTop || 0;
+            let hitTopArmed = false;
+            let hitBottomArmed = false;
+
+            el.addEventListener('scroll', () => {
+                if (!isUniNavOn() || !app.ui?.isMobile) {
+                    document.body.classList.remove('exp-uni-nav-collapsed');
+                    return;
+                }
+                const top = el.scrollTop || 0;
+                const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+                const delta = top - lastTop;
+                lastTop = top;
+
+                if (top > 18 && delta > 4) {
+                    document.body.classList.add('exp-uni-nav-collapsed');
+                    hitTopArmed = true;
+                } else if (top <= 2) {
+                    document.body.classList.remove('exp-uni-nav-collapsed');
+                    if (hitTopArmed) {
+                        hitTopArmed = false;
+                        triggerEdgeBounce(el, 'top');
+                        triggerEdgeBounce(document.getElementById(UNI_NAV_ID), 'top');
+                    }
+                }
+
+                if (maxScroll > 16) {
+                    if (top < maxScroll - 16) {
+                        hitBottomArmed = true;
+                    } else if (top >= maxScroll - 2 && hitBottomArmed && delta > 0) {
+                        hitBottomArmed = false;
+                        triggerEdgeBounce(el, 'bottom');
+                        triggerEdgeBounce(document.getElementById(UNI_NAV_ID), 'bottom');
+                    }
+                }
+            }, { passive: true });
+        };
+
+        bindScroller(document.getElementById('notesListContainer'));
+        bindScroller(document.getElementById('folderListContainer'));
+    }
+
+    app.bindExperimentalMobileNavTitle = function (bar) {
+        syncUniNavBar();
+        if (!bar || app.ui?.mobileView !== 'notes') return;
+        const titleEl = bar.querySelector('.mobile-nav-title');
+        if (!titleEl) return;
+
+        if (!isFolderSwitcherOn()) {
+            titleEl.classList.remove('exp-folder-switcher-pill');
+            titleEl.removeAttribute('role');
+            titleEl.removeAttribute('tabindex');
+            return;
+        }
+
+        titleEl.classList.add('exp-folder-switcher-pill');
+        titleEl.setAttribute('role', 'button');
+        titleEl.setAttribute('tabindex', '0');
+        titleEl.setAttribute('aria-label', 'Choose folder');
+        titleEl.setAttribute('aria-haspopup', 'dialog');
+        titleEl.setAttribute('aria-expanded', 'false');
+
+        if (!titleEl.querySelector('.exp-folder-caret')) {
+            const caret = document.createElement('span');
+            caret.className = 'exp-folder-caret';
+            caret.setAttribute('aria-hidden', 'true');
+            caret.textContent = '▾';
+            titleEl.appendChild(caret);
+        }
+
+        titleEl.onclick = (e) => {
+            e.stopPropagation();
+            openFolderSwitcherSheet(titleEl);
+        };
+        titleEl.onkeydown = (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openFolderSwitcherSheet(titleEl);
+            }
+        };
+    };
+
+    function bindLongPressQuickJump(el) {
+        if (!el || el.dataset.expQuickJumpBound === '1') return;
+        el.dataset.expQuickJumpBound = '1';
+
+        let timer = null;
+        let startX = 0;
+        let startY = 0;
+        let triggered = false;
+
+        const cancel = () => {
+            if (timer) {
+                clearTimeout(timer);
+                timer = null;
+            }
+        };
+
+        el.addEventListener('pointerdown', (e) => {
+            if (!isQuickJumpOn() || !app.ui?.isMobile) return;
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            triggered = false;
+            startX = e.clientX;
+            startY = e.clientY;
+            cancel();
+            timer = setTimeout(() => {
+                triggered = true;
+                openQuickJumpSheet();
+            }, 420);
+        }, { passive: true });
+
+        el.addEventListener('pointermove', (e) => {
+            if (!timer) return;
+            if (Math.hypot(e.clientX - startX, e.clientY - startY) > 10) {
+                cancel();
+            }
+        }, { passive: true });
+
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach((evt) => {
+            el.addEventListener(evt, cancel, { passive: true });
+        });
+
+        el.addEventListener('click', (e) => {
+            if (triggered) {
+                e.preventDefault();
+                e.stopPropagation();
+                triggered = false;
+            }
+        }, true);
+    }
+
+    function wireQuickJumpTargets() {
+        const uniNav = document.getElementById(UNI_NAV_ID);
+        if (uniNav) {
+            bindLongPressQuickJump(uniNav);
+        }
+    }
+
+    wireQuickJumpTargets();
+    bindUniNavScrollCollapse();
+    syncUniNavBar();
+    if (app.ui?.isMobile) {
+        app.renderMobileNav?.();
+    }
+
+    window.addEventListener('storage', (e) => {
+        if (e.key === FOLDER_SWITCHER_KEY || e.key === QUICK_JUMP_KEY || e.key === UNI_NAV_KEY) {
+            syncUniNavBar();
+            app.renderMobileNav?.();
+        }
+    });
+    window.addEventListener('message', (e) => {
+        if (e.origin === window.location.origin && e.data?.type === 'SET_EXP_MOBILE_NAV') {
+            syncUniNavBar();
+            app.renderMobileNav?.();
+        }
+    });
+})();
 
 // ============================================================================
 // DONE

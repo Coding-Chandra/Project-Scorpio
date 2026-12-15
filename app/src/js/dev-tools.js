@@ -341,6 +341,54 @@
         if (hudRow) {
             hudRow.hidden = false;
             panel.appendChild(hudRow);
+
+            const hudMetricsBox = element("div", "hfr-hud-metrics-config");
+            hudMetricsBox.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;padding:6px 14px 12px 14px;";
+            const HUD_METRIC_DEFS = [
+                { key: "dropped", label: "Dropped frames" },
+                { key: "minmax", label: "Highest / Lowest" },
+                { key: "onePctLow", label: "1% low" },
+                { key: "avgFps", label: "Average frames" },
+                { key: "latency", label: "Latency" },
+                { key: "heap", label: "Heap usage" },
+            ];
+            const readMetrics = () => {
+                if (typeof window.getHfrHudMetrics === "function") return window.getHfrHudMetrics();
+                const defaults = { dropped: false, minmax: false, onePctLow: false, avgFps: false, latency: true, heap: false };
+                try {
+                    const raw = localStorage.getItem("notozApp_hfr_hud_metrics");
+                    return raw ? { ...defaults, ...JSON.parse(raw) } : defaults;
+                } catch (_) {
+                    return defaults;
+                }
+            };
+            const writeMetric = (key, val) => {
+                if (typeof window.setHfrHudMetric === "function") return window.setHfrHudMetric(key, val);
+                const next = { ...readMetrics(), [key]: Boolean(val) };
+                try { localStorage.setItem("notozApp_hfr_hud_metrics", JSON.stringify(next)); } catch (_) {}
+                window.dispatchEvent(new CustomEvent("hfr-hud-metrics-changed", { detail: next }));
+                return next;
+            };
+            const renderChips = () => {
+                const state = readMetrics();
+                hudMetricsBox.innerHTML = "";
+                HUD_METRIC_DEFS.forEach(({ key, label }) => {
+                    const chip = document.createElement("button");
+                    chip.type = "button";
+                    const active = Boolean(state[key]);
+                    chip.textContent = (active ? "✓ " : "") + label;
+                    chip.style.cssText = active
+                        ? "padding:5px 10px;border-radius:999px;border:1px solid var(--accent);background:var(--accent);color:#fff;font-size:12px;font-weight:600;cursor:pointer;"
+                        : "padding:5px 10px;border-radius:999px;border:1px solid var(--sep);background:var(--bg-input);color:var(--text-main);font-size:12px;font-weight:500;cursor:pointer;";
+                    chip.addEventListener("click", () => {
+                        writeMetric(key, !active);
+                        renderChips();
+                    });
+                    hudMetricsBox.appendChild(chip);
+                });
+            };
+            renderChips();
+            panel.appendChild(hudMetricsBox);
         }
         const row = document.getElementById(
             isMobile ? "mobile-glisse-ios-entry" : "desktop-glisse-ios-entry",
@@ -378,7 +426,75 @@
         });
         actions.appendChild(switchBtn);
         panel.append(status, actions);
-        return { category: "experimental", status, switchBtn };
+
+        const otherPanel = element("section", "settings-group dev-tools-card");
+        otherPanel.append(
+            element("h2", "dev-tools-card-title", "Other"),
+            element("p", "dev-tools-card-description", "Experimental mobile navigation & quick-jump gestures."),
+        );
+        target.appendChild(otherPanel);
+        const EXP_NAV_OPTIONS = [
+            {
+                key: "notozApp_exp_folder_switcher",
+                title: "Quick Folder Switcher",
+                hint: "Tap the folder title pill on mobile to jump directly to any folder.",
+            },
+            {
+                key: "notozApp_exp_quick_jump",
+                title: "Quick-Jump Sheet",
+                hint: "Long-press the Universal Bottom Nav Bar on mobile to open recent notes & folders.",
+            },
+            {
+                key: "notozApp_exp_uni_nav",
+                title: "Universal Bottom Nav Bar",
+                hint: "Persistent bottom navigation bar for Folders, Notes, and Settings on mobile.",
+            },
+        ];
+        const otherToggles = [];
+        EXP_NAV_OPTIONS.forEach(({ key, title, hint }) => {
+            const entryRow = element("div", "row developer-subpage-entry");
+            const textWrap = element("div");
+            const labelSpan = element("span", isMobile ? "" : "label", title);
+            const hintP = element("p", "developer-setting-hint", hint);
+            textWrap.append(labelSpan, hintP);
+
+            const toggleBtn = document.createElement("button");
+            toggleBtn.type = "button";
+            toggleBtn.className = "notifToggle";
+            toggleBtn.setAttribute("role", "switch");
+            toggleBtn.setAttribute("aria-label", title);
+            const thumb = element("span", "notifThumb");
+            toggleBtn.appendChild(thumb);
+
+            const syncToggle = () => {
+                const on = localStorage.getItem(key) === "true";
+                toggleBtn.setAttribute("aria-checked", String(on));
+                toggleBtn.setAttribute("data-checked", String(on));
+                toggleBtn.classList.toggle("active", on);
+            };
+            syncToggle();
+
+            toggleBtn.addEventListener("click", (event) => {
+                event.stopPropagation();
+                const next = localStorage.getItem(key) !== "true";
+                try {
+                    localStorage.setItem(key, String(next));
+                } catch (_) {}
+                window.dispatchEvent(new CustomEvent("notoz-exp-nav-changed", { detail: { key, enabled: next } }));
+                if (window.parent && window.parent !== window) {
+                    try {
+                        window.parent.postMessage({ type: "SET_EXP_MOBILE_NAV", key, enabled: next }, window.location.origin);
+                    } catch (_) {}
+                }
+                window.refreshDeveloperTools?.();
+            });
+
+            entryRow.append(textWrap, toggleBtn);
+            otherPanel.appendChild(entryRow);
+            otherToggles.push(syncToggle);
+        });
+
+        return { category: "experimental", status, switchBtn, otherToggles };
     }
 
     function createExportPage(target) {
@@ -526,6 +642,9 @@
                         ? "Glisse unlocked in Theme → Liquid Glass. Currently using OG Notoz (In-house researched, Light)."
                         : "Glisse iOS 26 Liquid Glass is active across iOS buttons, search bars, menus, sheets, and dialogs.";
                     if (view.switchBtn) view.switchBtn.hidden = true;
+                }
+                if (Array.isArray(view.otherToggles)) {
+                    view.otherToggles.forEach((syncFn) => syncFn());
                 }
             }
         });

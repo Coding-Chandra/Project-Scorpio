@@ -127,9 +127,12 @@ body {
     color: var(--text-main);
     font-family: var(--font-family);
     margin: 0;
-    overflow: hidden;
+    overflow-x: clip;
+    overflow-y: hidden;
     height: 100vh;
-    width: 100vw;
+    height: 100svh;
+    width: 100%;
+    max-width: 100%;
     -webkit-font-smoothing: antialiased;
     user-select: none;
     -webkit-user-select: none;
@@ -149,6 +152,7 @@ body::before {
     margin: 0 auto;
     padding: 3.5vh;
     height: 100vh;
+    height: 100svh;
     overflow-y: scroll;
     scrollbar-width: none;
     -ms-overflow-style: none;
@@ -173,7 +177,7 @@ body::before {
     margin: 0;
 }
 
-/* --- Global Tap Highlight & Focus Overrides --- */
+/* --- Global Tap Highlight & Accessible Focus Ring --- */
 .row.clickable,
 .notifToggle,
 .back-btn,
@@ -187,7 +191,6 @@ summary,
 [role="button"],
 [onclick] {
     -webkit-tap-highlight-color: transparent;
-    outline: none !important;
 }
 
 .row.clickable:active,
@@ -197,27 +200,55 @@ summary,
     background-color: transparent;
 }
 
+.row.clickable:focus:not(:focus-visible),
+.notifToggle:focus:not(:focus-visible),
+.back-btn:focus:not(:focus-visible),
+.modal-btn:focus:not(:focus-visible),
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible),
+input:focus:not(:focus-visible),
+textarea:focus:not(:focus-visible),
+select:focus:not(:focus-visible),
+summary:focus:not(:focus-visible),
+[role="button"]:focus:not(:focus-visible),
+[onclick]:focus:not(:focus-visible) {
+    outline: none;
+}
+
 .row.clickable:focus-visible,
 .notifToggle:focus-visible,
 .back-btn:focus-visible,
 .modal-btn:focus-visible,
-button:focus,
 button:focus-visible,
-a:focus,
 a:focus-visible,
-input:focus,
 input:focus-visible,
-textarea:focus,
 textarea:focus-visible,
-select:focus,
 select:focus-visible,
-summary:focus,
 summary:focus-visible,
-[role="button"]:focus,
 [role="button"]:focus-visible,
-[onclick]:focus,
 [onclick]:focus-visible {
-    outline: none !important;
+    outline: 2px solid var(--accent, #0a84ff);
+    outline-offset: 2px;
+}
+
+.modal-btn,
+.back-btn,
+.stan-btn-primary,
+.stan-btn-secondary {
+    white-space: nowrap;
+}
+
+code, pre, kbd, samp, .mono {
+    font-variant-numeric: slashed-zero;
+    font-feature-settings: "zero" 1;
+}
+
+blockquote, .pull-quote, q {
+    hanging-punctuation: first;
+}
+
+blockquote {
+    text-indent: -0.35em;
 }
 
 /* ==========================================================================
@@ -1494,12 +1525,14 @@ html[data-ui="ios"][data-theme="light"] .btn-secondary:active {
         overflow: auto;
         height: auto;
         min-height: 100vh;
+        min-height: 100svh;
     }
 
     .container {
         max-width: 920px;
         height: auto;
         min-height: 100vh;
+        min-height: 100svh;
         padding: 52px 40px 80px;
         overflow: visible;
     }

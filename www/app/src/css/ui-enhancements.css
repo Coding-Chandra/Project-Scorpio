@@ -24,7 +24,7 @@ button,
 .multi-select-delete-btn {
   position: relative;
   overflow: hidden;
-  transition: all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  transition: transform 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94), background-color 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94), border-color 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
 button:active,
@@ -59,7 +59,7 @@ button:disabled {
   border-radius: 12px;
   padding: 12px;
   cursor: pointer;
-  transition: all 0.2s ease-out;
+  transition: transform 0.2s ease-out, background-color 0.2s ease-out, box-shadow 0.2s ease-out;
 }
 
 .folder-item::before,
@@ -115,13 +115,12 @@ html[data-theme="dark"] .note-item:active::before {
   border: 1px solid var(--sep);
   background: var(--bg-secondary);
   color: var(--text-main);
-  transition: all 0.2s ease-out;
+  transition: border-color 0.2s ease-out, box-shadow 0.2s ease-out, background-color 0.2s ease-out;
 }
 
 .search-bar:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.1);
-  outline: none;
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.14);
 }
 
 .search-bar::placeholder {

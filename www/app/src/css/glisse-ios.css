@@ -505,7 +505,7 @@ html:root[data-ui="ios"][data-ios-glisse="true"] .stan-btn-action {
     border-radius: 999px;
     corner-shape: round;
     box-shadow: var(--lg-pill-shadow);
-    color: var(--lg-el-fg, var(--lg-foreground));
+    color: var(--lg-foreground);
     overflow: hidden;
     --lg-rim-shine: 0.42;
 }
@@ -1429,28 +1429,72 @@ html:root[data-ui="ios"][data-ios-glisse="true"] .notifToggle[data-lg-lifted="tr
 html:root[data-ui="ios"][data-ios-glisse="true"] .avatar-mode-toggle,
 html:root[data-ui="ios"][data-ios-glisse="true"] .lf-setup-pin-options {
     position: relative;
-    background: var(--lg-track);
+    background: rgba(118, 118, 128, 0.16);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow:
+        inset 0 1px 3px rgba(0, 0, 0, 0.10),
+        inset 0 0 0 0.5px var(--lg-hairline);
     border-radius: 999px;
     corner-shape: round;
-    padding: 3px;
+    padding: 4px;
     border: none;
+}
+
+html:root[data-ui="ios"][data-theme="dark"][data-ios-glisse="true"] .avatar-mode-toggle,
+html:root[data-ui="ios"][data-theme="dark"][data-ios-glisse="true"] .lf-setup-pin-options {
+    background: rgba(255, 255, 255, 0.10);
+    box-shadow:
+        inset 0 1px 3px rgba(0, 0, 0, 0.36),
+        inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
 }
 
 html:root[data-ui="ios"][data-ios-glisse="true"] .lg-segmented-thumb-el {
     position: absolute;
-    top: 3px;
-    left: 3px;
+    top: 4px;
+    left: 4px;
     border-radius: 999px;
     corner-shape: round;
-    background: var(--lg-glass-active);
-    box-shadow:
-        0 2px 8px var(--lg-drop),
-        inset 0 0.5px 0 var(--lg-highlight);
+    background: rgba(255, 255, 255, 0.18);
+    backdrop-filter: var(--lg-filter, var(--lg-finish));
+    -webkit-backdrop-filter: var(--lg-filter, var(--lg-finish));
+    box-shadow: var(--lg-pill-shadow);
+    --lg-rim-shine: 0.65;
     pointer-events: none;
-    z-index: 0;
+    z-index: 2;
+    transform-origin: center center;
     transition:
         transform 0.3s cubic-bezier(0.22, 1.15, 0.36, 1),
-        width 0.3s cubic-bezier(0.22, 1.15, 0.36, 1);
+        width 0.3s cubic-bezier(0.22, 1.15, 0.36, 1),
+        background-color 0.16s ease,
+        box-shadow 0.16s ease;
+}
+
+html:root[data-ui="ios"][data-theme="dark"][data-ios-glisse="true"] .lg-segmented-thumb-el {
+    background: rgba(255, 255, 255, 0.09);
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .lg-segmented-thumb-el[data-rim]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: var(--lg-rim) 0 0 / 100% 100% no-repeat;
+    z-index: 2;
+}
+
+html:root[data-ui="ios"][data-ios-glisse="true"] .avatar-mode-toggle[data-lg-dragging] .lg-segmented-thumb-el {
+    z-index: 2;
+    background: rgba(255, 255, 255, 0.10);
+    backdrop-filter: var(--lg-filter, saturate(2.2) contrast(1.14) brightness(1.08));
+    -webkit-backdrop-filter: var(--lg-filter, saturate(2.2) contrast(1.14) brightness(1.08));
+    --lg-rim-shine: 0.90;
+    box-shadow:
+        0 10px 28px rgba(0, 0, 0, 0.24),
+        inset 0 1.25px 0 rgba(255, 255, 255, 0.92),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.44),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.56);
 }
 
 html:root[data-ui="ios"][data-ios-glisse="true"] .avatar-mode-toggle button,

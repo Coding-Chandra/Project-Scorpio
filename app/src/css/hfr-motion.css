@@ -58,7 +58,9 @@
   right: 0;
   bottom: 0;
   height: 92vh;
+  height: 92svh;
   max-height: 92vh;
+  max-height: 92svh;
   z-index: 2;
   background: var(--bg-surface, #1c1c1e);
   color: var(--text-primary, #ffffff);
@@ -294,10 +296,22 @@ html[data-ui="nothing"][data-theme="dark"] .hfr-telemetry-hud.hfr-gpu-layer {
   position: relative;
   z-index: 1;
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
+  max-width: calc(100vw - 24px);
   gap: 5px;
   cursor: move;
   white-space: nowrap;
+}
+
+.hfr-hud-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.hfr-hud-opt[hidden] {
+  display: none !important;
 }
 
 .hfr-hud-dot {

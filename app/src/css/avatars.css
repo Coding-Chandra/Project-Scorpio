@@ -301,25 +301,45 @@
    ============================================ */
 
 .avatar-mode-toggle {
+    position: relative;
     display: flex;
-    gap: 8px;
-    background: var(--bg-input);
+    align-items: center;
+    gap: 4px;
+    background: rgba(120, 120, 128, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
     padding: 4px;
-    border-radius: 8px;
-    width: fit-content;
+    border-radius: 999px;
+    width: 100%;
+    box-sizing: border-box;
     margin-bottom: 12px;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+[data-theme="dark"] .avatar-mode-toggle {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.30);
 }
 
 .avatar-mode-btn {
-    padding: 8px 16px;
+    flex: 1 1 0%;
+    min-width: 0;
+    padding: 8px 6px;
     border: none;
     background: transparent;
     color: var(--text-dim);
-    font-size: 14px;
-    font-weight: 500;
-    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 999px;
     cursor: pointer;
-    transition: all 0.2s ease-out;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
 }
 
 .avatar-mode-btn:hover {
@@ -327,8 +347,21 @@
 }
 
 .avatar-mode-btn.active {
-    background: var(--accent);
+    background: color-mix(in srgb, var(--accent) 78%, rgba(255, 255, 255, 0.25));
     color: white;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.55),
+        inset 0 0 0 0.75px rgba(255, 255, 255, 0.28),
+        0 3px 10px rgba(0, 0, 0, 0.18);
+}
+
+.avatar-mode-toggle[data-lg-dragging] .avatar-mode-btn.active {
+    transform: scale(1.08);
+    z-index: 2;
+    box-shadow:
+        inset 0 1.25px 0 rgba(255, 255, 255, 0.78),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.45),
+        0 8px 20px rgba(0, 0, 0, 0.26);
 }
 
 .emoji-selection-buttons {

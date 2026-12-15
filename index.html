@@ -7,7 +7,19 @@
     <meta name="mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="mobile-web-app-title" content="Notoz">
     <meta name="theme-color" content="#000000">
-    <title>Notoz - Login/SignUp</title>
+    <meta name="description" content="Sign in to Notoz — fast, privacy-first, offline-ready notes with encrypted sync across web and Android.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Notoz">
+    <meta property="og:title" content="Notoz — Sign In to Your Encrypted Notes">
+    <meta property="og:description" content="Fast, privacy-first, offline-ready notes with encrypted sync across web and Android.">
+    <meta property="og:image" content="./app/src/assets/icons/og-preview.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Notoz — Sign In to Your Encrypted Notes">
+    <meta name="twitter:description" content="Fast, privacy-first, offline-ready notes with encrypted sync across web and Android.">
+    <meta name="twitter:image" content="./app/src/assets/icons/og-preview.png">
+    <title>Notoz — Sign In &amp; Sync Notes</title>
     <script>
       (function () {
         try {
@@ -73,10 +85,10 @@
                         </div>
                     </div>
                 </div>
-                <button type="submit" id="login-btn">Continue</button>
+                <button type="submit" id="login-btn">Sign In Now</button>
             </form>
             <div class="card-links">
-                <a href="#" id="show-signup">Create Your Notoz Account</a>
+                <a href="#" id="show-signup">New here? Create Your Notoz ID</a>
             </div>
         </section>
 
@@ -87,7 +99,7 @@
             <h2>Create Your Notoz ID</h2>
             <form id="signup-form">
                 <div class="input-stack">
-                    <input type="text" id="signup-display-name" placeholder="Name" required>
+                    <input type="text" id="signup-full-name" placeholder="Full name" required>
                     <input type="email" id="signup-email" placeholder="Email" required>
                     <div class="password-input-wrap">
                         <input type="password" id="signup-password" placeholder="Password (8+ chars)" required>
@@ -100,7 +112,7 @@
                         </button>
                     </div>
                 </div>
-                <button type="submit">Sign Up</button>
+                <button type="submit">Start Writing Free</button>
             </form>
             <div class="card-links">
                 <a href="#" id="show-login">Already have an Account? Sign In</a>

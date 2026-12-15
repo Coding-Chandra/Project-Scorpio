@@ -29,12 +29,12 @@
         }
         .scrollbar::-webkit-scrollbar-button {display:none;}
         .scrollbar:hover::-webkit-scrollbar-thumb {
-            background-color: #a0a0a5;
+            background-color: #9e9ea8;
             border:4px solid #fff;
         }
         .scrollbar::-webkit-scrollbar-thumb:hover {
-            background-color:#a0a0a5;
-            border:4px solid #f4f4f4
+            background-color:#9e9ea8;
+            border:4px solid #f4f4fa
         }
 
         :root {
@@ -48,12 +48,12 @@
             --sidebar-bg-glass: rgba(245,245,250,0.58);
             --list-bg-glass: rgba(245,245,250,0.58);
             --editor-bg-glass: rgba(252,252,255,0.50);
-            --border-color: rgba(0,0,0,0.08);
+            --border-color: rgba(16,16,24,0.08);
             --active-item-bg: rgba(255,231,154,0.9);
-            --active-item-bg-sidebar: rgba(228,228,233,0.9);
+            --active-item-bg-sidebar: rgba(228,228,236,0.9);
             --text-primary: #000000;
-            --text-secondary: #616164;
-            --text-tertiary: #f5f5f7;
+            --text-secondary: #61616a;
+            --text-tertiary: #f5f5fa;
             --danger-color: #ff3b30;
             --blue: #007aff;
             --accent: #ffd60a;
@@ -63,12 +63,12 @@
             --icon-stroke: 1.5px;
             --highlight-color: #fff3a0;
             --wallpaper-image: none;
-            --text-dim: #8E8E93;
+            --text-dim: #8E8E98;
             --vh: 1vh; /* fallback; JS overrides inline */
             --text-main: var(--text-primary);
             --bg-primary: #ffffff;
-            --bg-secondary: rgba(0,0,0,0.04);
-            --bg-active: rgba(0,0,0,0.08);
+            --bg-secondary: rgba(16,16,24,0.04);
+            --bg-active: rgba(16,16,24,0.08);
             --notification-bg: rgba(245,245,250,0.28);
 
             --ios-ease: cubic-bezier(0.32, 0.72, 0, 1);
@@ -76,27 +76,27 @@
         }
 
         [data-theme="dark"] {
-            --sidebar-bg-glass: rgba(0,0,0,0.48);
-            --list-bg-glass: rgba(0,0,0,0.52);
-            --editor-bg-glass: rgba(0,0,0,0.50);
-            --border-color: rgba(255,255,255,0.08);
-            --active-item-bg: rgba(58,58,60,0.95);
-            --active-item-bg-sidebar: rgba(58,58,60,0.95);
-            --text-primary: #f1f1f1;
-            --text-secondary: #cbcbce;
+            --sidebar-bg-glass: rgba(8,8,12,0.52);
+            --list-bg-glass: rgba(8,8,12,0.56);
+            --editor-bg-glass: rgba(8,8,12,0.52);
+            --border-color: rgba(240,240,248,0.09);
+            --active-item-bg: rgba(58,58,66,0.95);
+            --active-item-bg-sidebar: rgba(58,58,66,0.95);
+            --text-primary: #f2f2f7;
+            --text-secondary: #cbcbd4;
             --accent: #ffd60a;
             --accent-color: #ffd60a;
             --blue: #0a84ff;
             --green:#2fd159;
-            --text-dim: #cbcbce;
+            --text-dim: #cbcbd4;
             --bg-primary: #000000;
-            --bg-secondary: rgba(255,255,255,0.06);
-            --bg-active: rgba(255,255,255,0.12);
-            --notification-bg: rgba(0,0,0,0.2);
+            --bg-secondary: rgba(240,240,248,0.06);
+            --bg-active: rgba(240,240,248,0.12);
+            --notification-bg: rgba(8,8,12,0.24);
         }
 
-        @supports (height: 1dvh) {
-            :root { --vh: 1dvh; }
+        @supports (height: 1svh) {
+            :root { --vh: 1svh; }
         }
 
         /* Per-theme mapping for the shared surface tokens */
@@ -112,9 +112,9 @@
             --lg-filter-url: ;
         }
 
-        * { box-sizing: border-box; outline: none; }
+        * { box-sizing: border-box; }
 
-        /* Keep browser tap and focus treatments from overriding app feedback. */
+        /* Keep tap highlights clean while preserving accessible keyboard focus rings. */
         button,
         a,
         input,
@@ -126,40 +126,76 @@
         .note-item,
         .folder-item {
             -webkit-tap-highlight-color: transparent !important;
-            outline: none !important;
         }
 
-        button:focus,
+        button:focus:not(:focus-visible),
+        a:focus:not(:focus-visible),
+        input:focus:not(:focus-visible),
+        textarea:focus:not(:focus-visible),
+        select:focus:not(:focus-visible),
+        summary:focus:not(:focus-visible),
+        [role="button"]:focus:not(:focus-visible),
+        [onclick]:focus:not(:focus-visible),
+        .note-item:focus:not(:focus-visible),
+        .folder-item:focus:not(:focus-visible) {
+            outline: none;
+        }
+
         button:focus-visible,
-        a:focus,
         a:focus-visible,
-        input:focus,
         input:focus-visible,
-        textarea:focus,
         textarea:focus-visible,
-        select:focus,
         select:focus-visible,
-        summary:focus,
         summary:focus-visible,
-        [role="button"]:focus,
         [role="button"]:focus-visible,
-        [onclick]:focus,
         [onclick]:focus-visible,
-        .note-item:focus,
         .note-item:focus-visible,
-        .folder-item:focus,
         .folder-item:focus-visible {
-            outline: none !important;
+            outline: 2px solid var(--accent, var(--blue, #007aff));
+            outline-offset: 2px;
         }
 
+        /* Polish rules: single-line buttons, slashed-zero code, hanging quotes, protruding highlights */
+        .modal-btn,
+        .account-btn,
+        .new-folder-btn,
+        .new-note-btn,
+        .multi-select-delete-btn {
+            white-space: nowrap;
+        }
+
+        code, pre, kbd, samp, .mono {
+            font-variant-numeric: slashed-zero;
+            font-feature-settings: "zero" 1;
+        }
+
+        mark, .note-highlight {
+            margin-inline: -0.25em;
+            padding-inline: 0.25em;
+            border-radius: 5px;
+        }
+
+        blockquote, .pull-quote, q {
+            hanging-punctuation: first;
+        }
+
+        blockquote {
+            text-indent: -0.35em;
+        }
+
+        html, body {
+            overflow-x: clip;
+            max-width: 100%;
+        }
 
         body {
             margin: 0;
             font-family: var(--font-family);
             color: var(--text-primary);
             height: 100vh;
+            height: 100svh;
             height: calc(var(--vh) * 100);
-            overflow: hidden;
+            overflow-y: hidden;
             -webkit-font-smoothing: antialiased;
             position: relative;
             background-image: var(--wallpaper-image), radial-gradient( #ffffff 0%, #ffffff);
@@ -740,7 +776,7 @@
             border-radius: 50px;
             bottom: 3vh;
             display: flex;
-            gap: 5px;
+            gap: 6px;
             backdrop-filter: var(--lg-filter-url) blur(var(--blur-m)) saturate(1.5);
             -webkit-backdrop-filter: var(--lg-filter-url) blur(var(--blur-m)) saturate(1.5);
             align-items: center;
@@ -778,6 +814,38 @@
 
         .mobile-search-shell {
             display: contents;
+        }
+
+        .list-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .list-header .search-bar {
+            height: 40px;
+            min-width: 0;
+        }
+
+        .list-header .mobile-nav-new-note,
+        .list-header #notesViewBtn.view-toggle-btn {
+            width: 40px;
+            height: 40px;
+            min-width: 40px;
+            padding: 0;
+            margin: 0;
+            flex-shrink: 0;
+            border-radius: 999px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .list-header .mobile-nav-new-note svg,
+        .list-header #notesViewBtn.view-toggle-btn svg {
+            width: 18px;
+            height: 18px;
+            display: block;
         }
 
         :root[data-theme="dark"] .list-header{
@@ -3589,6 +3657,8 @@ html[data-ui="nothing"] .notif{
     /* Mobile navigation is three separate liquid-glass controls. */
     #mobileNavBar {
         position: fixed !important;
+        left: 22px;
+        right: 22px;
         height: 52px;
         padding: 0;
         gap: 8px;
@@ -3778,7 +3848,7 @@ html[data-ui="nothing"] .notif{
         position: absolute;
         left: 14px;
         right: 14px;
-        bottom: 14px;
+        bottom: 3vh;
         height: 42px;
         padding: 0;
         gap: 8px;
@@ -4419,6 +4489,7 @@ body.dark .image-action-sheet-cancel {
   min-width: 150px;
   max-width: min(210px, calc(100vw - 16px));
   max-height: calc(100vh - 16px);
+  max-height: calc(100svh - 16px);
   overflow-y: auto;
   overscroll-behavior: contain;
   margin: 0;

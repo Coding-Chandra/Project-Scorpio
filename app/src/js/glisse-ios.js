@@ -1929,20 +1929,21 @@
             thumb.setAttribute("aria-hidden", "true");
             container.prepend(thumb);
         }
+        observeGlass(thumb, { refract: true });
 
         const updateThumb = () => {
-            if (!isGlisseActive()) return;
-            const buttons = [...container.querySelectorAll("button")];
+            if (!isGlisseActive() || container.hasAttribute("data-lg-dragging")) return;
+            const buttons = [...container.querySelectorAll("button")].filter((b) => !b.hidden);
             const activeIdx = Math.max(0, buttons.findIndex((b) => b.classList.contains("active") || b.getAttribute("aria-checked") === "true"));
             const target = buttons[activeIdx];
-            if (!target) return;
+            if (!target || target.offsetWidth <= 0 || target.offsetHeight <= 0) return;
             thumb.style.width = `${target.offsetWidth}px`;
             thumb.style.height = `${target.offsetHeight}px`;
             thumb.style.transform = `translateX(${target.offsetLeft - container.clientLeft - (parseFloat(getComputedStyle(container).paddingLeft) || 0)}px)`;
         };
 
         const obs = new MutationObserver(updateThumb);
-        obs.observe(container, { subtree: true, attributes: true, attributeFilter: ["class", "aria-checked"] });
+        obs.observe(container, { subtree: true, attributes: true, attributeFilter: ["class", "aria-checked", "hidden"] });
         const ro = new ResizeObserver(updateThumb);
         ro.observe(container);
         requestAnimationFrame(updateThumb);
@@ -1951,6 +1952,8 @@
             destroy() {
                 obs.disconnect();
                 ro.disconnect();
+                trackedGlass.get(thumb)?.destroy();
+                trackedGlass.delete(thumb);
                 thumb.remove();
             },
         });
@@ -1991,6 +1994,9 @@
             ".mobile-nav-new-note",
             "#notesViewBtn",
             "#folderViewBtn",
+            "#notozUniNavBar",
+            "#expUniFolderNewNote",
+            ".exp-uni-nav-indicator-pill",
             ".sidebar-actions",
             "#multiSelectBar",
             ".multi-select-done-btn",
@@ -2065,6 +2071,9 @@
             ".mobile-nav-new-note",
             "#notesViewBtn",
             "#folderViewBtn",
+            "#notozUniNavBar",
+            "#expUniFolderNewNote",
+            ".exp-uni-nav-indicator-pill",
             ".new-folder-btn",
             ".multi-select-done-btn",
             ".multi-select-download-btn",

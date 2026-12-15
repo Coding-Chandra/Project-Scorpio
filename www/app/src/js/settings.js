@@ -1185,13 +1185,13 @@ async function load() {
     });
 
     animate(nameEl, 'textFadeIn', 300, () => {
-        nameEl.textContent = user.user_metadata?.display_name || user.email.split('@')[0];
+        nameEl.textContent = user.user_metadata?.full_name || user.email.split('@')[0];
     });
 
     // ✅ LOAD AVATAR WITH PREFERENCES FROM DATABASE / LOCAL STORE
     if (avatarEl && window.AdvancedAvatarGenerator) {
         try {
-            const displayName = user.user_metadata?.display_name || user.email.split('@')[0];
+            const displayName = user.user_metadata?.full_name || user.email.split('@')[0];
             const initials = window.AdvancedAvatarGenerator.getInitials(displayName);
             const localRecord = await window.NotozAvatarStore?.get(user.id);
             const localUri = window.NotozAvatarStore?.getActiveDataUri(localRecord);
@@ -1244,7 +1244,7 @@ async function load() {
         } catch (err) {
             console.warn('Could not load avatar preferences:', err);
             // Fallback to basic avatar
-            const displayName = user.user_metadata?.display_name || user.email.split('@')[0];
+            const displayName = user.user_metadata?.full_name || user.email.split('@')[0];
             const initials = window.AdvancedAvatarGenerator.getInitials(displayName);
             window.AdvancedAvatarGenerator.updateAvatarElement(avatarEl, initials, user.id);
         }

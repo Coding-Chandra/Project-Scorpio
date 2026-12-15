@@ -243,7 +243,7 @@ CREATE TABLE public.profiles (
   id uuid NOT NULL,
   created_at timestamp with time zone DEFAULT now(),
   updated_at timestamp with time zone DEFAULT now(),
-  display_name text,
+  full_name text,
   email text,
   avatar_emoji text,
   avatar_mode text DEFAULT 'initials'::text CHECK (avatar_mode = ANY (ARRAY['initials'::text, 'emoji'::text])),
@@ -309,6 +309,27 @@ CREATE TABLE public.delete_requests (
   CONSTRAINT delete_requests_pkey PRIMARY KEY (id),
   CONSTRAINT delete_requests_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE
 );
+```
+
+---
+
+### Migrating Existing Profiles
+
+If your Supabase database was created with the previous `display_name` column, run this migration once in the Supabase SQL Editor before deploying the updated app. It renames the column and moves existing auth metadata to `full_name` while removing the old metadata key:
+
+```sql
+ALTER TABLE public.profiles RENAME COLUMN display_name TO full_name;
+
+UPDATE auth.users
+SET raw_user_meta_data =
+  (COALESCE(raw_user_meta_data, '{}'::jsonb) - 'display_name') ||
+  CASE
+    WHEN raw_user_meta_data->>'full_name' IS NULL
+      AND raw_user_meta_data->>'display_name' IS NOT NULL
+    THEN jsonb_build_object('full_name', raw_user_meta_data->>'display_name')
+    ELSE '{}'::jsonb
+  END
+WHERE raw_user_meta_data ? 'display_name';
 ```
 
 ---

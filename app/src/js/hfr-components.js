@@ -389,6 +389,25 @@
         existingHud.remove();
       }
 
+      const METRICS_KEY = 'notozApp_hfr_hud_metrics';
+      const DEFAULT_METRICS = {
+        dropped: false,
+        minmax: false,
+        onePctLow: false,
+        avgFps: false,
+        latency: true,
+        heap: false,
+      };
+      this._getMetrics = () => {
+        try {
+          const raw = localStorage.getItem(METRICS_KEY);
+          if (!raw) return { ...DEFAULT_METRICS };
+          return { ...DEFAULT_METRICS, ...JSON.parse(raw) };
+        } catch (_) {
+          return { ...DEFAULT_METRICS };
+        }
+      };
+
       this.hudEl = document.createElement('div');
       this.hudEl.className = 'hfr-telemetry-hud hfr-gpu-layer';
       this.hudEl.setAttribute('role', 'region');
@@ -399,10 +418,12 @@
           <span class="hfr-hud-stat"><span class="hfr-hud-value hfr-val-fps">--</span><span class="hfr-hud-unit">fps</span></span>
           <span class="hfr-hud-sep" aria-hidden="true">/</span>
           <span class="hfr-hud-stat"><span class="hfr-hud-value hfr-val-rate">-- Hz</span></span>
-          <span class="hfr-hud-sep" aria-hidden="true">·</span>
-          <span class="hfr-hud-stat"><span class="hfr-hud-value hfr-val-time">--ms</span></span>
-          <span class="hfr-hud-sep" aria-hidden="true">·</span>
-          <span class="hfr-hud-stat"><span class="hfr-hud-value hfr-val-drops">0</span><span class="hfr-hud-unit">d</span></span>
+          <span class="hfr-hud-opt" data-metric="latency"><span class="hfr-hud-sep" aria-hidden="true">·</span><span class="hfr-hud-stat"><span class="hfr-hud-value hfr-val-time">--ms</span></span></span>
+          <span class="hfr-hud-opt" data-metric="dropped"><span class="hfr-hud-sep" aria-hidden="true">·</span><span class="hfr-hud-stat"><span class="hfr-hud-value hfr-val-drops">0</span><span class="hfr-hud-unit">d</span></span></span>
+          <span class="hfr-hud-opt" data-metric="minmax"><span class="hfr-hud-sep" aria-hidden="true">·</span><span class="hfr-hud-stat"><span class="hfr-hud-value hfr-val-minmax">--/--</span></span></span>
+          <span class="hfr-hud-opt" data-metric="onePctLow"><span class="hfr-hud-sep" aria-hidden="true">·</span><span class="hfr-hud-stat"><span class="hfr-hud-unit">1%</span><span class="hfr-hud-value hfr-val-low">--</span></span></span>
+          <span class="hfr-hud-opt" data-metric="avgFps"><span class="hfr-hud-sep" aria-hidden="true">·</span><span class="hfr-hud-stat"><span class="hfr-hud-unit">avg</span><span class="hfr-hud-value hfr-val-avg">--</span></span></span>
+          <span class="hfr-hud-opt" data-metric="heap"><span class="hfr-hud-sep" aria-hidden="true">·</span><span class="hfr-hud-stat"><span class="hfr-hud-value hfr-val-heap">--MB</span></span></span>
           <button class="hfr-hud-close-btn" type="button" aria-label="Close HUD" title="Close HUD (manage in Dev Tools)">&times;</button>
         </div>
       `;
@@ -414,6 +435,22 @@
       this.rateEl = this.hudEl.querySelector('.hfr-val-rate');
       this.frameTimeEl = this.hudEl.querySelector('.hfr-val-time');
       this.dropsEl = this.hudEl.querySelector('.hfr-val-drops');
+      this.minmaxEl = this.hudEl.querySelector('.hfr-val-minmax');
+      this.lowEl = this.hudEl.querySelector('.hfr-val-low');
+      this.avgEl = this.hudEl.querySelector('.hfr-val-avg');
+      this.heapEl = this.hudEl.querySelector('.hfr-val-heap');
+
+      this._applyMetricVisibility = () => {
+        if (!this.hudEl) return;
+        const m = this._getMetrics();
+        this.hudEl.querySelectorAll('.hfr-hud-opt').forEach((node) => {
+          const key = node.getAttribute('data-metric');
+          node.hidden = !m[key];
+        });
+      };
+      this._applyMetricVisibility();
+      this._boundMetricsSync = () => this._applyMetricVisibility();
+      window.addEventListener('hfr-hud-metrics-changed', this._boundMetricsSync);
 
       const closeBtn = this.hudEl.querySelector('.hfr-hud-close-btn');
       if (closeBtn) {
@@ -505,6 +542,7 @@
       let liveFps = 60;
       let liveDt = 16.67;
       let droppedCount = 0;
+      const frameFpsWindow = [];
 
       const requestFrame = (cb) => {
         if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
@@ -521,6 +559,11 @@
         const delta = now - lastTime;
         lastTime = now;
         liveDt = delta;
+        if (delta > 0.5 && delta < 1000) {
+          const instFps = Math.min(240, Math.max(1, Math.round(1000 / delta)));
+          frameFpsWindow.push(instFps);
+          if (frameFpsWindow.length > 180) frameFpsWindow.shift();
+        }
 
         const refreshRate = (window.HFRMotion && window.HFRMotion.getTelemetry().detectedRefreshRate) ||
                             (liveFps > 100 ? 120 : (liveFps > 75 ? 90 : 60));
@@ -550,10 +593,43 @@
         else if (liveFps > 75) rate = Math.max(rate, 90);
         if (!rate) rate = 60;
 
+        const metrics = this._getMetrics ? this._getMetrics() : {};
         this.fpsEl.textContent = liveFps;
         this.rateEl.textContent = rate ? rate + 'Hz' : '--Hz';
-        this.frameTimeEl.textContent = liveDt.toFixed(1) + 'ms';
-        this.dropsEl.textContent = (motionTelemetry ? motionTelemetry.droppedFrames : 0) + droppedCount;
+        if (metrics.latency && this.frameTimeEl) {
+          this.frameTimeEl.textContent = liveDt.toFixed(1) + 'ms';
+        }
+        if (metrics.dropped && this.dropsEl) {
+          this.dropsEl.textContent = (motionTelemetry ? motionTelemetry.droppedFrames : 0) + droppedCount;
+        }
+        if ((metrics.minmax || metrics.onePctLow || metrics.avgFps) && frameFpsWindow.length) {
+          let sum = 0;
+          let minF = 999;
+          let maxF = 0;
+          for (let i = 0; i < frameFpsWindow.length; i++) {
+            const v = frameFpsWindow[i];
+            sum += v;
+            if (v < minF) minF = v;
+            if (v > maxF) maxF = v;
+          }
+          if (metrics.minmax && this.minmaxEl) {
+            this.minmaxEl.textContent = `${maxF}/${minF}`;
+          }
+          if (metrics.avgFps && this.avgEl) {
+            this.avgEl.textContent = Math.round(sum / frameFpsWindow.length);
+          }
+          if (metrics.onePctLow && this.lowEl) {
+            const sorted = frameFpsWindow.slice().sort((a, b) => a - b);
+            const sliceLen = Math.max(1, Math.ceil(sorted.length * 0.01));
+            let lowSum = 0;
+            for (let i = 0; i < sliceLen; i++) lowSum += sorted[i];
+            this.lowEl.textContent = Math.round(lowSum / sliceLen);
+          }
+        }
+        if (metrics.heap && this.heapEl) {
+          const used = typeof performance !== 'undefined' && performance.memory ? performance.memory.usedJSHeapSize : null;
+          this.heapEl.textContent = used != null ? `${Math.round(used / (1024 * 1024))}MB` : 'N/A';
+        }
 
         const targetBudget = rate >= 120 ? 8.33 : (rate >= 90 ? 11.11 : 16.67);
         const slow = liveDt > targetBudget * 1.25;
@@ -594,6 +670,7 @@
         if (this._boundTouchEnd) window.removeEventListener('touchend', this._boundTouchEnd);
         if (this._boundMouseMove) window.removeEventListener('mousemove', this._boundMouseMove);
         if (this._boundMouseEnd) window.removeEventListener('mouseup', this._boundMouseEnd);
+        if (this._boundMetricsSync) window.removeEventListener('hfr-hud-metrics-changed', this._boundMetricsSync);
       }
 
       if (this.hudEl && this.hudEl.parentNode) {
@@ -661,5 +738,22 @@
   global.HFRInteractiveSheet = HFRInteractiveSheet;
   global.HFRInteractiveCard = HFRInteractiveCard;
   global.HFRTelemetryHUD = HFRTelemetryHUD;
+  global.getHfrHudMetrics = () => {
+    const defaults = { dropped: false, minmax: false, onePctLow: false, avgFps: false, latency: true, heap: false };
+    try {
+      const raw = localStorage.getItem('notozApp_hfr_hud_metrics');
+      return raw ? { ...defaults, ...JSON.parse(raw) } : defaults;
+    } catch (_) {
+      return defaults;
+    }
+  };
+  global.setHfrHudMetric = (key, enabled) => {
+    const next = { ...global.getHfrHudMetrics(), [key]: Boolean(enabled) };
+    try {
+      localStorage.setItem('notozApp_hfr_hud_metrics', JSON.stringify(next));
+    } catch (_) {}
+    global.dispatchEvent(new CustomEvent('hfr-hud-metrics-changed', { detail: next }));
+    return next;
+  };
 
 })(typeof window !== 'undefined' ? window : this);

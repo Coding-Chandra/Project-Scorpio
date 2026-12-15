@@ -17,7 +17,7 @@ const ROOT = path.resolve(__dirname, '..');
 const WWW = path.join(ROOT, 'www');
 
 const EXCLUDE = new Set([
-  'node_modules', 'android', 'www', '.git', '.github', 'scripts',
+  'node_modules', 'android', 'www', 'ota-out', '.git', '.github', 'scripts',
   'package.json', 'package-lock.json',
   'SECURITY-REVIEW.md',
   'capacitor.config.json', 'capacitor.config.ts',
@@ -61,7 +61,15 @@ function cleanWww() {
   for (const entry of fs.readdirSync(WWW)) {
     if (WWW_ONLY.has(entry)) continue;
     const full = path.join(WWW, entry);
-    fs.rmSync(full, { recursive: true, force: true });
+    try {
+      fs.rmSync(full, { recursive: true, force: true });
+    } catch (err) {
+      if (err && (err.code === 'EPERM' || err.code === 'EBUSY')) {
+        console.warn(`[copy-web] Skipping locked entry: ${entry}`);
+      } else {
+        throw err;
+      }
+    }
   }
 }
 

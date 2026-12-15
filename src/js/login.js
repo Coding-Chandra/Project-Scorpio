@@ -287,11 +287,11 @@ async function migrateUserCrypto(password) {
 async function handleSignup(e) {
     e.preventDefault();
 
-    const displayName = document.getElementById("signup-display-name")?.value?.trim();
+    const fullName = document.getElementById("signup-full-name")?.value?.trim();
     const email = document.getElementById("signup-email")?.value?.trim()?.toLowerCase();
     const password = document.getElementById("signup-password")?.value;
 
-    if (!displayName || !email || !password) {
+    if (!fullName || !email || !password) {
         displayMessage("Please fill in all fields.", true);
         return;
     }
@@ -307,7 +307,7 @@ async function handleSignup(e) {
     try {
         ({ data, error } = await supabaseClient.auth.signUp({
             email, password,
-            options: { data: { full_name: displayName }, emailRedirectTo: window.location.origin }
+            options: { data: { full_name: fullName }, emailRedirectTo: window.location.origin }
         }));
     } catch (signupError) {
         const feedback = getAuthErrorFeedback(signupError, 'signup');

@@ -40,8 +40,8 @@
                 </button>
             </div>
             <div class="profile-name-row">
-                <p id="displayNameText" class="profile-display-name">Loading...</p>
-                <button class="edit-btn-float profile-name-edit-btn" onclick="toggleEditMode()" title="Edit Display Name" aria-label="Edit Display Name">
+                <p id="fullNameText" class="profile-display-name">Loading...</p>
+                <button class="edit-btn-float profile-name-edit-btn" onclick="toggleEditMode()" title="Edit Full Name" aria-label="Edit Full Name">
                     <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z"></path><path d="M20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"></path></svg>
                 </button>
             </div>
@@ -52,7 +52,7 @@
         <div class="profile-edit-panel">
             <div>
                 <label class="profile-edit-label">Avatar Style</label>
-                <div class="avatar-mode-toggle" style="width: 100%; gap: 8px;">
+                <div class="avatar-mode-toggle">
                     <button type="button" class="avatar-mode-btn" id="initialsMode" onclick="window.toggleAvatarMode('initials')">Initials</button>
                     <button type="button" class="avatar-mode-btn" id="emojiMode" onclick="window.toggleAvatarMode('emoji')">Emoji</button>
                     <button type="button" class="avatar-mode-btn" id="photoMode" onclick="window.toggleAvatarMode('photo')" hidden>Photo</button>
@@ -75,13 +75,13 @@
     <div id="editSection" class="settings-group profile-edit-card" style="display: none;">
         <div class="profile-edit-panel">
             <div>
-                <label class="profile-edit-label">Edit Name</label>
-                <input type="text" id="displayNameInput" placeholder="Enter display name" class="form-input">
+                <label class="profile-edit-label">Edit Full Name</label>
+                <input type="text" id="fullNameInput" placeholder="Enter full name" class="form-input">
                 <p class="profile-edit-hint">Your name might be visible to others</p>
             </div>
 
             <div class="profile-edit-actions">
-                <button class="modal-btn" onclick="window.saveDisplayName()" id="saveBtn">Save Changes</button>
+                <button class="modal-btn" onclick="window.saveFullName()" id="saveBtn">Save Changes</button>
                 <button class="modal-btn" onclick="window.toggleEditMode()" style="opacity: 0.65;">Cancel</button>
             </div>
         </div>
@@ -137,6 +137,7 @@
             <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
         </div>
     </div>
+    <div class="profile-section-title"></div>
 
 </div>
 

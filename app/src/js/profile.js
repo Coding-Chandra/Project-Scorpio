@@ -8,7 +8,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let currentUser = null;
 let currentAvatarMode = 'initials'; // 'initials' | 'emoji' | 'photo' | 'memoji'
 let currentEmoji = null;
-let currentDisplayName = null;
+let currentFullName = null;
 let currentGradientIndex = null; // Index of selected gradient
 let currentAvatarRecord = null;
 
@@ -227,6 +227,8 @@ function setupAvatarEventListeners() {
         }
     });
 
+    setupDraggableAvatarModeToggle();
+
     window.addEventListener('storage', (e) => {
         if (
             e.key === 'notozApp_developer_mode' ||
@@ -278,6 +280,120 @@ function setupAvatarEventListeners() {
             }
         }
     });
+}
+
+function setupDraggableAvatarModeToggle() {
+    const toggle = document.querySelector('.avatar-mode-toggle');
+    if (!toggle || toggle.dataset.dragWired === '1') return;
+    toggle.dataset.dragWired = '1';
+
+    let dragging = false;
+    let startX = 0;
+    let startBtn = null;
+    let currentHoverBtn = null;
+    let suppressClickUntil = 0;
+
+    const getVisibleButtons = () =>
+        [...toggle.querySelectorAll('.avatar-mode-btn')].filter((b) => !b.hidden);
+
+    const pickButtonAtX = (clientX, buttons) => {
+        if (!buttons.length) return null;
+        for (const btn of buttons) {
+            const r = btn.getBoundingClientRect();
+            if (clientX >= r.left && clientX <= r.right) return btn;
+        }
+        const firstR = buttons[0].getBoundingClientRect();
+        return clientX < firstR.left ? buttons[0] : buttons[buttons.length - 1];
+    };
+
+    toggle.addEventListener('click', (e) => {
+        if (Date.now() < suppressClickUntil) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+    }, true);
+
+    toggle.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        const buttons = getVisibleButtons();
+        if (buttons.length < 2) return;
+        startX = e.clientX;
+        startBtn = pickButtonAtX(e.clientX, buttons);
+        currentHoverBtn = startBtn;
+        dragging = false;
+    });
+
+    toggle.addEventListener('pointermove', (e) => {
+        if (!startBtn) return;
+        const dx = e.clientX - startX;
+        if (!dragging && Math.abs(dx) > 6) {
+            dragging = true;
+            toggle.setAttribute('data-lg-dragging', '');
+            try { toggle.setPointerCapture(e.pointerId); } catch (_) {}
+            const thumb = toggle.querySelector('.lg-segmented-thumb-el');
+            if (thumb) thumb.style.transition = 'none';
+        }
+        if (!dragging) return;
+
+        const buttons = getVisibleButtons();
+        const hit = pickButtonAtX(e.clientX, buttons);
+        if (hit && hit !== currentHoverBtn) {
+            currentHoverBtn = hit;
+            if (!toggle.querySelector('.lg-segmented-thumb-el')) {
+                buttons.forEach((b) => b.classList.toggle('active', b === hit));
+            }
+        }
+
+        const thumb = toggle.querySelector('.lg-segmented-thumb-el');
+        if (thumb && buttons.length) {
+            const padL = parseFloat(getComputedStyle(toggle).paddingLeft) || 0;
+            const cRect = toggle.getBoundingClientRect();
+            const targetW = (hit || startBtn).offsetWidth;
+            const minX = 0;
+            const maxX = Math.max(0, toggle.clientWidth - padL * 2 - targetW);
+            const rawX = e.clientX - cRect.left - padL - targetW / 2;
+            const clampedX = Math.max(minX, Math.min(maxX, rawX));
+            thumb.style.width = `${targetW}px`;
+            thumb.style.transform = `translateX(${clampedX}px) scale(1.1, 1.18)`;
+        }
+    });
+
+    const MODE_BY_ID = {
+        initialsMode: 'initials',
+        emojiMode: 'emoji',
+        photoMode: 'photo',
+        avatarMode: 'memoji',
+    };
+
+    const getModeForButton = (btn) =>
+        btn?.dataset?.avatarMode || (btn?.id && MODE_BY_ID[btn.id]) || null;
+
+    const finishDrag = (e) => {
+        if (!startBtn) return;
+        const wasDragging = dragging;
+        const target = currentHoverBtn || pickButtonAtX(e.clientX, getVisibleButtons());
+        const origin = startBtn;
+        dragging = false;
+        startBtn = null;
+        currentHoverBtn = null;
+        toggle.removeAttribute('data-lg-dragging');
+
+        const thumb = toggle.querySelector('.lg-segmented-thumb-el');
+        if (thumb) thumb.style.transition = '';
+
+        if (wasDragging) {
+            suppressClickUntil = Date.now() + 250;
+            const targetMode = getModeForButton(target);
+            if (target && target !== origin && targetMode) {
+                window.toggleAvatarMode?.(targetMode);
+            } else {
+                syncAvatarUIState();
+            }
+        }
+    };
+
+    toggle.addEventListener('pointerup', finishDrag);
+    toggle.addEventListener('pointercancel', finishDrag);
 }
 
 /**
@@ -387,7 +503,7 @@ function displayProfileAvatar() {
         return;
     }
 
-    const initials = window.AdvancedAvatarGenerator.getInitials(currentDisplayName);
+    const initials = window.AdvancedAvatarGenerator.getInitials(currentFullName);
     let customGradient = null;
     
     if (currentGradientIndex !== null) {
@@ -562,39 +678,39 @@ async function initializeProfile() {
 
 async function loadProfileData() {
     try {
-        // Try to get display name from profiles table first (source of truth)
-        let displayName = null;
+        // Try to get the full name from profiles table first (source of truth)
+        let fullName = null;
         
         try {
             const { data: profile, error: profileError } = await supabase
                 .from('profiles')
-                .select('display_name')
+                .select('full_name')
                 .eq('id', currentUser.id)
                 .single();
             
-            if (!profileError && profile?.display_name) {
-                displayName = profile.display_name;
-                console.log('[Profile] Loaded from profiles table:', displayName);
+            if (!profileError && profile?.full_name) {
+                fullName = profile.full_name;
+                console.log('[Profile] Loaded from profiles table:', fullName);
             }
         } catch (e) {
             console.warn('[Profile] Profiles table not accessible:', e.message);
         }
         
         // Fallback to auth metadata
-        if (!displayName) {
-            displayName = currentUser.user_metadata?.display_name || currentUser.email?.split('@')[0] || 'User';
-            console.log('[Profile] Loaded from auth metadata:', displayName);
+        if (!fullName) {
+            fullName = currentUser.user_metadata?.full_name || currentUser.email?.split('@')[0] || 'User';
+            console.log('[Profile] Loaded from auth metadata:', fullName);
         }
         
-        currentDisplayName = displayName;
+        currentFullName = fullName;
         const email = currentUser.email || 'N/A';
         const userId = currentUser.id;
         const createdAt = new Date(currentUser.created_at).toLocaleDateString();
         const lastSignIn = currentUser.last_sign_in_at ? new Date(currentUser.last_sign_in_at).toLocaleDateString() : 'N/A';
 
         // Update UI
-        if(document.getElementById('displayNameText')) document.getElementById('displayNameText').textContent = displayName;
-        if(document.getElementById('displayNameInput')) document.getElementById('displayNameInput').value = displayName;
+        if(document.getElementById('fullNameText')) document.getElementById('fullNameText').textContent = fullName;
+        if(document.getElementById('fullNameInput')) document.getElementById('fullNameInput').value = fullName;
         if(document.getElementById('emailText')) document.getElementById('emailText').textContent = email;
         if(document.getElementById('userIdText')) document.getElementById('userIdText').textContent = userId;
         if(document.getElementById('joinedText')) document.getElementById('joinedText').textContent = createdAt;
@@ -782,17 +898,17 @@ window.toggleEditMode = () => {
     if (isHidden) {
         editSection.style.display = 'block';
         editSection.classList.add('animate-list-item-in');
-        document.getElementById('displayNameInput').focus();
+        document.getElementById('fullNameInput').focus();
     } else {
         editSection.style.display = 'none';
     }
 };
 
-window.saveDisplayName = async () => {
-    const newName = document.getElementById('displayNameInput').value.trim();
+window.saveFullName = async () => {
+    const newFullName = document.getElementById('fullNameInput').value.trim();
     
-    if (!newName) {
-        showNotification('Name required', 'Display name cannot be empty.', 'error');
+    if (!newFullName) {
+        showNotification('Name required', 'Full name cannot be empty.', 'error');
         return;
     }
 
@@ -803,7 +919,7 @@ window.saveDisplayName = async () => {
     try {
         // Step 1: Update in Supabase Auth metadata
         const { error: updateAuthError } = await supabase.auth.updateUser({
-            data: { display_name: newName }
+            data: { full_name: newFullName }
         });
 
         if (updateAuthError) throw updateAuthError;
@@ -814,23 +930,22 @@ window.saveDisplayName = async () => {
             .from('profiles')
             .upsert({
                 id: currentUser.id,
-                display_name: newName,
+                full_name: newFullName,
                 email: currentUser.email,
                 updated_at: new Date().toISOString()
             });
 
         if (updateProfileError) {
-            console.warn('[Profile] Warning: Could not update profiles table:', updateProfileError);
-            // Continue anyway - auth metadata is updated
+            throw updateProfileError;
         } else {
             console.log('[Profile] ✓ Updated profiles table');
         }
 
         // Step 3: Update local state
-        currentDisplayName = newName;
+        currentFullName = newFullName;
 
         // Step 4: Update UI
-        document.getElementById('displayNameText').textContent = newName;
+        document.getElementById('fullNameText').textContent = newFullName;
         
         // Step 5: Update avatar with new initials
         displayProfileAvatar();
@@ -842,15 +957,15 @@ window.saveDisplayName = async () => {
         if (!currentUser.user_metadata) {
             currentUser.user_metadata = {};
         }
-        currentUser.user_metadata.display_name = newName;
+        currentUser.user_metadata.full_name = newFullName;
         
         // Step 7: Broadcast change to other pages
-        localStorage.setItem('displayNameUpdate', JSON.stringify({
-            name: newName,
+        localStorage.setItem('fullNameUpdate', JSON.stringify({
+            name: newFullName,
             timestamp: Date.now()
         }));
         
-        showNotification('Profile updated', 'Your display name was updated successfully.', 'success');
+        showNotification('Profile updated', 'Your full name was updated successfully.', 'success');
         
         // Reload after 1.5s to sync everything
         setTimeout(() => {
@@ -1151,7 +1266,7 @@ function exportNotesAsJson(decryptedNotes, recoveryInfo) {
         formatVersion: 1,
         exportDate: new Date().toISOString(),
         userEmail: currentUser.email,
-        displayName: currentUser.user_metadata?.display_name || 'User',
+        displayName: currentUser.user_metadata?.full_name || 'User',
         totalNotes: decryptedNotes.length,
         notes: decryptedNotes
     };

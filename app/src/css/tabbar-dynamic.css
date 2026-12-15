@@ -1,0 +1,417 @@
+/* ============================================================================
+   NOTOZ DYNAMIC AUDIO-REACTIVE TAB BAR (Gemini Live-inspired Fluid Motion)
+   Normal state: native toolbar layout untouched.
+   Mic active state:
+     - Other toolbar buttons tuck away smoothly in place.
+     - The real #voiceDictateBtn glides smoothly from its slot to the center.
+     - 3+1 fluid SVG ribbon waves flank the centered mic.
+   ============================================================================ */
+
+.toolbar.tabbar-dynamic {
+  --tb-intensity: 0;
+  --tb-pitch: 0.32;
+  --tb-hue-1: 215;
+  --tb-hue-2: 262;
+  --tb-hue-3: 312;
+  --tb-theme-rgb: 0, 122, 255;
+
+  transform-origin: center center;
+  will-change: transform;
+  overflow: hidden;
+  transition:
+    border-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.editor-toolbar-glass-layer.tabbar-glass-dynamic {
+  transform-origin: center center;
+  will-change: transform;
+  transition:
+    border-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Keep toolbar-scroll visible so the real #voiceDictateBtn can glide smoothly */
+.toolbar.tabbar-dynamic .toolbar-scroll {
+  position: relative;
+  z-index: 3;
+}
+
+.toolbar.tabbar-dynamic .toolbar-group {
+  transition:
+    background 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Higher specificity to override glisse-ios.css / md3e-app.css / app.css on PC */
+:root .toolbar.tabbar-dynamic.tabbar-voice-active .toolbar-group,
+:root .toolbar.tabbar-dynamic.tabbar-voice-active .toolbar-group-right {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  pointer-events: none !important;
+}
+
+:root .toolbar.tabbar-dynamic.tabbar-voice-active .toolbar-group-left {
+  position: relative;
+  z-index: 8 !important;
+}
+
+:root .toolbar.tabbar-dynamic.tabbar-voice-active .toolbar-group::before,
+:root .toolbar.tabbar-dynamic.tabbar-voice-active .toolbar-group::after {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Tuck away other buttons smoothly in place without touching #voiceDictateBtn */
+:root .toolbar.tabbar-dynamic .toolbar-scroll button:not(#voiceDictateBtn) {
+  transition:
+    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0.24s ease;
+}
+
+:root .toolbar.tabbar-dynamic.tabbar-voice-active .toolbar-scroll button:not(#voiceDictateBtn) {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  transform: scale(0.72) !important;
+  pointer-events: none !important;
+}
+
+:root .toolbar.tabbar-dynamic.tabbar-voice-active .toolbar-scroll button:not(#voiceDictateBtn)::before,
+:root .toolbar.tabbar-dynamic.tabbar-voice-active .toolbar-scroll button:not(#voiceDictateBtn)::after {
+  opacity: 0 !important;
+}
+
+/* Real #voiceDictateBtn: prevent CSS keyframe voicePulse from fighting JS glide */
+.toolbar.tabbar-dynamic #voiceDictateBtn {
+  position: relative;
+  z-index: 10;
+  pointer-events: auto !important;
+  will-change: transform;
+  transform-origin: center center;
+  transition:
+    background 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.25s ease;
+}
+
+.toolbar.tabbar-dynamic #voiceDictateBtn.listening {
+  animation: none !important;
+}
+
+/* ── VOICE STAGE: ( 3+1 fluid waves , center anchor , 3+1 fluid waves ) ──── */
+.tabbar-voice-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 12px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.30s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.toolbar.tabbar-dynamic.tabbar-voice-active .tabbar-voice-stage {
+  opacity: 1;
+}
+
+.tabbar-aurora {
+  position: absolute;
+  inset: -40% -25%;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  filter: blur(18px);
+  will-change: transform, opacity;
+  transition: opacity 0.45s ease;
+}
+
+.toolbar.tabbar-dynamic.tabbar-voice-active .tabbar-aurora {
+  opacity: calc(0.45 + var(--tb-intensity) * 0.45);
+}
+
+.tabbar-wave {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 40px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.tabbar-wave-path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.tabbar-wave-path-primary {
+  stroke-width: 2.6;
+  transition: stroke 0.35s ease, filter 0.35s ease;
+}
+
+.tabbar-wave-path-secondary {
+  stroke-width: 1.8;
+  opacity: 0.62;
+  transition: stroke 0.35s ease;
+}
+
+.tabbar-wave-path-tertiary {
+  stroke-width: 1.35;
+  opacity: 0.42;
+  transition: stroke 0.35s ease;
+}
+
+.tabbar-wave-path-overtone {
+  stroke-width: 1.15;
+  opacity: clamp(0, calc((var(--tb-intensity) - 0.22) * 1.1), 0.68);
+  transition: stroke 0.35s ease, opacity 0.22s ease;
+}
+
+/* Center aura anchor framed by the left & right waves */
+.tabbar-mic-anchor {
+  position: relative;
+  z-index: 4;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 48px;
+  pointer-events: none;
+}
+
+.toolbar.tabbar-dynamic.tabbar-voice-active .tabbar-mic-anchor {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.tabbar-mic-halo,
+.tabbar-mic-ripple {
+  position: absolute;
+  width: 46px;
+  height: 38px;
+  border-radius: 999px;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.tabbar-mic-halo {
+  z-index: 0;
+  filter: blur(9px);
+  opacity: calc(0.35 + var(--tb-intensity) * 0.55);
+}
+
+.tabbar-mic-ripple {
+  z-index: 1;
+  opacity: 0;
+  border: 1.5px solid currentColor;
+}
+
+/* ── A. AI DYNAMIC MODE (DEFAULT, ACTIVE ONLY WHEN MIC IS IN USE) ─────────── */
+.toolbar.tabbar-dynamic.tabbar-voice-active[data-tabbar-mode="ai-dynamic"] {
+  background-image: linear-gradient(
+    115deg,
+    hsla(var(--tb-hue-1), 84%, 62%, calc(0.14 + var(--tb-intensity) * 0.22)),
+    hsla(var(--tb-hue-2), 86%, 64%, calc(0.12 + var(--tb-intensity) * 0.24)),
+    hsla(var(--tb-hue-3), 82%, 62%, calc(0.10 + var(--tb-intensity) * 0.20))
+  ) !important;
+  border-color: hsla(
+    var(--tb-hue-2),
+    84%,
+    68%,
+    calc(0.28 + var(--tb-intensity) * 0.42)
+  ) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 8px 28px hsla(var(--tb-hue-2), 88%, 56%, calc(0.18 + var(--tb-intensity) * 0.36)) !important;
+}
+
+[data-theme="dark"] .toolbar.tabbar-dynamic.tabbar-voice-active[data-tabbar-mode="ai-dynamic"] {
+  background-image: linear-gradient(
+    115deg,
+    hsla(var(--tb-hue-1), 90%, 58%, calc(0.14 + var(--tb-intensity) * 0.24)),
+    hsla(var(--tb-hue-2), 88%, 60%, calc(0.16 + var(--tb-intensity) * 0.26)),
+    hsla(var(--tb-hue-3), 86%, 58%, calc(0.12 + var(--tb-intensity) * 0.22))
+  ) !important;
+  border-color: hsla(
+    var(--tb-hue-2),
+    88%,
+    68%,
+    calc(0.26 + var(--tb-intensity) * 0.44)
+  ) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 10px 32px hsla(var(--tb-hue-2), 92%, 58%, calc(0.22 + var(--tb-intensity) * 0.38)) !important;
+}
+
+.toolbar.tabbar-dynamic.tabbar-voice-active[data-tabbar-mode="ai-dynamic"] .tabbar-aurora {
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    hsla(var(--tb-hue-2), 95%, 64%, 0.42),
+    hsla(var(--tb-hue-1), 90%, 60%, 0.22) 45%,
+    transparent 75%
+  );
+}
+
+.toolbar.tabbar-dynamic.tabbar-voice-active[data-tabbar-mode="ai-dynamic"] .tabbar-mic-halo {
+  background: radial-gradient(
+    circle,
+    hsla(var(--tb-hue-2), 95%, 65%, 0.72),
+    hsla(var(--tb-hue-1), 90%, 60%, 0.25) 70%,
+    transparent 100%
+  );
+}
+
+.toolbar.tabbar-dynamic.tabbar-voice-active[data-tabbar-mode="ai-dynamic"] .tabbar-mic-ripple {
+  border-color: hsla(var(--tb-hue-1), 92%, 72%, 0.85);
+}
+
+.toolbar.tabbar-dynamic.tabbar-voice-active[data-tabbar-mode="ai-dynamic"] #voiceDictateBtn {
+  color: #ffffff !important;
+  border-radius: 999px !important;
+  background: linear-gradient(
+    135deg,
+    hsla(var(--tb-hue-1), 94%, 58%, calc(0.84 + var(--tb-intensity) * 0.16)),
+    hsla(var(--tb-hue-2), 92%, 58%, calc(0.88 + var(--tb-intensity) * 0.12)),
+    hsla(var(--tb-hue-3), 88%, 60%, calc(0.82 + var(--tb-intensity) * 0.18))
+  ) !important;
+  border: 1px solid hsla(var(--tb-hue-2), 94%, 78%, calc(0.55 + var(--tb-intensity) * 0.40)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 0 calc(16px + var(--tb-intensity) * 22px) hsla(
+      var(--tb-hue-2),
+      94%,
+      62%,
+      calc(0.38 + var(--tb-intensity) * 0.50)
+    ) !important;
+}
+
+.toolbar.tabbar-dynamic.tabbar-voice-active[data-tabbar-mode="ai-dynamic"] .tabbar-wave-path-primary {
+  stroke: hsla(var(--tb-hue-1), 92%, 64%, calc(0.72 + var(--tb-intensity) * 0.28));
+  filter: drop-shadow(0 0 6px hsla(var(--tb-hue-2), 92%, 64%, calc(0.28 + var(--tb-intensity) * 0.45)));
+}
+
+.toolbar.tabbar-dynamic.tabbar-voice-active[data-tabbar-mode="ai-dynamic"] .tabbar-wave-path-secondary {
+  stroke: hsla(var(--tb-hue-3), 88%, 66%, calc(0.45 + var(--tb-intensity) * 0.40));
+}
+
+.toolbar.tabbar-dynamic.tabbar-voice-active[data-tabbar-mode="ai-dynamic"] .tabbar-wave-path-tertiary {
+  stroke: hsla(var(--tb-hue-2), 86%, 70%, calc(0.35 + var(--tb-intensity) * 0.35));
+}
+
+.toolbar.tabbar-dynamic.tabbar-voice-active[data-tabbar-mode="ai-dynamic"] .tabbar-wave-path-overtone {
+  stroke: hsla(var(--tb-hue-1), 94%, 76%, 0.78);
+}
+
+/* ── B. THEME REACTIVE MODE (ACTIVE ONLY WHEN MIC IS IN USE) ──────────────── */
+.toolbar.tabbar-dynamic.tabbar-voice-active[data-tabbar-mode="theme-reactive"] {
+  background-image: linear-gradient(
+    115deg,
+    rgba(var(--tb-theme-rgb), calc(0.10 + var(--tb-intensity) * 0.18)),
+    rgba(var(--tb-theme-rgb), calc(0.05 + var(--tb-intensity) * 0.14))
+  ) !important;
+  border-color: rgba(
+    var(--tb-theme-rgb),
+    calc(0.28 + var(--tb-intensity) * 0.38)
+  ) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 8px 26px rgba(var(--tb-theme-rgb), calc(0.16 + var(--tb-intensity) * 0.30)) !important;
+}
+
+.toolbar.tabbar-dynamic.tabbar-voice-active[data-tabbar-mode="theme-reactive"] .tabbar-aurora {
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(var(--tb-theme-rgb), 0.38),
+    transparent 72%
+  );
+}
+
+.toolbar.tabbar-dynamic.tabbar-voice-active[data-tabbar-mode="theme-reactive"] .tabbar-mic-halo {
+  background: radial-gradient(
+    circle,
+    rgba(var(--tb-theme-rgb), 0.70),
+    transparent 100%
+  );
+}
+
+.toolbar.tabbar-dynamic.tabbar-voice-active[data-tabbar-mode="theme-reactive"] .tabbar-mic-ripple {
+  border-color: rgba(var(--tb-theme-rgb), 0.85);
+}
+
+.toolbar.tabbar-dynamic.tabbar-voice-active[data-tabbar-mode="theme-reactive"] #voiceDictateBtn {
+  color: #ffffff !important;
+  border-radius: 999px !important;
+  background: rgba(var(--tb-theme-rgb), calc(0.84 + var(--tb-intensity) * 0.16)) !important;
+  border: 1px solid rgba(var(--tb-theme-rgb), calc(0.58 + var(--tb-intensity) * 0.38)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 0 calc(16px + var(--tb-intensity) * 20px) rgba(
+      var(--tb-theme-rgb),
+      calc(0.34 + var(--tb-intensity) * 0.48)
+    ) !important;
+}
+
+.toolbar.tabbar-dynamic.tabbar-voice-active[data-tabbar-mode="theme-reactive"] .tabbar-wave-path-primary {
+  stroke: rgba(var(--tb-theme-rgb), calc(0.72 + var(--tb-intensity) * 0.28));
+  filter: drop-shadow(0 0 6px rgba(var(--tb-theme-rgb), calc(0.26 + var(--tb-intensity) * 0.42)));
+}
+
+.toolbar.tabbar-dynamic.tabbar-voice-active[data-tabbar-mode="theme-reactive"] .tabbar-wave-path-secondary {
+  stroke: rgba(var(--tb-theme-rgb), calc(0.42 + var(--tb-intensity) * 0.36));
+}
+
+.toolbar.tabbar-dynamic.tabbar-voice-active[data-tabbar-mode="theme-reactive"] .tabbar-wave-path-tertiary {
+  stroke: rgba(var(--tb-theme-rgb), calc(0.28 + var(--tb-intensity) * 0.30));
+}
+
+.toolbar.tabbar-dynamic.tabbar-voice-active[data-tabbar-mode="theme-reactive"] .tabbar-wave-path-overtone {
+  stroke: rgba(var(--tb-theme-rgb), 0.72);
+}
+
+/* Mobile & tablet alignment */
+@media (max-width: 1024px) {
+  .toolbar.tabbar-dynamic {
+    min-height: 52px;
+  }
+
+  .tabbar-voice-stage {
+    gap: 8px;
+    padding: 0 10px;
+  }
+}
+
+/* Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .toolbar.tabbar-dynamic,
+  .editor-toolbar-glass-layer.tabbar-glass-dynamic,
+  .toolbar.tabbar-dynamic .toolbar-scroll button:not(#voiceDictateBtn),
+  .tabbar-voice-stage,
+  .tabbar-aurora {
+    transition: opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease !important;
+  }
+
+  .toolbar.tabbar-dynamic,
+  .editor-toolbar-glass-layer.tabbar-glass-dynamic,
+  .tabbar-mic-halo,
+  .tabbar-aurora {
+    transform: none !important;
+  }
+
+  .tabbar-mic-ripple {
+    display: none !important;
+  }
+}

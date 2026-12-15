@@ -7,6 +7,18 @@
     <meta name="mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="mobile-web-app-title" content="Notoz">
     <meta name="theme-color" content="#000000">
+    <meta name="description" content="Notoz — fast, privacy-first, offline-ready notes with encrypted sync, folders, and native themes.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Notoz">
+    <meta property="og:title" content="Notoz — Fast, Privacy-First Notes">
+    <meta property="og:description" content="Capture ideas instantly with offline-first storage, encrypted sync, and iOS, Material You, or Nothing themes.">
+    <meta property="og:image" content="./src/assets/icons/og-preview.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Notoz — Fast, Privacy-First Notes">
+    <meta name="twitter:description" content="Capture ideas instantly with offline-first storage, encrypted sync, and iOS, Material You, or Nothing themes.">
+    <meta name="twitter:image" content="./src/assets/icons/og-preview.png">
     <title>Notoz</title>
     <script src="./src/js/dev-logs.js" defer></script>
     <script>
@@ -220,6 +232,8 @@
     <link rel="stylesheet" href="./src/css/nthng.css" loading="lazy">
     <link rel="stylesheet" href="./src/css/grid-view.css" loading="lazy">
     <link rel="stylesheet" href="./src/css/glisse-ios.css">
+    <link rel="stylesheet" href="./src/css/tabbar-dynamic.css">
+    <link rel="stylesheet" href="./src/css/exp-mobile-nav.css">
     <link rel="manifest" href="../manifest.json">
     <script src="../capacitor-bridge.js" defer></script>
     <script>
@@ -462,7 +476,7 @@
           <div class="mobile-search-shell">
             <input type="search" id="searchInput" class="search-bar" name="notes-filter" placeholder=" Search" aria-label="Search notes" oninput="app.handleSearch(this.value)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="search" enterkeyhint="search" aria-autocomplete="none" data-lpignore="true" data-form-type="other">
           </div>
-          <div style="display: flex; align-items: flex-end; gap: 2px;">
+          <div class="list-header-actions">
             <button id="notesViewBtn" class="view-toggle-btn" title="View options" aria-label="View options"></button>
             <button class="mobile-nav-new-note" onclick="app.createNewNote({}, this)" title="New Note" aria-label="New Note">
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -742,6 +756,7 @@
     <script src="./src/js/hfr-motion.js"></script>
     <script src="./src/js/hfr-components.js"></script>
     <script src="./src/js/glisse-ios.js"></script>
+    <script src="./src/js/tabbar-dynamic.js" defer></script>
     <script>if (typeof window.__NOTOZ_SYNC_HUD === 'function') window.__NOTOZ_SYNC_HUD();</script>
     <script src="./src/js/md3e-enhance.js" defer loading="lazy"></script>
     <script src="./src/js/switch-to-android-notification.js" defer></script>

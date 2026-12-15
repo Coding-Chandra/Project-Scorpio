@@ -388,8 +388,127 @@
      CONTAINER TRANSFORM (open / close)
   ===================================================== */
   const PANE_PROPS = ['position', 'top', 'left', 'width', 'height', 'boxSizing', 'pointerEvents', 'zIndex', 'transformOrigin'];
+  const ITEM_RECESS_SCALE = 0.93;
+  const ITEM_END_OPACITY = 0.4;
+  const SIBLING_PUSH_MAX = 10;
 
-  function animateOpen({ inPane, outPane, inBox, outBox, rect, radius }) {
+  function ensureItemStyles() {
+    if (document.getElementById('mt-item-styles')) return;
+    const st = document.createElement('style');
+    st.id = 'mt-item-styles';
+    st.textContent = '.mt-item-anim{transition:none!important;will-change:transform,opacity;}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function clearItemStagger(pane) {
+    if (!pane) return;
+    pane.querySelectorAll('.note-item, .folder-item').forEach(el => {
+      el.style.animation = 'none';
+      el.style.animationDelay = '';
+      if (el.style.opacity === '0') el.style.opacity = '';
+      el.getAnimations().forEach(a => { try { a.cancel(); } catch (_) {} });
+    });
+  }
+
+  function parentItemEl(view, originEl) {
+    if (view === 'notes') {
+      const live = noteEl();
+      if (live) return live;
+      if (originEl && originEl.classList && originEl.classList.contains('note-item') && originEl.isConnected) {
+        return originEl;
+      }
+    }
+    if (view === 'folders') {
+      const fid = app.activeFolderId;
+      if (fid != null) {
+        const live = document.querySelector(`#sidebar [data-folder-id="${esc(fid)}"]`);
+        if (live) return live;
+      }
+      if (originEl && originEl.classList && originEl.classList.contains('folder-item') && originEl.isConnected) {
+        return originEl;
+      }
+    }
+    return null;
+  }
+
+  function collectItemMotion(pane, item, paneBox) {
+    if (!pane || !item || !item.isConnected || !pane.contains(item)) return null;
+    const itemRect = item.getBoundingClientRect();
+    if (!itemRect.width || !itemRect.height) return null;
+
+    const cx = itemRect.left + itemRect.width * 0.5;
+    const cy = itemRect.top + itemRect.height * 0.5;
+    const bx = paneBox.left + paneBox.width * 0.5;
+    const by = paneBox.top + paneBox.height * 0.5;
+
+    const nx = (cx - bx) / Math.max(1, paneBox.width * 0.5);
+    const ny = (cy - by) / Math.max(1, paneBox.height * 0.5);
+    const isGridLike = itemRect.width < paneBox.width * 0.7;
+    const pushX = isGridLike ? Math.max(-9, Math.min(9, nx * 9)) : 0;
+    const pushY = ny >= 0.15
+      ? Math.max(3, Math.min(12, ny * 12))
+      : Math.max(-13, Math.min(-3, -4 + ny * 10));
+
+    const selector = item.classList.contains('note-item') ? '.note-item' : '.folder-item';
+    const listRoot = item.parentElement || pane;
+    const paneBottom = paneBox.top + paneBox.height;
+    const sibRaw = [];
+    listRoot.querySelectorAll(selector).forEach(el => {
+      if (el === item) return;
+      const sr = el.getBoundingClientRect();
+      if (!sr.width || !sr.height) return;
+      if (sr.bottom < paneBox.top - 40 || sr.top > paneBottom + 40) return;
+      sibRaw.push({ el, cx: sr.left + sr.width * 0.5, cy: sr.top + sr.height * 0.5 });
+    });
+
+    const falloff = Math.max(180, paneBox.height * 0.62);
+    const siblings = sibRaw.map(s => {
+      const dx = s.cx - cx;
+      const dy = s.cy - cy;
+      const dist = isGridLike ? Math.hypot(dx, dy) : Math.abs(dy);
+      const mag = Math.max(2.5, SIBLING_PUSH_MAX * Math.exp(-dist / falloff));
+      if (!isGridLike || dist < 1) {
+        return { el: s.el, sx: 0, sy: (dy >= 0 ? 1 : -1) * mag };
+      }
+      return { el: s.el, sx: (dx / dist) * mag, sy: (dy / dist) * mag };
+    });
+
+    return { item, pushX, pushY, siblings };
+  }
+
+  function markItemAnim(motion, on) {
+    if (!motion) return;
+    const els = [motion.item, ...motion.siblings.map(s => s.el)];
+    if (on) {
+      ensureItemStyles();
+      els.forEach(el => {
+        if (!el) return;
+        el.classList.add('mt-item-anim');
+        el.style.transformOrigin = '50% 50%';
+      });
+      return;
+    }
+    els.forEach(el => {
+      if (!el) return;
+      el.style.transform = '';
+      el.style.transformOrigin = '';
+      el.style.opacity = '';
+    });
+    requestAnimationFrame(() => {
+      els.forEach(el => {
+        if (el && !el.closest('.mt-layer')) el.classList.remove('mt-item-anim');
+      });
+    });
+  }
+
+  function clearItemInline(motion) {
+    if (!motion) return;
+    motion.item.style.transform = '';
+    motion.item.style.opacity = '';
+    motion.siblings.forEach(s => { s.el.style.transform = ''; });
+  }
+
+  function animateOpen({ inPane, outPane, inBox, outBox, rect, radius, itemMotion }) {
     const shape = shapeFor(rect, radius, inBox);
     const anims = [];
 
@@ -404,13 +523,36 @@
       { opacity: 0 }, { opacity: 1 }
     ], { duration: OPEN_MS * 0.3, easing: 'ease-out' }));
 
-    // Old pane recedes behind it
+    // Parent item & neighboring cards react physically to make way for the expanding note
+    if (itemMotion) {
+      markItemAnim(itemMotion, true);
+      anims.push(itemMotion.item.animate([
+        { transform: xf(0, 0, 1) },
+        { transform: xf(itemMotion.pushX, itemMotion.pushY, ITEM_RECESS_SCALE) }
+      ], { duration: OPEN_MS, easing: EASE_OPEN, fill: 'forwards' }));
+      anims.push(itemMotion.item.animate([
+        { opacity: 1 },
+        { opacity: ITEM_END_OPACITY }
+      ], { duration: OPEN_MS * 0.45, easing: 'ease-out', fill: 'forwards' }));
+      itemMotion.siblings.forEach(s => {
+        anims.push(s.el.animate([
+          { transform: xf(0, 0, 1) },
+          { transform: xf(s.sx, s.sy, 1) }
+        ], { duration: OPEN_MS, easing: EASE_OPEN, fill: 'forwards' }));
+      });
+    }
+
+    // Old pane recedes behind it in sync with the front spring
     const oc = localCenter(visibleRect(rect, outBox), outBox);
     outPane.style.transformOrigin = `${fx2(oc.x)}px ${fx2(oc.y)}px`;
     anims.push(outPane.animate([
-      { opacity: 1, transform: xf(0, 0, 1) },
-      { opacity: 0, transform: xf(0, 0, 0.94) }
-    ], { duration: OPEN_MS * 0.85, easing: EASE_FADE, fill: 'forwards' }));
+      { transform: xf(0, 0, 1) },
+      { transform: xf(0, 0, 0.95) }
+    ], { duration: OPEN_MS, easing: EASE_OPEN, fill: 'forwards' }));
+    anims.push(outPane.animate([
+      { opacity: 1 },
+      { opacity: 0 }
+    ], { duration: OPEN_MS * 0.72, easing: EASE_FADE, fill: 'forwards' }));
 
     return anims;
   }
@@ -421,7 +563,7 @@
    * both the button/hardware back (starts at rest, full-screen) and a committed
    * Android swipe (starts mid-drag).
    */
-  function animateClose({ outPane, inPane, outBox, inBox, rect, shape, dur, ease, from, keepInOrigin }) {
+  function animateClose({ outPane, inPane, outBox, inBox, rect, shape, dur, ease, from, keepInOrigin, itemMotion }) {
     const anims = [];
 
     outPane.style.transformOrigin = shape.origin;
@@ -433,6 +575,36 @@
     anims.push(outPane.animate([
       { opacity: 1 }, { opacity: 0.85, offset: 0.2 }, { opacity: 0 }
     ], { duration: dur * 0.8, easing: 'ease-in', fill: 'forwards' }));
+
+    // Parent item rises back into place to receive the returning note,
+    // while neighboring items settle smoothly back around it.
+    if (itemMotion) {
+      markItemAnim(itemMotion, true);
+      const t0 = from.itemProgress == null ? 0 : from.itemProgress;
+      const sx = itemMotion.pushX * (1 - t0);
+      const sy = itemMotion.pushY * (1 - t0);
+      const ss = ITEM_RECESS_SCALE + (1 - ITEM_RECESS_SCALE) * t0;
+      const sop = ITEM_END_OPACITY + (1 - ITEM_END_OPACITY) * clamp01(t0 * 1.35);
+      anims.push(itemMotion.item.animate([
+        { transform: xf(sx, sy, ss) },
+        { transform: xf(0, 0, 1) }
+      ], { duration: dur, easing: ease }));
+      anims.push(itemMotion.item.animate([
+        { opacity: sop },
+        { opacity: 1 }
+      ], {
+        duration: dur * 0.58,
+        delay: from.itemDelay == null ? dur * 0.04 : from.itemDelay,
+        easing: 'ease-out',
+        fill: 'backwards'
+      }));
+      itemMotion.siblings.forEach(s => {
+        anims.push(s.el.animate([
+          { transform: xf(s.sx * (1 - t0), s.sy * (1 - t0), 1) },
+          { transform: xf(0, 0, 1) }
+        ], { duration: dur, easing: ease }));
+      });
+    }
 
     // Destination pane is already there, and settles up into place
     if (!keepInOrigin) {
@@ -454,7 +626,7 @@
     return anims;
   }
 
-  function runTransition({ inPane, outPane, outNatural, opening, rect, radius, inView, outView, navFx }) {
+  function runTransition({ inPane, outPane, outNatural, opening, rect, radius, inView, outView, navFx, itemMotion }) {
     const inBox = boxOf(inPane);
 
     ensurePositioned(inPane);
@@ -466,12 +638,13 @@
     inPane.style.zIndex = opening ? '6' : '5';
 
     const anims = opening
-      ? animateOpen({ inPane, outPane, inBox, outBox: outNatural, rect, radius })
+      ? animateOpen({ inPane, outPane, inBox, outBox: outNatural, rect, radius, itemMotion })
       : animateClose({
           inPane, outPane, inBox, outBox: outNatural, rect,
           shape: shapeFor(rect, radius, outNatural),
           dur: CLOSE_MS,
           ease: EASE_CLOSE,
+          itemMotion,
           from: { clip: FULL_CLIP, transform: xf(0, 0, 1), destTransform: xf(0, 0, 0.95), destOpacity: 0 }
         });
     if (navFx) anims.push(...navFx.anims);
@@ -481,6 +654,7 @@
       if (done) return;
       done = true;
       anims.forEach(a => { try { a.cancel(); } catch (_) {} });
+      markItemAnim(itemMotion, false);
       if (navFx) navFx.remove();
       inPane.classList.remove('mt-layer');
       outPane.classList.remove('mt-layer', 'mt-leaving');
@@ -531,11 +705,16 @@
       if (running) running.cleanup();
 
       Object.values(PANE_ID).forEach(id => stripPaneAnim($(id)));
+      clearItemStagger(outPane);
       const outNatural = boxOf(outPane);   // exact box of the pane that is leaving
       const navSnap = snapshotNav();       // frozen copy of the nav bar before app.js rewrites it
 
-      // Opening: measure the origin now, while the old pane is still visible
+      // Opening: measure the origin & parent item motion now, while the old pane is still visible
       const sourceRect = opening && view === 'editor' ? measure(originElement) : null;
+      const originFromOutside = !!(sourceRect && originElement && !outPane.contains(originElement));
+      const openItemMotion = opening && !originFromOutside
+        ? collectItemMotion(outPane, parentItemEl(from, originElement), outNatural)
+        : null;
       const origin = opening
         ? (sourceRect
           ? { rect: sourceRect, radius: radiusOf(originElement, sourceRect) }
@@ -547,7 +726,11 @@
       withoutAppAnim(() => original.call(this, view));
 
       // Closing: the destination is visible now, so measure where to shrink to
+      if (!opening) clearItemStagger(inPane);
       const target = opening ? origin : closeTarget(view, from);
+      const itemMotion = opening
+        ? openItemMotion
+        : collectItemMotion(inPane, parentItemEl(view), boxOf(inPane));
 
       runTransition({
         inPane,
@@ -558,6 +741,7 @@
         radius: target.radius,
         inView: view,
         outView: from,
+        itemMotion,
         navFx: playNavSwap(navSnap, (opening ? OPEN_MS : CLOSE_MS) * 0.6)
       });
 
@@ -689,6 +873,7 @@
     dest.style.opacity = '0';
     top.classList.add('mt-layer');
     dest.classList.add('mt-layer');
+    clearItemStagger(dest);
 
     const destBox = boxOf(dest);
     gs.topBox = topBox;
@@ -720,6 +905,8 @@
       top.style.transformOrigin = shape.origin;
       const dc = localCenter(visibleRect(gs.target.rect, destBox), destBox);
       dest.style.transformOrigin = `${fx2(dc.x)}px ${fx2(dc.y)}px`;
+      gs.itemMotion = collectItemMotion(dest, parentItemEl(gs.toView), destBox);
+      markItemAnim(gs.itemMotion, true);
     }
 
     running = { cleanup: () => endGesture(gs), gs };
@@ -771,11 +958,32 @@
     });
   }
 
+  function itemState(motion, p) {
+    const t = clamp01(p * 1.15);
+    const opT = clamp01(p * 1.6);
+    const ix = motion.pushX * (1 - t);
+    const iy = motion.pushY * (1 - t);
+    const is = ITEM_RECESS_SCALE + (1 - ITEM_RECESS_SCALE) * t;
+    const iop = ITEM_END_OPACITY + (1 - ITEM_END_OPACITY) * opT;
+    return { t, ix, iy, is, iop };
+  }
+
+  function applyGestureItems(motion, p) {
+    if (!motion) return;
+    const st = itemState(motion, p);
+    motion.item.style.transform = xf(st.ix, st.iy, st.is);
+    motion.item.style.opacity = st.iop.toFixed(3);
+    motion.siblings.forEach(s => {
+      s.el.style.transform = xf(s.sx * (1 - st.t), s.sy * (1 - st.t), 1);
+    });
+  }
+
   function paint(gs) {
     const range = gs.style === 'ios' ? gs.W : gs.W * ANDROID_TRAVEL;
     gs.p = clamp01(gs.dx / range);
     gs.ty = Math.max(-36, Math.min(36, gs.dy * 0.15));
     applyFrame(gs, gFrame(gs, gs.p));
+    if (gs.itemMotion) applyGestureItems(gs.itemMotion, gs.p);
   }
 
   // Keyframes that walk the gesture function from p0 to p1. Offsets are on the
@@ -786,6 +994,20 @@
     for (let k = 0; k <= N; k++) {
       const vals = gFrame(gs, p0 + (p1 - p0) * (k / N))[key];
       frames.push(Object.assign({ offset: k / N }, vals));
+    }
+    return frames;
+  }
+
+  function sampleItemFrames(motion, p0, p1, isItem, sib) {
+    const N = 10;
+    const frames = [];
+    for (let k = 0; k <= N; k++) {
+      const st = itemState(motion, p0 + (p1 - p0) * (k / N));
+      if (isItem) {
+        frames.push({ offset: k / N, transform: xf(st.ix, st.iy, st.is), opacity: +st.iop.toFixed(3) });
+      } else {
+        frames.push({ offset: k / N, transform: xf(sib.sx * (1 - st.t), sib.sy * (1 - st.t), 1) });
+      }
     }
     return frames;
   }
@@ -826,6 +1048,7 @@
     gs.done = true;
     if (gs.raf) { cancelAnimationFrame(gs.raf); gs.raf = 0; }
     gs.anims.forEach(a => { try { a.cancel(); } catch (_) {} });
+    markItemAnim(gs.itemMotion, false);
     if (gs.navFx) gs.navFx.remove();
     [gs.top, gs.dest].forEach(el => {
       GESTURE_PROPS.forEach(pr => { el.style[pr] = ''; });
@@ -875,8 +1098,10 @@
     const frame0 = gFrame(gs, p0);
     const st0 = ios ? null : androidTopState(gs, p0);
     DRAG_PROPS.forEach(pr => FRAME_KEYS.forEach(k => { if (gs[k]) gs[k].style[pr] = ''; }));
+    clearItemInline(gs.itemMotion);
 
     if (commit) {
+      clearItemStagger(gs.dest);
       gs.navFx = playNavSwap(navSnap, CLOSE_MS * 0.6);
       gs.anims.push(...gs.navFx.anims);
     }
@@ -884,7 +1109,9 @@
     if (commit && !ios) {
       // Same shrink-into-the-item animation as the back button, started from the current drag state.
       // The item may have moved while the app re-rendered (edited note jumps to the top), so re-measure.
+      markItemAnim(gs.itemMotion, false);
       const tgt = closeTarget(gs.toView, gs.view);
+      gs.itemMotion = collectItemMotion(gs.dest, parentItemEl(gs.toView), gs.destBox);
       const shape = shapeFor(tgt.rect, tgt.radius, gs.topBox);
       const dur = CLOSE_MS;
       const v0 = pRate * dur / Math.max(dist, 0.05);
@@ -897,12 +1124,15 @@
         shape, dur,
         ease: spring(1, 7.5, v0, dur, FALLBACK_CLOSE),
         keepInOrigin: true,
+        itemMotion: gs.itemMotion,
         from: {
           clip: roundClip(st0.r / st0.s),
           transform: xf(tx, ty, st0.s),
           destTransform: frame0.dest.transform,
           destOpacity: frame0.dest.opacity,
-          destDelay: 0
+          destDelay: 0,
+          itemProgress: clamp01(p0 * 1.15),
+          itemDelay: 0
         }
       }));
     } else {
@@ -915,6 +1145,18 @@
         gs.anims.push(gs[k].animate(sampleFrames(gs, k, p0, p1),
           { duration: dur, easing: ease, fill: 'forwards' }));
       });
+      if (gs.itemMotion) {
+        gs.anims.push(gs.itemMotion.item.animate(
+          sampleItemFrames(gs.itemMotion, p0, p1, true),
+          { duration: dur, easing: ease, fill: 'forwards' }
+        ));
+        gs.itemMotion.siblings.forEach(s => {
+          gs.anims.push(s.el.animate(
+            sampleItemFrames(gs.itemMotion, p0, p1, false, s),
+            { duration: dur, easing: ease, fill: 'forwards' }
+          ));
+        });
+      }
     }
 
     Promise.all(gs.anims.map(a => a.finished)).then(() => endGesture(gs)).catch(() => { /* cancelled */ });

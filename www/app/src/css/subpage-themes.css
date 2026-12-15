@@ -78,6 +78,28 @@ html[data-ui="nothing"] h3,
 html[data-ui="nothing"] .last-updated {
   font-family: "NType 82 Regular", monospace;
   font-weight: 400;
+  font-variant-numeric: slashed-zero;
+  font-feature-settings: "zero" 1;
+}
+
+blockquote, .pull-quote, q {
+  hanging-punctuation: first;
+}
+
+blockquote {
+  text-indent: -0.35em;
+}
+
+mark, .callout-badge {
+  margin-inline: -0.25em;
+  padding-inline: 0.25em;
+  border-radius: 5px;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--link-color, #0a84ff);
+  outline-offset: 2px;
 }
 
 html[data-ui="nothing"] .callout-core,

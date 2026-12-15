@@ -1,5 +1,21 @@
 [
   {
+    "version": "2.6.122",
+    "date": "2026-12-16",
+    "highlights": [
+      "Added Experimental Universal Bottom Nav Bar (Folders, Notes, Settings) under Dev Tools -> Experimental -> Other with a draggable Liquid Glass lens that expands on hold/slide and snaps cleanly to 3 anchor points",
+      "Added optical SVG refraction with zero-blur clarity on the Universal Nav Bar slider lens for Glisse iOS and Classic iOS Liquid Glass modes",
+      "Added scroll-triggered compact mode for the Universal Bottom Nav Bar (shrinking to an icon-only active pill alongside the search bar or circular New Folder button until returning to the utmost top)",
+      "Added spring edge-bounce feedback when reaching the top or bottom of the Notes and Folders scroll lists",
+      "Added Experimental Quick Folder Switcher: tap the mobile folder title pill to pull down a frosted Liquid Glass folder picker with smooth spring physics and drag-to-dismiss",
+      "Added Experimental Quick-Jump Sheet: long-press the Universal Bottom Nav Bar to open a draggable sheet with quick actions, recent notes, and folders while locking background note taps",
+      "Restored the Move Note action directly inside the All Notes folder menu for faster note organization",
+      "Aligned mobile top navigation bar width and bottom search/action bar button proportions for clean edge-to-edge symmetry",
+      "Improved Light-theme contrast and legibility across iOS (OG & Glisse), Material You (MD3E), and Nothing OS themes",
+      "Polished frontend UI/UX: unified neutral hue palette, eased multi-stop gradients, tinted colored shadows, GPU-composited v-sync animations, 100svh mobile viewport sizing, accessible keyboard focus rings, single-line button labels, slashed-zero monospace readouts, hanging quote marks, and full Open Graph / Twitter social preview metadata"
+    ]
+  },
+  {
     "version": "2.6.121",
     "date": "2026-12-12",
     "highlights": [
