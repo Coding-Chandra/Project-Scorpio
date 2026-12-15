@@ -24,6 +24,8 @@ import androidx.core.content.ContextCompat;
 import androidx.core.splashscreen.SplashScreen;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.webkit.WebSettingsCompat;
+import androidx.webkit.WebViewFeature;
 
 import com.getcapacitor.BridgeActivity;
 
@@ -172,6 +174,10 @@ public class MainActivity extends BridgeActivity {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     settings.setOffscreenPreRaster(true);
                 }
+                if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+                    // Notoz manages Dark/Light/MD3E/Nothing themes directly in CSS
+                    WebSettingsCompat.setAlgorithmicDarkeningAllowed(settings, false);
+                }
                 settings.setGeolocationEnabled(false);
 
                 try {
@@ -202,8 +208,13 @@ public class MainActivity extends BridgeActivity {
                 // ── Prevent horizontal scroll bounce ──
                 webView.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
 
-                // ── Hardware acceleration ──
-                webView.setLayerType(WebView.LAYER_TYPE_HARDWARE, null);
+                // ── Hardware acceleration & renderer priority ──
+                // LAYER_TYPE_NONE lets Chromium's Viz compositor manage GPU tiles natively
+                // without forcing a full-WebView FBO copy on every frame.
+                webView.setLayerType(View.LAYER_TYPE_NONE, null);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
+                }
             }
         }
 
