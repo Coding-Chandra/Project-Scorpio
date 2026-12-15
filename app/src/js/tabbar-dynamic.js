@@ -822,14 +822,18 @@
       if (!this.toolbar) return;
 
       const s = this.springs;
-      const activeVoice = isDictating || voiceActive;
+      let micAniEnabled = true;
+      try {
+        micAniEnabled = localStorage.getItem('notozApp_mic_ani_enabled') !== 'false';
+      } catch (_) {}
+      const activeVoice = micAniEnabled && (isDictating || voiceActive);
 
       this.toolbar.classList.toggle('tabbar-voice-active', activeVoice);
       if (this.stageEl) {
         this.stageEl.setAttribute('aria-hidden', String(!activeVoice));
       }
 
-      if (!this.reducedMotion) {
+      if (!this.reducedMotion && micAniEnabled) {
         const barTransform = `translate3d(0, 0, 0) scale3d(${s.barScaleX.val.toFixed(4)}, ${s.barScaleY.val.toFixed(4)}, 1)`;
         this.toolbar.style.transform = barTransform;
         if (this.glassLayer) this.glassLayer.style.transform = barTransform;

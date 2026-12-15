@@ -5606,12 +5606,28 @@ window.BackHandler = BackHandler;
     const FOLDER_SWITCHER_KEY = 'notozApp_exp_folder_switcher';
     const QUICK_JUMP_KEY = 'notozApp_exp_quick_jump';
     const UNI_NAV_KEY = 'notozApp_exp_uni_nav';
+    const PERF_NO_ANIM_KEY = 'notozApp_perf_no_anim';
+    const PERF_NO_BLUR_KEY = 'notozApp_perf_no_blur';
+    const PERF_NO_SHADOW_KEY = 'notozApp_perf_no_shadow';
     const SHEET_ID = 'notozExpNavSheet';
     const UNI_NAV_ID = 'notozUniNavBar';
 
     const isFolderSwitcherOn = () => localStorage.getItem(FOLDER_SWITCHER_KEY) === 'true';
     const isQuickJumpOn = () => localStorage.getItem(QUICK_JUMP_KEY) === 'true';
     const isUniNavOn = () => localStorage.getItem(UNI_NAV_KEY) === 'true';
+    const syncPerfModeAttr = () => {
+        const root = document.documentElement;
+        const toggleAttr = (key, attr) => {
+            if (localStorage.getItem(key) === 'true') {
+                root.setAttribute(attr, 'true');
+            } else {
+                root.removeAttribute(attr);
+            }
+        };
+        toggleAttr(PERF_NO_ANIM_KEY, 'data-perf-no-anim');
+        toggleAttr(PERF_NO_BLUR_KEY, 'data-perf-no-blur');
+        toggleAttr(PERF_NO_SHADOW_KEY, 'data-perf-no-shadow');
+    };
 
     function closeExpNavSheet() {
         const sheet = document.getElementById(SHEET_ID);
@@ -6313,6 +6329,12 @@ window.BackHandler = BackHandler;
         }
 
         const currentView = app.ui?.mobileView || 'notes';
+        if (currentView === 'editor') {
+            document.body.classList.remove('exp-uni-nav-active', 'exp-uni-nav-collapsed');
+            bar.hidden = true;
+            folderNewNoteBtn.hidden = true;
+            return;
+        }
         bar.hidden = false;
         const btns = Array.from(bar.querySelectorAll('.exp-uni-nav-btn'));
         const activeIdx = Math.max(0, btns.findIndex((b) => b.dataset.uniView === currentView));
@@ -6485,19 +6507,22 @@ window.BackHandler = BackHandler;
 
     wireQuickJumpTargets();
     bindUniNavScrollCollapse();
+    syncPerfModeAttr();
     syncUniNavBar();
     if (app.ui?.isMobile) {
         app.renderMobileNav?.();
     }
 
     window.addEventListener('storage', (e) => {
-        if (e.key === FOLDER_SWITCHER_KEY || e.key === QUICK_JUMP_KEY || e.key === UNI_NAV_KEY) {
+        if (e.key === FOLDER_SWITCHER_KEY || e.key === QUICK_JUMP_KEY || e.key === UNI_NAV_KEY || e.key === PERF_NO_ANIM_KEY || e.key === PERF_NO_BLUR_KEY || e.key === PERF_NO_SHADOW_KEY) {
+            syncPerfModeAttr();
             syncUniNavBar();
             app.renderMobileNav?.();
         }
     });
     window.addEventListener('message', (e) => {
         if (e.origin === window.location.origin && e.data?.type === 'SET_EXP_MOBILE_NAV') {
+            syncPerfModeAttr();
             syncUniNavBar();
             app.renderMobileNav?.();
         }

@@ -251,6 +251,34 @@ blockquote {
     text-indent: -0.35em;
 }
 
+/* Careful alignment for settings rows with hints & select controls */
+.settings-group .row > div:first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-right: 14px;
+}
+
+.settings-group .row > .notifToggle,
+.settings-group .row > .settings-select,
+.settings-group .row > .chevron {
+    flex-shrink: 0;
+}
+
+.settings-select {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 1px solid var(--sep, rgba(128, 128, 136, 0.28));
+    border-radius: 10px;
+    background: var(--bg-active, rgba(128, 128, 136, 0.14));
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 12px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
 /* ==========================================================================
 4. CORE UI COMPONENTS
 ========================================================================== */

@@ -1,5 +1,15 @@
 [
   {
+    "version": "2.7.07",
+    "date": "2026-12-16",
+    "highlights": [
+      "Added Navigation & Motion settings section for Universal Bottom Nav Bar, Mic Wave Animation toggle, and Mic Animation Style (AI Dynamic / Theme Reactive)",
+      "Added Accessibility settings section with Quick Folder Switcher, Quick-Jump Sheet, and independent Performance controls (Reduce Animations, Disable Glass Blur, Disable Shadows)",
+      "Scoped Liquid Glass & magnifying slider lens exclusively to Glisse iOS while adding frosted blur to both OG iOS and Glisse iOS Universal Nav Bar and hiding it in Editor view",
+      "Integrated @tanstack/virtual-core for virtualized note list rendering and optimized Android WebView compositor & scroll performance (requires Native APK v2.7.1+)"
+    ]
+  },
+  {
     "version": "2.6.122",
     "date": "2026-12-16",
     "highlights": [

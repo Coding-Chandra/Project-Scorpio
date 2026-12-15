@@ -260,6 +260,26 @@
                     </span>
                     <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
                 </div>
+                <div class="row clickable mobile-settings-entry" role="button" tabindex="0" aria-controls="mobile-navigation-page" aria-expanded="false" onclick="openMobileSettingsPage('navigation')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMobileSettingsPage('navigation');}">
+                    <span class="label settings-feature-label">
+                        <svg class="settings-feature-icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="4" y="14" width="16" height="6" rx="3"/>
+                            <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+                        </svg>
+                        Navigation &amp; Motion
+                    </span>
+                    <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+                <div class="row clickable mobile-settings-entry" role="button" tabindex="0" aria-controls="mobile-accessibility-page" aria-expanded="false" onclick="openMobileSettingsPage('accessibility')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMobileSettingsPage('accessibility');}">
+                    <span class="label settings-feature-label">
+                        <svg class="settings-feature-icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="5.5" r="1.75"/>
+                            <path d="M5 9.5h14M12 9.5v4.5l-3 5.5M12 14l3 5.5"/>
+                        </svg>
+                        Accessibility
+                    </span>
+                    <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
             </div>
 
             <div class="settings-group animate-list-item-in" style="animation-delay: 0.4s">
@@ -476,6 +496,97 @@
                 </div>
             </section>
 
+            <section id="mobile-navigation-page" aria-labelledby="mobile-navigation-title" hidden>
+                <div class="header-main animate-slide-in">
+                    <h1 id="mobile-navigation-title">Navigation &amp; Motion</h1><br>
+                    <button class="back-btn" type="button" onclick="closeMobileSettingsPage()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.83 19a 1 1 0 0 1-.78-.37l-4.83-6a 1 1 0 0 1 0-1.27l5-6a 1 1 0 0 1 1.54 1.28L10.29 12l4.32 5.36a 1 1 0 0 1-.78 1.64"></path></svg>Settings</button>
+                </div>
+                <div class="settings-group">
+                    <div class="row">
+                        <div>
+                            <span class="label">Universal Bottom Nav Bar</span>
+                            <p class="developer-setting-hint">Persistent bottom navigation bar for Folders, Notes, and Settings on mobile.</p>
+                        </div>
+                        <button id="mobile-uni-nav-toggle" type="button" class="notifToggle" role="switch" aria-label="Universal Bottom Nav Bar" aria-checked="false" data-checked="false" onclick="toggleSettingsSwitch('notozApp_exp_uni_nav', event)">
+                            <span class="notifThumb"></span>
+                        </button>
+                    </div>
+                    <div class="row">
+                        <div>
+                            <span class="label">Mic Wave Animation</span>
+                            <p class="developer-setting-hint">Audio-reactive fluid wave animation in the editor toolbar during dictation.</p>
+                        </div>
+                        <button id="mobile-mic-ani-toggle" type="button" class="notifToggle" role="switch" aria-label="Mic Wave Animation" aria-checked="true" data-checked="true" onclick="toggleSettingsSwitch('notozApp_mic_ani_enabled', event, true)">
+                            <span class="notifThumb"></span>
+                        </button>
+                    </div>
+                    <div class="row">
+                        <div>
+                            <span class="label">Mic Animation Style</span>
+                            <p class="developer-setting-hint">Choose between AI Dynamic aurora waves or Theme Reactive waves.</p>
+                        </div>
+                        <select id="mobile-mic-ani-style" class="settings-select" aria-label="Mic Animation Style" onchange="setMicAniStyle(this.value)">
+                            <option value="ai-dynamic">AI Dynamic</option>
+                            <option value="theme-reactive">Theme Reactive</option>
+                        </select>
+                    </div>
+                </div>
+            </section>
+
+            <section id="mobile-accessibility-page" aria-labelledby="mobile-accessibility-title" hidden>
+                <div class="header-main animate-slide-in">
+                    <h1 id="mobile-accessibility-title">Accessibility</h1><br>
+                    <button class="back-btn" type="button" onclick="closeMobileSettingsPage()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.83 19a 1 1 0 0 1-.78-.37l-4.83-6a 1 1 0 0 1 0-1.27l5-6a 1 1 0 0 1 1.54 1.28L10.29 12l4.32 5.36a 1 1 0 0 1-.78 1.64"></path></svg>Settings</button>
+                </div>
+                <div class="settings-group">
+                    <div class="row">
+                        <div>
+                            <span class="label">Quick Folder Switcher</span>
+                            <p class="developer-setting-hint">Tap the folder title pill on mobile to pull down a quick folder switcher.</p>
+                        </div>
+                        <button id="mobile-quick-folder-toggle" type="button" class="notifToggle" role="switch" aria-label="Quick Folder Switcher" aria-checked="false" data-checked="false" onclick="toggleSettingsSwitch('notozApp_exp_folder_switcher', event)">
+                            <span class="notifThumb"></span>
+                        </button>
+                    </div>
+                    <div class="row">
+                        <div>
+                            <span class="label">Quick-Jump Sheet</span>
+                            <p class="developer-setting-hint">Long-press the Universal Bottom Nav Bar to open recent notes and folders.</p>
+                        </div>
+                        <button id="mobile-quick-jump-toggle" type="button" class="notifToggle" role="switch" aria-label="Quick-Jump Sheet" aria-checked="false" data-checked="false" onclick="toggleSettingsSwitch('notozApp_exp_quick_jump', event)">
+                            <span class="notifThumb"></span>
+                        </button>
+                    </div>
+                    <div class="row">
+                        <div>
+                            <span class="label">Reduce Animations</span>
+                            <p class="developer-setting-hint">Minimize transitions and spring motion for instant UI response.</p>
+                        </div>
+                        <button id="mobile-perf-no-anim-toggle" type="button" class="notifToggle" role="switch" aria-label="Reduce Animations" aria-checked="false" data-checked="false" onclick="toggleSettingsSwitch('notozApp_perf_no_anim', event)">
+                            <span class="notifThumb"></span>
+                        </button>
+                    </div>
+                    <div class="row">
+                        <div>
+                            <span class="label">Disable Glass Blur</span>
+                            <p class="developer-setting-hint">Turn off backdrop-filter blur and optical refraction for faster scrolling.</p>
+                        </div>
+                        <button id="mobile-perf-no-blur-toggle" type="button" class="notifToggle" role="switch" aria-label="Disable Glass Blur" aria-checked="false" data-checked="false" onclick="toggleSettingsSwitch('notozApp_perf_no_blur', event)">
+                            <span class="notifThumb"></span>
+                        </button>
+                    </div>
+                    <div class="row">
+                        <div>
+                            <span class="label">Disable Shadows</span>
+                            <p class="developer-setting-hint">Remove box-shadows and text-shadows to reduce GPU overdraw.</p>
+                        </div>
+                        <button id="mobile-perf-no-shadow-toggle" type="button" class="notifToggle" role="switch" aria-label="Disable Shadows" aria-checked="false" data-checked="false" onclick="toggleSettingsSwitch('notozApp_perf_no_shadow', event)">
+                            <span class="notifThumb"></span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
             <section id="mobile-developer-options-page" aria-labelledby="mobile-developer-options-title" hidden>
                 <div class="header-main animate-slide-in">
                     <div class="developer-options-heading">
@@ -642,6 +753,8 @@
                     notifications: "mobile-notifications-page",
                     security: "mobile-security-page",
                     "locked-folder": "mobile-locked-folder-page",
+                    navigation: "mobile-navigation-page",
+                    accessibility: "mobile-accessibility-page",
                     "developer-options": "mobile-developer-options-page",
                     "developer-sync": "mobile-developer-sync-page",
                     "developer-storage": "mobile-developer-storage-page",
@@ -723,6 +836,8 @@
                     document.getElementById("mobile-notifications-page"),
                     document.getElementById("mobile-security-page"),
                     document.getElementById("mobile-locked-folder-page"),
+                    document.getElementById("mobile-navigation-page"),
+                    document.getElementById("mobile-accessibility-page"),
                     document.getElementById("mobile-developer-options-page"),
                     document.getElementById("mobile-developer-sync-page"),
                     document.getElementById("mobile-developer-storage-page"),
@@ -743,6 +858,65 @@
                 entry?.focus();
                 entry?.setAttribute("aria-expanded", "false");
             }
+
+            function syncCustomSettingsControls() {
+                const switchMap = [
+                    { key: "notozApp_exp_uni_nav", ids: ["mobile-uni-nav-toggle", "desktop-uni-nav-toggle"], defaultOn: false },
+                    { key: "notozApp_mic_ani_enabled", ids: ["mobile-mic-ani-toggle", "desktop-mic-ani-toggle"], defaultOn: true },
+                    { key: "notozApp_exp_folder_switcher", ids: ["mobile-quick-folder-toggle", "desktop-quick-folder-toggle"], defaultOn: false },
+                    { key: "notozApp_exp_quick_jump", ids: ["mobile-quick-jump-toggle", "desktop-quick-jump-toggle"], defaultOn: false },
+                    { key: "notozApp_perf_no_anim", ids: ["mobile-perf-no-anim-toggle", "desktop-perf-no-anim-toggle"], defaultOn: false },
+                    { key: "notozApp_perf_no_blur", ids: ["mobile-perf-no-blur-toggle", "desktop-perf-no-blur-toggle"], defaultOn: false },
+                    { key: "notozApp_perf_no_shadow", ids: ["mobile-perf-no-shadow-toggle", "desktop-perf-no-shadow-toggle"], defaultOn: false },
+                ];
+                switchMap.forEach(({ key, ids, defaultOn }) => {
+                    const raw = localStorage.getItem(key);
+                    const on = defaultOn ? raw !== "false" : raw === "true";
+                    ids.forEach((id) => {
+                        const btn = document.getElementById(id);
+                        if (!btn) return;
+                        btn.setAttribute("aria-checked", String(on));
+                        btn.setAttribute("data-checked", String(on));
+                        btn.classList.toggle("active", on);
+                    });
+                });
+
+                const styleVal = localStorage.getItem("notozApp_tabbar_appearance") === "theme-reactive"
+                    ? "theme-reactive"
+                    : "ai-dynamic";
+                ["mobile-mic-ani-style", "desktop-mic-ani-style"].forEach((id) => {
+                    const sel = document.getElementById(id);
+                    if (sel) sel.value = styleVal;
+                });
+            }
+
+            function toggleSettingsSwitch(key, event, defaultOn = false) {
+                if (event) event.stopPropagation();
+                const raw = localStorage.getItem(key);
+                const cur = defaultOn ? raw !== "false" : raw === "true";
+                const next = !cur;
+                try {
+                    localStorage.setItem(key, String(next));
+                } catch (_) {}
+                syncCustomSettingsControls();
+                if (window.parent && window.parent !== window) {
+                    try {
+                        window.parent.postMessage({ type: "SET_EXP_MOBILE_NAV", key, enabled: next }, window.location.origin);
+                    } catch (_) {}
+                }
+                window.refreshDeveloperTools?.();
+            }
+
+            function setMicAniStyle(mode) {
+                const next = mode === "theme-reactive" ? "theme-reactive" : "ai-dynamic";
+                try {
+                    localStorage.setItem("notozApp_tabbar_appearance", next);
+                } catch (_) {}
+                syncCustomSettingsControls();
+            }
+
+            document.addEventListener("DOMContentLoaded", syncCustomSettingsControls);
+            window.addEventListener("storage", syncCustomSettingsControls);
 
             function syncHfrHudUI(enabled) {
                 const val = Boolean(enabled);
@@ -1116,6 +1290,14 @@
                             <svg class="settings-item-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/><path d="M12 14v3"/></svg>
                             <span>Locked Folder</span>
                         </button>
+                        <button class="desktop-settings-item" data-section="navigation" data-kind="native">
+                            <svg class="settings-item-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="14" width="16" height="6" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                            <span>Navigation &amp; Motion</span>
+                        </button>
+                        <button class="desktop-settings-item" data-section="accessibility" data-kind="native">
+                            <svg class="settings-item-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.5" r="1.75"/><path d="M5 9.5h14M12 9.5v4.5l-3 5.5M12 14l3 5.5"/></svg>
+                            <span>Accessibility</span>
+                        </button>
                         <button class="desktop-settings-item developer-options-nav-item" data-section="developer-options" data-kind="native" hidden>
                             <svg class="settings-item-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4m8-8 4 4-4 4m-3-11-2 14"/></svg>
                             <span>Dev Tools</span>
@@ -1265,6 +1447,97 @@
                                 <div class="row" data-lf-when="on" style="display:none">
                                     <span class="label">Locked Folder notifications</span>
                                     <button type="button" class="notifToggle locked-folder-notif-toggle" data-locked-folder-notifications role="switch" aria-label="Locked Folder notifications" aria-checked="true" data-checked="true" onclick="toggleLockedFolderNotifications(event)">
+                                        <span class="notifThumb"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="desktop-native-section" data-native-section="navigation">
+                            <div class="desktop-sub-intro">
+                                <h2>Navigation &amp; Motion</h2>
+                                <p>Configure mobile bottom navigation and voice dictation animations.</p>
+                            </div>
+                            <div class="settings-group">
+                                <div class="row">
+                                    <div>
+                                        <span class="label">Universal Bottom Nav Bar</span>
+                                        <p class="developer-setting-hint">Persistent bottom navigation bar for Folders, Notes, and Settings on mobile.</p>
+                                    </div>
+                                    <button id="desktop-uni-nav-toggle" type="button" class="notifToggle" role="switch" aria-label="Universal Bottom Nav Bar" aria-checked="false" data-checked="false" onclick="toggleSettingsSwitch('notozApp_exp_uni_nav', event)">
+                                        <span class="notifThumb"></span>
+                                    </button>
+                                </div>
+                                <div class="row">
+                                    <div>
+                                        <span class="label">Mic Wave Animation</span>
+                                        <p class="developer-setting-hint">Audio-reactive fluid wave animation in the editor toolbar during dictation.</p>
+                                    </div>
+                                    <button id="desktop-mic-ani-toggle" type="button" class="notifToggle" role="switch" aria-label="Mic Wave Animation" aria-checked="true" data-checked="true" onclick="toggleSettingsSwitch('notozApp_mic_ani_enabled', event, true)">
+                                        <span class="notifThumb"></span>
+                                    </button>
+                                </div>
+                                <div class="row">
+                                    <div>
+                                        <span class="label">Mic Animation Style</span>
+                                        <p class="developer-setting-hint">Choose between AI Dynamic aurora waves or Theme Reactive waves.</p>
+                                    </div>
+                                    <select id="desktop-mic-ani-style" class="settings-select" aria-label="Mic Animation Style" onchange="setMicAniStyle(this.value)">
+                                        <option value="ai-dynamic">AI Dynamic</option>
+                                        <option value="theme-reactive">Theme Reactive</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="desktop-native-section" data-native-section="accessibility">
+                            <div class="desktop-sub-intro">
+                                <h2>Accessibility</h2>
+                                <p>Quick navigation shortcuts and compositor performance preferences.</p>
+                            </div>
+                            <div class="settings-group">
+                                <div class="row">
+                                    <div>
+                                        <span class="label">Quick Folder Switcher</span>
+                                        <p class="developer-setting-hint">Tap the folder title pill on mobile to pull down a quick folder switcher.</p>
+                                    </div>
+                                    <button id="desktop-quick-folder-toggle" type="button" class="notifToggle" role="switch" aria-label="Quick Folder Switcher" aria-checked="false" data-checked="false" onclick="toggleSettingsSwitch('notozApp_exp_folder_switcher', event)">
+                                        <span class="notifThumb"></span>
+                                    </button>
+                                </div>
+                                <div class="row">
+                                    <div>
+                                        <span class="label">Quick-Jump Sheet</span>
+                                        <p class="developer-setting-hint">Long-press the Universal Bottom Nav Bar to open recent notes and folders.</p>
+                                    </div>
+                                    <button id="desktop-quick-jump-toggle" type="button" class="notifToggle" role="switch" aria-label="Quick-Jump Sheet" aria-checked="false" data-checked="false" onclick="toggleSettingsSwitch('notozApp_exp_quick_jump', event)">
+                                        <span class="notifThumb"></span>
+                                    </button>
+                                </div>
+                                <div class="row">
+                                    <div>
+                                        <span class="label">Reduce Animations</span>
+                                        <p class="developer-setting-hint">Minimize transitions and spring motion for instant UI response.</p>
+                                    </div>
+                                    <button id="desktop-perf-no-anim-toggle" type="button" class="notifToggle" role="switch" aria-label="Reduce Animations" aria-checked="false" data-checked="false" onclick="toggleSettingsSwitch('notozApp_perf_no_anim', event)">
+                                        <span class="notifThumb"></span>
+                                    </button>
+                                </div>
+                                <div class="row">
+                                    <div>
+                                        <span class="label">Disable Glass Blur</span>
+                                        <p class="developer-setting-hint">Turn off backdrop-filter blur and optical refraction for faster scrolling.</p>
+                                    </div>
+                                    <button id="desktop-perf-no-blur-toggle" type="button" class="notifToggle" role="switch" aria-label="Disable Glass Blur" aria-checked="false" data-checked="false" onclick="toggleSettingsSwitch('notozApp_perf_no_blur', event)">
+                                        <span class="notifThumb"></span>
+                                    </button>
+                                </div>
+                                <div class="row">
+                                    <div>
+                                        <span class="label">Disable Shadows</span>
+                                        <p class="developer-setting-hint">Remove box-shadows and text-shadows to reduce GPU overdraw.</p>
+                                    </div>
+                                    <button id="desktop-perf-no-shadow-toggle" type="button" class="notifToggle" role="switch" aria-label="Disable Shadows" aria-checked="false" data-checked="false" onclick="toggleSettingsSwitch('notozApp_perf_no_shadow', event)">
                                         <span class="notifThumb"></span>
                                     </button>
                                 </div>
@@ -1802,6 +2075,14 @@
                     "locked-folder": [
                         "Locked Folder",
                         "Manage your private folder, PIN, biometrics, and notifications.",
+                    ],
+                    navigation: [
+                        "Navigation & Motion",
+                        "Configure mobile bottom navigation and mic wave animations.",
+                    ],
+                    accessibility: [
+                        "Accessibility",
+                        "Quick navigation shortcuts and performance preferences.",
                     ],
                     updates: [
                         "Updates",

@@ -426,75 +426,7 @@
         });
         actions.appendChild(switchBtn);
         panel.append(status, actions);
-
-        const otherPanel = element("section", "settings-group dev-tools-card");
-        otherPanel.append(
-            element("h2", "dev-tools-card-title", "Other"),
-            element("p", "dev-tools-card-description", "Experimental mobile navigation & quick-jump gestures."),
-        );
-        target.appendChild(otherPanel);
-        const EXP_NAV_OPTIONS = [
-            {
-                key: "notozApp_exp_folder_switcher",
-                title: "Quick Folder Switcher",
-                hint: "Tap the folder title pill on mobile to jump directly to any folder.",
-            },
-            {
-                key: "notozApp_exp_quick_jump",
-                title: "Quick-Jump Sheet",
-                hint: "Long-press the Universal Bottom Nav Bar on mobile to open recent notes & folders.",
-            },
-            {
-                key: "notozApp_exp_uni_nav",
-                title: "Universal Bottom Nav Bar",
-                hint: "Persistent bottom navigation bar for Folders, Notes, and Settings on mobile.",
-            },
-        ];
-        const otherToggles = [];
-        EXP_NAV_OPTIONS.forEach(({ key, title, hint }) => {
-            const entryRow = element("div", "row developer-subpage-entry");
-            const textWrap = element("div");
-            const labelSpan = element("span", isMobile ? "" : "label", title);
-            const hintP = element("p", "developer-setting-hint", hint);
-            textWrap.append(labelSpan, hintP);
-
-            const toggleBtn = document.createElement("button");
-            toggleBtn.type = "button";
-            toggleBtn.className = "notifToggle";
-            toggleBtn.setAttribute("role", "switch");
-            toggleBtn.setAttribute("aria-label", title);
-            const thumb = element("span", "notifThumb");
-            toggleBtn.appendChild(thumb);
-
-            const syncToggle = () => {
-                const on = localStorage.getItem(key) === "true";
-                toggleBtn.setAttribute("aria-checked", String(on));
-                toggleBtn.setAttribute("data-checked", String(on));
-                toggleBtn.classList.toggle("active", on);
-            };
-            syncToggle();
-
-            toggleBtn.addEventListener("click", (event) => {
-                event.stopPropagation();
-                const next = localStorage.getItem(key) !== "true";
-                try {
-                    localStorage.setItem(key, String(next));
-                } catch (_) {}
-                window.dispatchEvent(new CustomEvent("notoz-exp-nav-changed", { detail: { key, enabled: next } }));
-                if (window.parent && window.parent !== window) {
-                    try {
-                        window.parent.postMessage({ type: "SET_EXP_MOBILE_NAV", key, enabled: next }, window.location.origin);
-                    } catch (_) {}
-                }
-                window.refreshDeveloperTools?.();
-            });
-
-            entryRow.append(textWrap, toggleBtn);
-            otherPanel.appendChild(entryRow);
-            otherToggles.push(syncToggle);
-        });
-
-        return { category: "experimental", status, switchBtn, otherToggles };
+        return { category: "experimental", status, switchBtn };
     }
 
     function createExportPage(target) {
@@ -642,9 +574,6 @@
                         ? "Glisse unlocked in Theme → Liquid Glass. Currently using OG Notoz (In-house researched, Light)."
                         : "Glisse iOS 26 Liquid Glass is active across iOS buttons, search bars, menus, sheets, and dialogs.";
                     if (view.switchBtn) view.switchBtn.hidden = true;
-                }
-                if (Array.isArray(view.otherToggles)) {
-                    view.otherToggles.forEach((syncFn) => syncFn());
                 }
             }
         });

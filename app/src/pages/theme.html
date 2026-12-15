@@ -725,40 +725,6 @@ h2:nth-of-type(2) { animation-delay: 0.15s; }
 
 </div>
 
-<div id="tabbarAppearanceSection">
-  <h2>Tab Bar Appearance</h2>
-  <div class="card" role="radiogroup" aria-label="Tab Bar Appearance">
-    <div
-      class="row"
-      id="tabbar-mode-ai"
-      role="radio"
-      tabindex="0"
-      aria-checked="true"
-      onclick="setTabBarAppearance('ai-dynamic')"
-      onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setTabBarAppearance('ai-dynamic');}">
-      <div class="filter-option-copy">
-        <span class="label">AI Dynamic <span style="opacity:.65;font-size:12px;">(Default)</span></span>
-        <span class="filter-option-description">Automatically manages flowing gradients and accent colours while the mic is in use.</span>
-      </div>
-      <span class="check"></span>
-    </div>
-    <div
-      class="row"
-      id="tabbar-mode-theme"
-      role="radio"
-      tabindex="0"
-      aria-checked="false"
-      onclick="setTabBarAppearance('theme-reactive')"
-      onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setTabBarAppearance('theme-reactive');}">
-      <div class="filter-option-copy">
-        <span class="label">Theme Reactive</span>
-        <span class="filter-option-description">Inherits your active theme (MD3E, Nothing, iOS) and colour seed immediately.</span>
-      </div>
-      <span class="check"></span>
-    </div>
-  </div>
-</div>
-
 <script>
 /* =====================================================
    STATE & RESTORE
@@ -788,7 +754,6 @@ applyUI(ui);
 applyMode(mode);
 applySeed(seed);
 applyLGFilter(localStorage.getItem(LG_FILTER_KEY) === "true");
-syncTabBarAppearanceUI();
 
 function getTabBarAppearance() {
   try {
