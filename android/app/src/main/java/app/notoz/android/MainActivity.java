@@ -209,9 +209,7 @@ public class MainActivity extends BridgeActivity {
                 webView.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
 
                 // ── Hardware acceleration & renderer priority ──
-                // LAYER_TYPE_NONE lets Chromium's Viz compositor manage GPU tiles natively
-                // without forcing a full-WebView FBO copy on every frame.
-                webView.setLayerType(View.LAYER_TYPE_NONE, null);
+                webView.setLayerType(WebView.LAYER_TYPE_HARDWARE, null);
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
                 }
