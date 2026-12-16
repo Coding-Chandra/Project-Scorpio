@@ -50,7 +50,8 @@
     function readStorageGlisseEnabled() {
         try {
             return (
-                localStorage.getItem(GLISSE_KEY) !== "false" &&
+                localStorage.getItem(DEV_MODE_KEY) === "true" &&
+                localStorage.getItem(GLISSE_KEY) === "true" &&
                 localStorage.getItem(LG_FILTER_KEY) !== "false" &&
                 localStorage.getItem(LG_ENGINE_KEY) !== "og"
             );
@@ -1993,6 +1994,8 @@
             ".mobile-nav-new-note",
             "#notesViewBtn",
             "#folderViewBtn",
+            "#notozUniNavBar",
+            "#expUniFolderNewNote",
             ".exp-uni-nav-indicator-pill",
             ".sidebar-actions",
             "#multiSelectBar",
@@ -2068,6 +2071,8 @@
             ".mobile-nav-new-note",
             "#notesViewBtn",
             "#folderViewBtn",
+            "#notozUniNavBar",
+            "#expUniFolderNewNote",
             ".exp-uni-nav-indicator-pill",
             ".new-folder-btn",
             ".multi-select-done-btn",

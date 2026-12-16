@@ -36,7 +36,8 @@
         const lgEnabledBoot = localStorage.getItem(lgFilterKey) === "true";
         const glisseUnlockedBoot =
           ui === "ios" &&
-          localStorage.getItem("notozApp_glisse_ios_enabled") !== "false";
+          localStorage.getItem("notozApp_developer_mode") === "true" &&
+          localStorage.getItem("notozApp_glisse_ios_enabled") === "true";
         const glisseIosActive =
           glisseUnlockedBoot &&
           lgEnabledBoot &&
@@ -67,7 +68,8 @@
         window.updateLGFilterReference = function () {
           const glisseUnlocked =
             root.getAttribute("data-ui") === "ios" &&
-            localStorage.getItem("notozApp_glisse_ios_enabled") !== "false";
+            localStorage.getItem("notozApp_developer_mode") === "true" &&
+            localStorage.getItem("notozApp_glisse_ios_enabled") === "true";
           const lgOn = localStorage.getItem(lgFilterKey) === "true";
           const glisseOn =
             glisseUnlocked &&
@@ -759,8 +761,6 @@
     <script>if (typeof window.__NOTOZ_SYNC_HUD === 'function') window.__NOTOZ_SYNC_HUD();</script>
     <script src="./src/js/md3e-enhance.js" defer loading="lazy"></script>
     <script src="./src/js/switch-to-android-notification.js" defer></script>
-    <script src="./src/js/main-update-prompt.js" defer></script>
-    <script src="./src/js/onscreen-toolkit.js" defer></script>
     <script>
       window.addEventListener("message", (e) => {
         if (e.origin !== window.location.origin) return;

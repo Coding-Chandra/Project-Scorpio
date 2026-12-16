@@ -1,14 +1,964 @@
-import{isNative as h,initNativeUpdater as P,performNativeUpdate as L,checkNativeUpdate as W}from"./native-update.js";let E="Unknown",m=!1,f=null,w=null,U=!1,y=null,u={phase:"idle",downloadedFiles:0,totalFiles:0,downloadedBytes:0,message:""};function T(){return localStorage.getItem("app_notifications_disabled")!=="true"}function R(e){return T()&&localStorage.getItem(`app_notification_${e}_disabled`)!=="true"}window.addEventListener("load",async()=>{if(h()){await P();return}if(!("serviceWorker"in navigator)){console.warn("[Cache Update] Service Workers not supported");return}try{const e=await navigator.serviceWorker.ready;console.log("[Cache Update] SW ready"),await D(),j(),e.addEventListener("updatefound",()=>{const t=e.installing;console.log("[Cache Update] updatefound",t),t&&t.addEventListener("statechange",()=>{console.log("[Cache Update] SW state",t.state),t.state==="installed"&&navigator.serviceWorker.controller&&(m=!0,v(!0))})}),setTimeout(()=>{F()},1500)}catch(e){console.error("[Cache Update] Init failed:",e)}});async function B(){return(await caches.keys()).filter(t=>t.startsWith("notoj-app-"))}function I(e){const t=e.match(/v(\d+)\.(\d+)\.(\d+)/);return t?{major:parseInt(t[1],10),minor:parseInt(t[2],10),patch:parseInt(t[3],10)}:{major:0,minor:0,patch:0}}async function N(e){return e.length?[...e].sort((a,i)=>{const o=I(a),n=I(i);return o.major!==n.major?n.major-o.major:o.minor!==n.minor?n.minor-o.minor:n.patch-o.patch})[0]:null}async function D(){const e=await B();if(!e.length){console.warn("[Cache Update] No app caches found");return}w=await N(e),f=w,E=f.match(/v(.+)/)?.[1]||"Unknown",console.log("[Cache Update]"),console.log("Active:",f),console.log("Build:",E)}function j(){const e=document.getElementById("buildNumberDisplay");e&&(e.textContent=`Build: ${E}`)}async function O(){try{const t=(await navigator.serviceWorker.getRegistration())?.active;return t?await new Promise(a=>{const i=new MessageChannel;i.port1.onmessage=o=>{o.data?.type==="UPDATE_SIZE"?a(o.data):a(null)},t.postMessage({type:"GET_UPDATE_SIZE"},[i.port2]),setTimeout(()=>a(null),8e3)}):null}catch{return null}}async function F(){try{const e=await navigator.serviceWorker.getRegistration();if(!e){console.warn("[Cache Update] No SW registration");return}console.log("[Cache Update] Checking for updates..."),await e.update(),await $(2e3);const t=await B(),a=await N(t);console.log("[Cache Update]"),console.log("Current:",f),console.log("Latest:",a),await G(t,a),a&&f&&a!==f?(console.log("[Cache Update] UPDATE AVAILABLE"),w=a,m=!0,v(!0),y=await O()):(console.log("[Cache Update] Already latest"),m=!1,v(!1))}catch(e){console.error("[Cache Update] Check failed:",e)}}async function G(e,t){if(e.length<=2)return;const a=new Set([f,t]),i=e.filter(o=>!a.has(o)).map(o=>(console.log("[Cache Update] Deleting old cache:",o),caches.delete(o)));await Promise.all(i)}function v(e=!1){const t=document.getElementById("updateCacheText"),a=document.getElementById("desktop-update-status");t&&(e?(t.textContent="Update available",t.style.color="var(--accent)",t.style.fontWeight="600"):(t.textContent="Check for updates",t.style.color="",t.style.fontWeight="")),a&&(a.textContent=e?"Update available":"Check for Updates",a.style.color=e?"var(--accent)":"",a.style.fontWeight=e?"600":"")}function x(e,t,a){if(!e)return;if(e.textContent="",t){const n=document.createElement("p");n.className="ota-changelog-summary",n.textContent=t,e.appendChild(n)}const i=Array.isArray(a)?a.filter(n=>n&&Array.isArray(n.highlights)&&n.highlights.length>0):[];if(!i.length)return;const o=document.createElement("div");o.className="ota-changelog-list",i.forEach(n=>{const s=document.createElement("div");s.className="ota-changelog-card";const r=document.createElement("div");r.className="ota-changelog-head";const l=n.version?`v${String(n.version).replace(/^v/,"")}`:"";if(n.badge||l){const g=document.createElement("span");g.className="ota-changelog-badge",g.textContent=n.badge?`${n.badge}${l?` \xB7 ${l}`:""}`:l,r.appendChild(g)}if(n.date){const g=document.createElement("span");g.className="ota-changelog-date",g.textContent=String(n.date),r.appendChild(g)}r.childNodes.length&&s.appendChild(r);const d=document.createElement("ul");d.className="ota-changelog-items",n.highlights.forEach(g=>{const c=document.createElement("li");c.textContent=String(g),d.appendChild(c)}),s.appendChild(d),o.appendChild(s)}),e.appendChild(o)}const V="https://raw.githubusercontent.com/Coding-Chandra/Project-Scorpio/main/changelog.json";function A(e){const t=String(e||"").match(/v?(\d+\.\d+\.\d+)/);return t?t[1]:""}async function M(e=""){const t=String(e||"").replace(/^v/,"");let a=[];for(const i of["../changelog.json","./changelog.json","/changelog.json"])try{const o=await fetch(i,{cache:"no-store"});if(o.ok){const n=await o.json();if(Array.isArray(n)){if(!t||n.some(s=>String(s?.version||"").replace(/^v/,"")===t))return n;a.length||(a=n)}}}catch{}if(t)try{const i=new AbortController,o=setTimeout(()=>i.abort(),3500);try{const n=await fetch(`${V}?t=${Date.now()}`,{cache:"no-store",signal:i.signal});if(n.ok){const s=await n.json();if(Array.isArray(s))return s}}finally{clearTimeout(o)}}catch{}return a}async function z(e,t=[]){if(Array.isArray(t)&&t.length)return t;const a=String(e||"").replace(/^v/,"");if(!a)return[];const o=(await M(a)).find(n=>String(n?.version||"").replace(/^v/,"")===a);return Array.isArray(o?.highlights)?o.highlights:[]}async function b(e,t,a,i=[]){if(!e)return;const o=String(a||"").replace(/^v/,""),n=await z(o,i);if(!n.length||!document.getElementById("custom-modal-overlay")?.classList.contains("show"))return;const l=document.getElementById("modal-title")?.textContent||"";l&&!/App Update Available|Update Ready/i.test(l)||x(e,t,[{badge:"What's New",version:o,highlights:n}])}const H=5;async function K(e=null){if(typeof window.openModal!="function")return;const t=await M(),a=window.__nativeUpdate?.updateAvailable?window.__nativeUpdate.pending:null,i=[];a?.version&&Array.isArray(a.changelog)&&a.changelog.length&&i.push({badge:"Available",version:a.version,highlights:a.changelog});const o=a?.version?String(a.version).replace(/^v/,""):"",n=A(f)||String(E||"").replace(/^v/,"");t.forEach(l=>{const d=String(l?.version||"").replace(/^v/,"");o&&d===o&&i.length||i.push({badge:!i.length&&(!n||d===n)?"Current":"",version:d,date:l?.date||"",highlights:Array.isArray(l?.highlights)?l.highlights:[]})});const s=i.slice(0,H);window.openModal("OTA Changelog",s.length?"":"No release notes found for this build.","Okay","var(--accent)",()=>{typeof window.closeCustomModal=="function"&&window.closeCustomModal()},e,!0);const r=document.getElementById("modal-message");s.length&&x(r,"Recent OTA updates & release highlights:",s)}window.showUpdateCacheModal=(e=null)=>{if(typeof window.openModal!="function"){alert("Modal system not ready");return}const t=e||document.getElementById("updateCacheBtn"),a=window.__nativeUpdate;if(h()?!!a?.updateAvailable:m){const o=!h()&&y?.totalBytes?` (${S(y.totalBytes)})`:"",n=h()?String(a?.pending?.version||"").replace(/^v/,""):A(w),s=n?` (v${n})`:"",r=`A new version is ready${s}${s?"":o}.`,l=h()&&Array.isArray(a?.pending?.changelog)?a.pending.changelog:[];window.openModal("App Update Available",r,"Update Now","var(--accent)",async()=>{await C()},t);const d=document.getElementById("modal-message");l.length?x(d,r,[{badge:"What's New",version:n,highlights:l}]):n&&b(d,r,n,l)}else window.openModal("Check for Updates","Check for latest version?","Check Now","var(--accent)",async()=>{await _()},t)};function S(e){if(!e||e<=0)return"0 B";const t=["B","KB","MB","GB"];let a=e,i=0;for(;a>=1024&&i<t.length-1;)a/=1024,i+=1;return`${a.toFixed(a>=10||i===0?0:1)} ${t[i]}`}function p(e,t="",a={}){u={phase:e,downloadedFiles:a.downloadedFiles??u.downloadedFiles,totalFiles:a.totalFiles??u.totalFiles,downloadedBytes:a.downloadedBytes??u.downloadedBytes,message:t};const i=document.getElementById("modal-title"),o=document.getElementById("modal-message"),n=document.getElementById("modal-confirm-btn");if(!i||!o||!n)return;const s=u.totalFiles||1,r=u.totalFiles?Math.round(u.downloadedFiles/s*100):0,l=S(u.downloadedBytes);e==="downloading"?(i.innerText="Downloading update",o.innerHTML=`
+/**
+ * PWA Cache Update Manager - SW ONLY VERSION
+ *
+ * ✅ Uses ONLY sw.js + cache names
+ * ✅ No version.json
+ * ✅ No localStorage dependency
+ * ✅ No auto updates
+ * ✅ User-triggered updates only
+ * ✅ Cleans old caches safely
+ * ✅ Total automatic cleanup & self-destruct support
+ */
+
+import { isNative, initNativeUpdater, performNativeUpdate, checkNativeUpdate } from './native-update.js';
+
+let BUILD_NUMBER = 'Unknown';
+let updateAvailable = false;
+let ACTIVE_CACHE_NAME = null;
+let LATEST_CACHE_NAME = null;
+let userTriggeredUpdate = false;
+let pendingUpdateSize = null;
+let updateProgressState = {
+  phase: 'idle',
+  downloadedFiles: 0,
+  totalFiles: 0,
+  downloadedBytes: 0,
+  message: ''
+};
+
+function shouldShowNotifications() {
+  return localStorage.getItem('app_notifications_disabled') !== 'true';
+}
+
+function shouldShowNotificationType(type) {
+  return shouldShowNotifications() &&
+    localStorage.getItem(`app_notification_${type}_disabled`) !== 'true';
+}
+
+/**
+ * Init
+ */
+window.addEventListener('load', async () => {
+  if (isNative()) {
+    await initNativeUpdater();
+    return;
+  }
+
+  if (!('serviceWorker' in navigator)) {
+    console.warn('[Cache Update] Service Workers not supported');
+    return;
+  }
+
+  try {
+    const registration = await navigator.serviceWorker.ready;
+
+    console.log('[Cache Update] SW ready');
+
+    await syncCacheState();
+    displayBuildNumber();
+
+    registration.addEventListener('updatefound', () => {
+      const newSW = registration.installing;
+      console.log('[Cache Update] updatefound', newSW);
+      if (newSW) {
+        newSW.addEventListener('statechange', () => {
+          console.log('[Cache Update] SW state', newSW.state);
+          if (newSW.state === 'installed' && navigator.serviceWorker.controller) {
+            updateAvailable = true;
+            updateButtonUI(true);
+          }
+        });
+      }
+    });
+
+    setTimeout(() => {
+      checkForUpdates();
+    }, 1500);
+
+  } catch (err) {
+    console.error('[Cache Update] Init failed:', err);
+  }
+});
+
+/**
+ * Get all app caches
+ */
+async function getAppCaches() {
+  const cacheNames = await caches.keys();
+
+  return cacheNames.filter(name =>
+    name.startsWith('notoj-app-')
+  );
+}
+
+/**
+ * Parse version from cache name
+ * Example: notoj-app-v1.99.27
+ */
+function parseVersion(cacheName) {
+  const match = cacheName.match(/v(\d+)\.(\d+)\.(\d+)/);
+
+  if (!match) {
+    return {
+      major: 0,
+      minor: 0,
+      patch: 0
+    };
+  }
+
+  return {
+    major: parseInt(match[1], 10),
+    minor: parseInt(match[2], 10),
+    patch: parseInt(match[3], 10)
+  };
+}
+
+/**
+ * Sort and get latest cache
+ */
+async function getLatestCacheName(appCaches) {
+  if (!appCaches.length) return null;
+
+  const sorted = [...appCaches].sort((a, b) => {
+    const A = parseVersion(a);
+    const B = parseVersion(b);
+
+    if (A.major !== B.major) {
+      return B.major - A.major;
+    }
+
+    if (A.minor !== B.minor) {
+      return B.minor - A.minor;
+    }
+
+    return B.patch - A.patch;
+  });
+
+  return sorted[0];
+}
+
+/**
+ * Sync cache state
+ */
+async function syncCacheState() {
+  const appCaches = await getAppCaches();
+
+  if (!appCaches.length) {
+    console.warn('[Cache Update] No app caches found');
+    return;
+  }
+
+  LATEST_CACHE_NAME = await getLatestCacheName(appCaches);
+  ACTIVE_CACHE_NAME = LATEST_CACHE_NAME;
+
+  const versionMatch = ACTIVE_CACHE_NAME.match(/v(.+)/);
+  BUILD_NUMBER = versionMatch?.[1] || 'Unknown';
+
+  console.log('[Cache Update]');
+  console.log('Active:', ACTIVE_CACHE_NAME);
+  console.log('Build:', BUILD_NUMBER);
+}
+
+/**
+ * Show build number
+ */
+function displayBuildNumber() {
+  const buildElement = document.getElementById('buildNumberDisplay');
+
+  if (buildElement) {
+    buildElement.textContent = `Build: ${BUILD_NUMBER}`;
+  }
+}
+
+/**
+ * Ask the SW for the total download size of pending update files
+ */
+async function fetchUpdateSize() {
+  try {
+    const registration = await navigator.serviceWorker.getRegistration();
+    const sw = registration?.active;
+    if (!sw) return null;
+
+    return await new Promise(resolve => {
+      const channel = new MessageChannel();
+
+      channel.port1.onmessage = event => {
+        if (event.data?.type === 'UPDATE_SIZE') {
+          resolve(event.data);
+        } else {
+          resolve(null);
+        }
+      };
+
+      sw.postMessage({ type: 'GET_UPDATE_SIZE' }, [channel.port2]);
+
+      setTimeout(() => resolve(null), 8000);
+    });
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Check for updates
+ */
+async function checkForUpdates() {
+  try {
+    const registration = await navigator.serviceWorker.getRegistration();
+
+    if (!registration) {
+      console.warn('[Cache Update] No SW registration');
+      return;
+    }
+
+    console.log('[Cache Update] Checking for updates...');
+
+    await registration.update();
+    await wait(2000);
+
+    const appCaches = await getAppCaches();
+    const newestCache = await getLatestCacheName(appCaches);
+
+    console.log('[Cache Update]');
+    console.log('Current:', ACTIVE_CACHE_NAME);
+    console.log('Latest:', newestCache);
+
+    await cleanupMiddleCaches(appCaches, newestCache);
+
+    if (
+      newestCache &&
+      ACTIVE_CACHE_NAME &&
+      newestCache !== ACTIVE_CACHE_NAME
+    ) {
+      console.log('[Cache Update] UPDATE AVAILABLE');
+      LATEST_CACHE_NAME = newestCache;
+      updateAvailable = true;
+      updateButtonUI(true);
+      pendingUpdateSize = await fetchUpdateSize();
+
+    } else {
+      console.log('[Cache Update] Already latest');
+      updateAvailable = false;
+      updateButtonUI(false);
+    }
+
+  } catch (err) {
+    console.error('[Cache Update] Check failed:', err);
+  }
+}
+
+/**
+ * Cleanup caches safely
+ */
+async function cleanupMiddleCaches(appCaches, newestCache) {
+  if (appCaches.length <= 2) return;
+
+  const keep = new Set([
+    ACTIVE_CACHE_NAME,
+    newestCache
+  ]);
+
+  const deletions = appCaches
+    .filter(name => !keep.has(name))
+    .map(name => {
+      console.log('[Cache Update] Deleting old cache:', name);
+      return caches.delete(name);
+    });
+
+  await Promise.all(deletions);
+}
+
+/**
+ * Update button state
+ */
+function updateButtonUI(hasUpdate = false) {
+  const updateText = document.getElementById('updateCacheText');
+  const desktopStatus = document.getElementById('desktop-update-status');
+
+  if (updateText) {
+    if (hasUpdate) {
+      updateText.textContent = 'Update available';
+      updateText.style.color = 'var(--accent)';
+      updateText.style.fontWeight = '600';
+    } else {
+      updateText.textContent = 'Check for updates';
+      updateText.style.color = '';
+      updateText.style.fontWeight = '';
+    }
+  }
+
+  if (desktopStatus) {
+    desktopStatus.textContent = hasUpdate ? 'Update available' : 'Check for Updates';
+    desktopStatus.style.color = hasUpdate ? 'var(--accent)' : '';
+    desktopStatus.style.fontWeight = hasUpdate ? '600' : '';
+  }
+}
+
+/**
+ * Open update modal
+ */
+function renderOtaChangelogBlock(container, summaryText, entries) {
+  if (!container) return;
+  container.textContent = '';
+
+  if (summaryText) {
+    const summary = document.createElement('p');
+    summary.className = 'ota-changelog-summary';
+    summary.textContent = summaryText;
+    container.appendChild(summary);
+  }
+
+  const valid = Array.isArray(entries)
+    ? entries.filter(e => e && Array.isArray(e.highlights) && e.highlights.length > 0)
+    : [];
+  if (!valid.length) return;
+
+  const list = document.createElement('div');
+  list.className = 'ota-changelog-list';
+
+  valid.forEach(entry => {
+    const card = document.createElement('div');
+    card.className = 'ota-changelog-card';
+
+    const head = document.createElement('div');
+    head.className = 'ota-changelog-head';
+
+    const verText = entry.version ? `v${String(entry.version).replace(/^v/, '')}` : '';
+    if (entry.badge || verText) {
+      const badge = document.createElement('span');
+      badge.className = 'ota-changelog-badge';
+      badge.textContent = entry.badge ? `${entry.badge}${verText ? ` · ${verText}` : ''}` : verText;
+      head.appendChild(badge);
+    }
+
+    if (entry.date) {
+      const dateEl = document.createElement('span');
+      dateEl.className = 'ota-changelog-date';
+      dateEl.textContent = String(entry.date);
+      head.appendChild(dateEl);
+    }
+
+    if (head.childNodes.length) card.appendChild(head);
+
+    const ul = document.createElement('ul');
+    ul.className = 'ota-changelog-items';
+    entry.highlights.forEach(line => {
+      const li = document.createElement('li');
+      li.textContent = String(line);
+      ul.appendChild(li);
+    });
+    card.appendChild(ul);
+    list.appendChild(card);
+  });
+
+  container.appendChild(list);
+}
+
+const REMOTE_CHANGELOG_URL = 'https://raw.githubusercontent.com/Coding-Chandra/Project-Scorpio/main/changelog.json';
+
+function parseVersionFromCacheName(name) {
+  const match = String(name || '').match(/v?(\d+\.\d+\.\d+)/);
+  return match ? match[1] : '';
+}
+
+async function fetchLocalChangelog(targetVersion = '') {
+  const cleanTarget = String(targetVersion || '').replace(/^v/, '');
+  let localFallback = [];
+  for (const url of ['../changelog.json', './changelog.json', '/changelog.json']) {
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          if (!cleanTarget || data.some(e => String(e?.version || '').replace(/^v/, '') === cleanTarget)) {
+            return data;
+          }
+          if (!localFallback.length) localFallback = data;
+        }
+      }
+    } catch (_) {}
+  }
+
+  if (cleanTarget) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3500);
+      try {
+        const res = await fetch(`${REMOTE_CHANGELOG_URL}?t=${Date.now()}`, { cache: 'no-store', signal: controller.signal });
+        if (res.ok) {
+          const remote = await res.json();
+          if (Array.isArray(remote)) return remote;
+        }
+      } finally {
+        clearTimeout(timer);
+      }
+    } catch (_) {}
+  }
+  return localFallback;
+}
+
+async function resolveIncomingHighlights(targetVersion, directItems = []) {
+  if (Array.isArray(directItems) && directItems.length) return directItems;
+  const cleanVer = String(targetVersion || '').replace(/^v/, '');
+  if (!cleanVer) return [];
+  const entries = await fetchLocalChangelog(cleanVer);
+  const match = entries.find(e => String(e?.version || '').replace(/^v/, '') === cleanVer);
+  return Array.isArray(match?.highlights) ? match.highlights : [];
+}
+
+async function renderIncomingChangelog(msgEl, summaryText, targetVersion, directItems = []) {
+  if (!msgEl) return;
+  const cleanVer = String(targetVersion || '').replace(/^v/, '');
+  const highlights = await resolveIncomingHighlights(cleanVer, directItems);
+  if (!highlights.length) return;
+
+  const overlay = document.getElementById('custom-modal-overlay');
+  if (!overlay?.classList.contains('show')) return;
+  const titleEl = document.getElementById('modal-title');
+  const titleText = titleEl?.textContent || '';
+  if (titleText && !/App Update Available|Update Ready/i.test(titleText)) return;
+
+  renderOtaChangelogBlock(msgEl, summaryText, [
+    {
+      badge: "What's New",
+      version: cleanVer,
+      highlights
+    }
+  ]);
+}
+
+const MAX_CHANGELOG_ENTRIES = 5; // 1 current/incoming + past 4 releases
+
+async function showOtaChangelogModal(sourceEl = null) {
+  if (typeof window.openModal !== 'function') return;
+  const localEntries = await fetchLocalChangelog();
+  const nativePending = window.__nativeUpdate?.updateAvailable ? window.__nativeUpdate.pending : null;
+  const entries = [];
+
+  if (nativePending?.version && Array.isArray(nativePending.changelog) && nativePending.changelog.length) {
+    entries.push({
+      badge: 'Available',
+      version: nativePending.version,
+      highlights: nativePending.changelog
+    });
+  }
+
+  const pendingVer = nativePending?.version ? String(nativePending.version).replace(/^v/, '') : '';
+  const currentVer = parseVersionFromCacheName(ACTIVE_CACHE_NAME) || String(BUILD_NUMBER || '').replace(/^v/, '');
+  localEntries.forEach(item => {
+    const v = String(item?.version || '').replace(/^v/, '');
+    if (pendingVer && v === pendingVer && entries.length) return;
+    entries.push({
+      badge: !entries.length && (!currentVer || v === currentVer) ? 'Current' : '',
+      version: v,
+      date: item?.date || '',
+      highlights: Array.isArray(item?.highlights) ? item.highlights : []
+    });
+  });
+
+  const visibleEntries = entries.slice(0, MAX_CHANGELOG_ENTRIES);
+
+  window.openModal(
+    'OTA Changelog',
+    visibleEntries.length ? '' : 'No release notes found for this build.',
+    'Okay',
+    'var(--accent)',
+    () => {
+      if (typeof window.closeCustomModal === 'function') {
+        window.closeCustomModal();
+      }
+    },
+    sourceEl,
+    true
+  );
+
+  const msgEl = document.getElementById('modal-message');
+  if (visibleEntries.length) {
+    renderOtaChangelogBlock(msgEl, 'Recent OTA updates & release highlights:', visibleEntries);
+  }
+}
+
+window.showUpdateCacheModal = (sourceEl = null) => {
+  if (typeof window.openModal !== 'function') {
+    alert('Modal system not ready');
+    return;
+  }
+
+  const anchorEl = sourceEl || document.getElementById('updateCacheBtn');
+  const nativeState = window.__nativeUpdate;
+  const hasUpdate = isNative() ? Boolean(nativeState?.updateAvailable) : updateAvailable;
+
+  if (hasUpdate) {
+    const sizeText = !isNative() && pendingUpdateSize?.totalBytes
+      ? ` (${formatBytes(pendingUpdateSize.totalBytes)})`
+      : '';
+    const newVersion = isNative()
+      ? String(nativeState?.pending?.version || '').replace(/^v/, '')
+      : parseVersionFromCacheName(LATEST_CACHE_NAME);
+    const verText = newVersion ? ` (v${newVersion})` : '';
+    const summaryText = `A new version is ready${verText}${!verText ? sizeText : ''}.`;
+    const changelog = isNative() && Array.isArray(nativeState?.pending?.changelog)
+      ? nativeState.pending.changelog
+      : [];
+
+    window.openModal(
+      'App Update Available',
+      summaryText,
+      'Update Now',
+      'var(--accent)',
+      async () => {
+        await performUpdate();
+      },
+      anchorEl
+    );
+
+    const msgEl = document.getElementById('modal-message');
+    if (changelog.length) {
+      renderOtaChangelogBlock(msgEl, summaryText, [
+        {
+          badge: "What's New",
+          version: newVersion,
+          highlights: changelog
+        }
+      ]);
+    } else if (newVersion) {
+      renderIncomingChangelog(msgEl, summaryText, newVersion, changelog);
+    }
+
+  } else {
+    window.openModal(
+      'Check for Updates',
+      'Check for latest version?',
+      'Check Now',
+      'var(--accent)',
+      async () => {
+        await manualUpdateCheck();
+      },
+      anchorEl
+    );
+  }
+};
+
+function formatBytes(bytes) {
+  if (!bytes || bytes <= 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB'];
+  let value = bytes;
+  let unitIndex = 0;
+
+  while (value >= 1024 && unitIndex < units.length - 1) {
+    value /= 1024;
+    unitIndex += 1;
+  }
+
+  return `${value.toFixed(value >= 10 || unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`;
+}
+
+function updateProgressUI(phase, message = '', extra = {}) {
+  updateProgressState = {
+    phase,
+    downloadedFiles: extra.downloadedFiles ?? updateProgressState.downloadedFiles,
+    totalFiles: extra.totalFiles ?? updateProgressState.totalFiles,
+    downloadedBytes: extra.downloadedBytes ?? updateProgressState.downloadedBytes,
+    message
+  };
+
+  const titleEl = document.getElementById('modal-title');
+  const messageEl = document.getElementById('modal-message');
+  const confirmBtn = document.getElementById('modal-confirm-btn');
+
+  if (!titleEl || !messageEl || !confirmBtn) return;
+
+  const totalFiles = updateProgressState.totalFiles || 1;
+  const percent = updateProgressState.totalFiles
+    ? Math.round((updateProgressState.downloadedFiles / totalFiles) * 100)
+    : 0;
+  const sizeLabel = formatBytes(updateProgressState.downloadedBytes);
+
+  if (phase === 'downloading') {
+    titleEl.innerText = 'Downloading update';
+    messageEl.innerHTML = `
       <span class="update-progress-label">Fetching new app files</span>
-      <span class="update-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${r}">
-        <span class="update-progress-fill" style="width: ${r}%"></span>
+      <span class="update-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}">
+        <span class="update-progress-fill" style="width: ${percent}%"></span>
       </span>
-      <span class="update-progress-stats"><strong>${r}%</strong><span>${u.downloadedFiles}/${s} files \xB7 ${l}</span></span>`,n.disabled=!0,n.innerText="Downloading..."):e==="installing"?(i.innerText="Installing update",o.innerHTML=`
-      <span class="update-progress-label">${t||"Preparing app files"}</span>
+      <span class="update-progress-stats"><strong>${percent}%</strong><span>${updateProgressState.downloadedFiles}/${totalFiles} files · ${sizeLabel}</span></span>`;
+    confirmBtn.disabled = true;
+    confirmBtn.innerText = 'Downloading...';
+  } else if (phase === 'installing') {
+    titleEl.innerText = 'Installing update';
+    messageEl.innerHTML = `
+      <span class="update-progress-label">${message || 'Preparing app files'}</span>
       <span class="update-progress-track update-progress-track-indeterminate" role="progressbar" aria-label="Installing update">
         <span class="update-progress-fill"></span>
       </span>
-      <span class="update-progress-stats"><strong>Almost done</strong><span>${u.downloadedFiles}/${s} files \xB7 ${l} ready</span></span>`,n.disabled=!0,n.innerText="Installing..."):e==="error"?(i.innerText="Update failed",o.innerText=t||"The update could not be completed.",n.disabled=!1,n.innerText="Try again",n.onclick=async()=>{await C()}):e==="complete"&&(i.innerText="Update ready",o.innerText=`${t||"The update is ready to apply."} (${l})`,n.disabled=!1,n.innerText="Reload app",n.onclick=()=>window.location.reload())}async function _(){const e=document.getElementById("modal-confirm-btn"),t=document.getElementById("modal-title"),a=document.getElementById("modal-message");try{if(e&&(e.disabled=!0,e.innerText="Checking..."),h()){const i=W(),o=new Promise((s,r)=>setTimeout(()=>r(new Error("Update check timed out")),1e4));await Promise.race([i,o]);const n=window.__nativeUpdate||{};if(n.updateAvailable){if(e&&(e.disabled=!1,e.innerText="Update Now",e.onclick=async()=>{await C()}),t&&(t.innerText="Update Ready"),a){const s=String(n.pending?.version||"").replace(/^v/,""),r=Array.isArray(n.pending?.changelog)?n.pending.changelog:[],l=n.needsFullApk?"A newer native shell is required. Tap to download the APK.":`A new version (v${s}) is available.`;a.innerText=l,await b(a,l,s,r)}}else t&&(t.innerText="No Updates"),a&&(a.innerText="Your app is already up to date."),e&&(e.disabled=!1,e.innerText="Close",e.onclick=()=>{typeof window.closeCustomModal=="function"&&window.closeCustomModal()}),T()&&k("Up to Date","You already have latest version","success");return}if(await F(),m){e.disabled=!1,e.innerText="Update Now",e.onclick=async()=>{await C()};const i=y?.totalBytes?` (${S(y.totalBytes)})`:"",o=A(w),s=`A new version is available${o?` (v${o})`:""}${i}.`;document.getElementById("modal-title").innerText="Update Ready";const r=document.getElementById("modal-message");r&&(r.innerText=s,o&&await b(r,s,o,[]))}else document.getElementById("modal-title").innerText="No Updates",document.getElementById("modal-message").innerText="Your app is already up to date.",e.disabled=!1,e.innerText="Close",e.onclick=()=>{window.closeCustomModal()},T()&&k("Up to Date","You already have latest version","success")}catch(i){console.error("[Cache Update] Update check failed:",i),t&&(t.innerText="Update Check Failed"),a&&(a.innerText="Could not reach update server. Check your connection."),e&&(e.disabled=!1,e.innerText="Close",e.onclick=()=>{typeof window.closeCustomModal=="function"&&window.closeCustomModal()})}}async function C(){if(h()){const e=document.getElementById("modal-confirm-btn");e&&(e.disabled=!0,e.innerText="Updating...");try{return p("downloading","Downloading update package...",{downloadedFiles:0,totalFiles:100}),await L((t,a)=>{a==="restarting"?p("installing","Applying update & restarting app...",{downloadedFiles:100,totalFiles:100}):p("downloading","Downloading update package...",{downloadedFiles:t,totalFiles:100})})}catch(t){console.error("[Native Update] performUpdate failed:",t),e&&(e.disabled=!1,e.innerText="Retry"),p("error",t?.message||"Update failed");return}}try{U=!0;const e=await navigator.serviceWorker.getRegistration();if(!e)throw new Error("No SW registration");const t=document.getElementById("modal-confirm-btn");t&&(t.disabled=!0,t.innerText="Preparing..."),p("downloading","Fetching update assets from the service worker");const a=e.waiting||e.installing||e.active;if(!a)throw new Error("No SW found");const o=await new Promise((r,l)=>{const d=new MessageChannel;d.port1.onmessage=g=>{const c=g.data||{};if(c.type==="UPDATE_PROGRESS"){c.phase==="downloading"?p("downloading",c.url?`Downloading ${c.url}`:"Fetching update assets",c):c.phase==="installing"?p("installing","Installing downloaded files into cache",c):c.phase==="error"&&l(new Error(c.error||"Update download failed"));return}if(c.type==="UPDATE_DONE"){r(c);return}c.type==="UPDATE_ERROR"&&l(new Error(c.error||"Update download failed"))},a.postMessage({type:"CACHE_URLS",urls:[]},[d.port2])});p("installing","Finalizing update",{downloadedFiles:o.downloadedFiles||0,totalFiles:o.totalFiles||0,downloadedBytes:o.downloadedBytes||0}),console.log("[Cache Update] Sending SKIP_WAITING"),a.postMessage({type:"SKIP_WAITING"}),await $(500),e.active&&e.active.postMessage({type:"CLAIM_CLIENTS"});let n=!1;const s=()=>{U&&(n=!0,navigator.serviceWorker.removeEventListener("controllerchange",s))};navigator.serviceWorker.addEventListener("controllerchange",s),await new Promise(r=>{const l=setTimeout(()=>r(),3e3),d=setInterval(()=>{n&&(clearTimeout(l),clearInterval(d),r())},100)}),f=w,m=!1,v(!1),p("complete","Update installed successfully",{downloadedFiles:o.downloadedFiles||0,totalFiles:o.totalFiles||0,downloadedBytes:o.downloadedBytes||0}),console.log("[Cache Update] Update complete"),setTimeout(()=>{window.location.reload()},1200)}catch(e){console.error("[Cache Update] Install failed:",e),p("error",e.message||"The update could not be completed."),k("Update Failed",e.message,"error")}finally{U=!1}}window.performTotalSelfDestruct=async()=>{if(!("serviceWorker"in navigator)){localStorage.clear(),sessionStorage.clear(),window.location.reload();return}try{const e=await navigator.serviceWorker.getRegistration(),t=e?.active||e?.waiting||e?.installing;if(!t){localStorage.clear(),sessionStorage.clear();const i=await caches.keys();await Promise.all(i.map(o=>caches.delete(o))),window.location.reload();return}const a=new MessageChannel;a.port1.onmessage=i=>{i.data?.status==="SUCCESS"&&(localStorage.clear(),sessionStorage.clear(),console.log("[Cache Update] Total cleanup finished. Reloading..."),window.location.reload(!0))},t.postMessage({type:"UNREGISTER_AND_CLEAR_ALL"},[a.port2]),setTimeout(()=>{localStorage.clear(),sessionStorage.clear(),window.location.reload()},3e3)}catch(e){console.error("[Cache Update] Self-destruct failed:",e),localStorage.clear(),sessionStorage.clear(),window.location.reload()}};function k(e,t,a="info"){if(!R(a))return;let i=document.getElementById("notification-container");i||(i=document.createElement("div"),i.id="notification-container",i.style.cssText=`
+      <span class="update-progress-stats"><strong>Almost done</strong><span>${updateProgressState.downloadedFiles}/${totalFiles} files · ${sizeLabel} ready</span></span>`;
+    confirmBtn.disabled = true;
+    confirmBtn.innerText = 'Installing...';
+  } else if (phase === 'error') {
+    titleEl.innerText = 'Update failed';
+    messageEl.innerText = message || 'The update could not be completed.';
+    confirmBtn.disabled = false;
+    confirmBtn.innerText = 'Try again';
+    confirmBtn.onclick = async () => {
+      await performUpdate();
+    };
+  } else if (phase === 'complete') {
+    titleEl.innerText = 'Update ready';
+    messageEl.innerText = `${message || 'The update is ready to apply.'} (${sizeLabel})`;
+    confirmBtn.disabled = false;
+    confirmBtn.innerText = 'Reload app';
+    confirmBtn.onclick = () => window.location.reload();
+  }
+}
+
+/**
+ * Manual check
+ */
+async function manualUpdateCheck() {
+  const confirmBtn = document.getElementById('modal-confirm-btn');
+  const titleEl = document.getElementById('modal-title');
+  const msgEl = document.getElementById('modal-message');
+
+  try {
+    if (confirmBtn) {
+      confirmBtn.disabled = true;
+      confirmBtn.innerText = 'Checking...';
+    }
+
+    if (isNative()) {
+      // 10s timeout guarantee so modal NEVER hangs on "Checking..."
+      const checkPromise = checkNativeUpdate();
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Update check timed out')), 10000)
+      );
+      await Promise.race([checkPromise, timeoutPromise]);
+
+      const nativeState = window.__nativeUpdate || {};
+      if (nativeState.updateAvailable) {
+        if (confirmBtn) {
+          confirmBtn.disabled = false;
+          confirmBtn.innerText = 'Update Now';
+          confirmBtn.onclick = async () => {
+            await performUpdate();
+          };
+        }
+
+        if (titleEl) titleEl.innerText = 'Update Ready';
+        if (msgEl) {
+          const ver = String(nativeState.pending?.version || '').replace(/^v/, '');
+          const items = Array.isArray(nativeState.pending?.changelog) ? nativeState.pending.changelog : [];
+          const summary = nativeState.needsFullApk
+            ? 'A newer native shell is required. Tap to download the APK.'
+            : `A new version (v${ver}) is available.`;
+          msgEl.innerText = summary;
+          await renderIncomingChangelog(msgEl, summary, ver, items);
+        }
+      } else {
+        if (titleEl) titleEl.innerText = 'No Updates';
+        if (msgEl) msgEl.innerText = 'Your app is already up to date.';
+
+        if (confirmBtn) {
+          confirmBtn.disabled = false;
+          confirmBtn.innerText = 'Close';
+          confirmBtn.onclick = () => {
+            if (typeof window.closeCustomModal === 'function') {
+              window.closeCustomModal();
+            }
+          };
+        }
+
+        if (shouldShowNotifications()) {
+          showNotification(
+            'Up to Date',
+            'You already have latest version',
+            'success'
+          );
+        }
+      }
+      return;
+    }
+
+    await checkForUpdates();
+
+    if (updateAvailable) {
+      confirmBtn.disabled = false;
+      confirmBtn.innerText = 'Update Now';
+
+      confirmBtn.onclick = async () => {
+        await performUpdate();
+      };
+
+      const sizeText = pendingUpdateSize?.totalBytes
+        ? ` (${formatBytes(pendingUpdateSize.totalBytes)})`
+        : '';
+      const newVersion = parseVersionFromCacheName(LATEST_CACHE_NAME);
+      const verText = newVersion ? ` (v${newVersion})` : '';
+      const summary = `A new version is available${verText}${sizeText}.`;
+
+      document.getElementById('modal-title').innerText = 'Update Ready';
+      const msgEl = document.getElementById('modal-message');
+      if (msgEl) {
+        msgEl.innerText = summary;
+        if (newVersion) {
+          await renderIncomingChangelog(msgEl, summary, newVersion, []);
+        }
+      }
+
+    } else {
+      document.getElementById('modal-title').innerText = 'No Updates';
+      document.getElementById('modal-message').innerText = 'Your app is already up to date.';
+
+      confirmBtn.disabled = false;
+      confirmBtn.innerText = 'Close';
+      confirmBtn.onclick = () => {
+        window.closeCustomModal();
+      };
+
+      if (shouldShowNotifications()) {
+        showNotification(
+          'Up to Date',
+          'You already have latest version',
+          'success'
+        );
+      }
+    }
+
+  } catch (err) {
+    console.error('[Cache Update] Update check failed:', err);
+    if (titleEl) titleEl.innerText = 'Update Check Failed';
+    if (msgEl) msgEl.innerText = 'Could not reach update server. Check your connection.';
+    if (confirmBtn) {
+      confirmBtn.disabled = false;
+      confirmBtn.innerText = 'Close';
+      confirmBtn.onclick = () => {
+        if (typeof window.closeCustomModal === 'function') {
+          window.closeCustomModal();
+        }
+      };
+    }
+  }
+}
+
+/**
+ * Perform update
+ */
+async function performUpdate() {
+  if (isNative()) {
+    const confirmBtn = document.getElementById('modal-confirm-btn');
+    if (confirmBtn) {
+      confirmBtn.disabled = true;
+      confirmBtn.innerText = 'Updating...';
+    }
+    try {
+      updateProgressUI('downloading', 'Downloading update package...', { downloadedFiles: 0, totalFiles: 100 });
+      return await performNativeUpdate((p, stage) => {
+        if (stage === 'restarting') {
+          updateProgressUI('installing', 'Applying update & restarting app...', { downloadedFiles: 100, totalFiles: 100 });
+        } else {
+          updateProgressUI('downloading', 'Downloading update package...', { downloadedFiles: p, totalFiles: 100 });
+        }
+      });
+    } catch (err) {
+      console.error('[Native Update] performUpdate failed:', err);
+      if (confirmBtn) {
+        confirmBtn.disabled = false;
+        confirmBtn.innerText = 'Retry';
+      }
+      updateProgressUI('error', err?.message || 'Update failed');
+      return;
+    }
+  }
+
+  try {
+    userTriggeredUpdate = true;
+
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (!registration) {
+      throw new Error('No SW registration');
+    }
+
+    const confirmBtn = document.getElementById('modal-confirm-btn');
+    if (confirmBtn) {
+      confirmBtn.disabled = true;
+      confirmBtn.innerText = 'Preparing...';
+    }
+
+    updateProgressUI('downloading', 'Fetching update assets from the service worker');
+
+    const sw = registration.waiting || registration.installing || registration.active;
+    if (!sw) {
+      throw new Error('No SW found');
+    }
+
+    const downloadPromise = new Promise((resolve, reject) => {
+      const channel = new MessageChannel();
+
+      channel.port1.onmessage = event => {
+        const data = event.data || {};
+
+        if (data.type === 'UPDATE_PROGRESS') {
+          if (data.phase === 'downloading') {
+            updateProgressUI('downloading', data.url ? `Downloading ${data.url}` : 'Fetching update assets', data);
+          } else if (data.phase === 'installing') {
+            updateProgressUI('installing', 'Installing downloaded files into cache', data);
+          } else if (data.phase === 'error') {
+            reject(new Error(data.error || 'Update download failed'));
+          }
+          return;
+        }
+
+        if (data.type === 'UPDATE_DONE') {
+          resolve(data);
+          return;
+        }
+
+        if (data.type === 'UPDATE_ERROR') {
+          reject(new Error(data.error || 'Update download failed'));
+        }
+      };
+
+      sw.postMessage({
+        type: 'CACHE_URLS',
+        urls: []
+      }, [channel.port2]);
+    });
+
+    const result = await downloadPromise;
+
+    updateProgressUI('installing', 'Finalizing update', {
+      downloadedFiles: result.downloadedFiles || 0,
+      totalFiles: result.totalFiles || 0,
+      downloadedBytes: result.downloadedBytes || 0
+    });
+
+    console.log('[Cache Update] Sending SKIP_WAITING');
+    sw.postMessage({ type: 'SKIP_WAITING' });
+
+    await wait(500);
+
+    if (registration.active) {
+      registration.active.postMessage({ type: 'CLAIM_CLIENTS' });
+    }
+
+    let updated = false;
+
+    const listener = () => {
+      if (!userTriggeredUpdate) return;
+      updated = true;
+      navigator.serviceWorker.removeEventListener('controllerchange', listener);
+    };
+
+    navigator.serviceWorker.addEventListener('controllerchange', listener);
+
+    await new Promise(resolve => {
+      const timeout = setTimeout(() => resolve(), 3000);
+      const interval = setInterval(() => {
+        if (updated) {
+          clearTimeout(timeout);
+          clearInterval(interval);
+          resolve();
+        }
+      }, 100);
+    });
+
+    ACTIVE_CACHE_NAME = LATEST_CACHE_NAME;
+    updateAvailable = false;
+    updateButtonUI(false);
+
+    updateProgressUI('complete', 'Update installed successfully', {
+      downloadedFiles: result.downloadedFiles || 0,
+      totalFiles: result.totalFiles || 0,
+      downloadedBytes: result.downloadedBytes || 0
+    });
+
+    console.log('[Cache Update] Update complete');
+
+    setTimeout(() => {
+      window.location.reload();
+    }, 1200);
+
+  } catch (err) {
+    console.error('[Cache Update] Install failed:', err);
+
+    updateProgressUI('error', err.message || 'The update could not be completed.');
+    showNotification(
+      'Update Failed',
+      err.message,
+      'error'
+    );
+
+  } finally {
+    userTriggeredUpdate = false;
+  }
+}
+
+/**
+ * Perform a total application reset & service worker self-destruct
+ */
+window.performTotalSelfDestruct = async () => {
+  if (!('serviceWorker' in navigator)) {
+    localStorage.clear();
+    sessionStorage.clear();
+    window.location.reload();
+    return;
+  }
+
+  try {
+    const registration = await navigator.serviceWorker.getRegistration();
+    const sw = registration?.active || registration?.waiting || registration?.installing;
+
+    if (!sw) {
+      localStorage.clear();
+      sessionStorage.clear();
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+      window.location.reload();
+      return;
+    }
+
+    const channel = new MessageChannel();
+
+    channel.port1.onmessage = (event) => {
+      if (event.data?.status === 'SUCCESS') {
+        localStorage.clear();
+        sessionStorage.clear();
+        console.log('[Cache Update] Total cleanup finished. Reloading...');
+        window.location.reload(true);
+      }
+    };
+
+    sw.postMessage(
+      { type: 'UNREGISTER_AND_CLEAR_ALL' },
+      [channel.port2]
+    );
+
+    setTimeout(() => {
+      localStorage.clear();
+      sessionStorage.clear();
+      window.location.reload();
+    }, 3000);
+
+  } catch (err) {
+    console.error('[Cache Update] Self-destruct failed:', err);
+    localStorage.clear();
+    sessionStorage.clear();
+    window.location.reload();
+  }
+};
+
+/**
+ * Notification
+ */
+function showNotification(title, message, type = 'info') {
+  if (!shouldShowNotificationType(type)) return;
+
+  let container = document.getElementById('notification-container');
+
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'notification-container';
+
+    container.style.cssText = `
       position: fixed;
       top: max(16px, calc(var(--android-inset-top, env(safe-area-inset-top, 0px)) + 6px));
       left: 20px;
@@ -17,19 +967,69 @@ import{isNative as h,initNativeUpdater as P,performNativeUpdate as L,checkNative
       display: flex;
       flex-direction: column;
       gap: 10px;
-    `,document.body.appendChild(i));const o=document.createElement("div");let n="var(--bg-card)",s="var(--text-main)";a==="success"&&(n="var(--accent)",s="#fff"),a==="error"&&(n="var(--accent1)",s="#fff"),o.style.cssText=`
+    `;
+
+    document.body.appendChild(container);
+  }
+
+  const notification = document.createElement('div');
+
+  let bg = 'var(--bg-card)';
+  let color = 'var(--text-main)';
+
+  if (type === 'success') {
+    bg = 'var(--accent)';
+    color = '#fff';
+  }
+
+  if (type === 'error') {
+    bg = 'var(--accent1)';
+    color = '#fff';
+  }
+
+  notification.style.cssText = `
     padding: 14px 18px;
     border-radius: 12px;
-    background: ${n};
-    color: ${s};
+    background: ${bg};
+    color: ${color};
     box-shadow: 0 4px 12px rgba(0,0,0,0.15);
     font-size: 14px;
-  `,o.innerHTML=`
+  `;
+
+  notification.innerHTML = `
     <div style="font-weight:600;">
-      ${e}
+      ${title}
     </div>
 
     <div style="opacity:0.9;font-size:13px;">
-      ${t}
+      ${message}
     </div>
-  `,i.appendChild(o),setTimeout(()=>{o.remove()},4e3)}function $(e){return new Promise(t=>{setTimeout(t,e)})}typeof window<"u"&&(window.updateButtonUI=v,window.updateProgressUI=p,window.performUpdate=C,window.manualUpdateCheck=_,window.showOtaChangelogModal=K),console.log("[Cache Update] SW-only manager loaded");
+  `;
+
+  container.appendChild(notification);
+
+  setTimeout(() => {
+    notification.remove();
+  }, 4000);
+}
+
+/**
+ * Helper
+ */
+function wait(ms) {
+  return new Promise(resolve => {
+    setTimeout(resolve, ms);
+  });
+}
+
+// Expose functions globally for UI onclick handlers and external module access
+if (typeof window !== 'undefined') {
+  window.updateButtonUI = updateButtonUI;
+  window.updateProgressUI = updateProgressUI;
+  window.performUpdate = performUpdate;
+  window.manualUpdateCheck = manualUpdateCheck;
+  window.showOtaChangelogModal = showOtaChangelogModal;
+}
+
+
+console.log('[Cache Update] SW-only manager loaded');

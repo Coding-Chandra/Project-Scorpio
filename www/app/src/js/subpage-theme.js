@@ -1,1 +1,66 @@
-(function(){const s=document.documentElement,r="ui-theme",a="notozApp_theme",c="md3e-seed";function m(t){const e=t||localStorage.getItem(a)||"system";return e==="system"?window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light":e==="light"?"light":"dark"}function l(t){const i=String(t||localStorage.getItem(c)||"#6750A4").trim().replace("#","");if(/^[0-9a-f]{6}$/i.test(i)){const d=[0,2,4].map(o=>parseInt(i.slice(o,o+2),16)).join(",");s.style.setProperty("--md-seed",d)}}function n({ui:t,theme:e,seed:i}={}){const d=t||localStorage.getItem(r)||"ios",o=m(e);s.setAttribute("data-ui",d),s.setAttribute("data-theme",o),l(i)}if(n(),window.addEventListener("message",t=>{if(t.origin!==window.location.origin)return;const e=t.data||{};e.type==="INIT_THEME"?n({ui:e.ui,theme:e.theme,seed:e.seed}):e.type==="SET_UI_THEME"?n({ui:e.theme}):e.type==="SET_THEME"||e.type==="SYSTEM_THEME_CHANGED"?n({theme:e.theme}):e.type==="SET_MD3E_COLOR"&&n({ui:"md3e",seed:e.seed||e.color})}),window.addEventListener("storage",t=>{[r,a,c].includes(t.key)&&n()}),window.matchMedia){const t=window.matchMedia("(prefers-color-scheme: dark)"),e=()=>{(localStorage.getItem(a)||"system")==="system"&&n()};t.addEventListener?t.addEventListener("change",e):t.addListener&&t.addListener(e)}})();
+(function () {
+  const root = document.documentElement;
+  const UI_KEY = "ui-theme";
+  const MODE_KEY = "notozApp_theme";
+  const SEED_KEY = "md3e-seed";
+
+  function resolveMode(rawMode) {
+    const mode = rawMode || localStorage.getItem(MODE_KEY) || "system";
+    if (mode === "system") {
+      return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light";
+    }
+    return mode === "light" ? "light" : "dark";
+  }
+
+  function applySeed(rawHex) {
+    const hex = String(rawHex || localStorage.getItem(SEED_KEY) || "#6750A4").trim();
+    const clean = hex.replace("#", "");
+    if (/^[0-9a-f]{6}$/i.test(clean)) {
+      const rgb = [0, 2, 4].map((i) => parseInt(clean.slice(i, i + 2), 16)).join(",");
+      root.style.setProperty("--md-seed", rgb);
+    }
+  }
+
+  function applySubpageTheme({ ui, theme, seed } = {}) {
+    const nextUi = ui || localStorage.getItem(UI_KEY) || "ios";
+    const nextTheme = resolveMode(theme);
+    root.setAttribute("data-ui", nextUi);
+    root.setAttribute("data-theme", nextTheme);
+    applySeed(seed);
+  }
+
+  applySubpageTheme();
+
+  window.addEventListener("message", (event) => {
+    if (event.origin !== window.location.origin) return;
+    const data = event.data || {};
+    if (data.type === "INIT_THEME") {
+      applySubpageTheme({ ui: data.ui, theme: data.theme, seed: data.seed });
+    } else if (data.type === "SET_UI_THEME") {
+      applySubpageTheme({ ui: data.theme });
+    } else if (data.type === "SET_THEME" || data.type === "SYSTEM_THEME_CHANGED") {
+      applySubpageTheme({ theme: data.theme });
+    } else if (data.type === "SET_MD3E_COLOR") {
+      applySubpageTheme({ ui: "md3e", seed: data.seed || data.color });
+    }
+  });
+
+  window.addEventListener("storage", (event) => {
+    if ([UI_KEY, MODE_KEY, SEED_KEY].includes(event.key)) {
+      applySubpageTheme();
+    }
+  });
+
+  if (window.matchMedia) {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onSystemChange = () => {
+      if ((localStorage.getItem(MODE_KEY) || "system") === "system") {
+        applySubpageTheme();
+      }
+    };
+    if (mq.addEventListener) mq.addEventListener("change", onSystemChange);
+    else if (mq.addListener) mq.addListener(onSystemChange);
+  }
+})();

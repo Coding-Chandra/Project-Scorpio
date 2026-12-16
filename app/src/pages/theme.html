@@ -7,10 +7,11 @@
 
 <link rel="icon" type="image/png" href="../assets/icons/logo.png">
 <link rel="apple-touch-icon" href="../assets/icons/logo.png">
-<link rel="stylesheet" href="../css/subpage-themes.css">
 <link rel="stylesheet" href="../css/glisse-ios.css">
 
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Geist:ital,wght@0,100..900;1,100..900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&display=swap');
 
 /* =====================================================
    BASE ANIMATIONS
@@ -88,6 +89,18 @@
 /* =====================================================
    BASE (iOS-like default)
    ===================================================== */
+
+@font-face {
+  font-family: 'SF Pro Rounded';
+  src: url('../assets/fonts/SFR.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'NType 82 Regular';
+  src: url('../assets/fonts/NType82-Regular.otf') format('opentype');
+  font-display: swap;
+}
 
 :root {
   --bg-main: #000;
@@ -250,37 +263,27 @@ body {
   background: var(--bg-main);
   color: var(--text-main);
   font-family: var(--font);
-  padding: 0;
+  padding: 20px 16px;
   animation: fadeIn 0.3s ease-out;
 }
 
 .container {
-  max-width: 600px;
-  padding: 12px 16px 48px;
+  max-width: 610px;
+  padding: 10px 10px;
   margin: 0 auto;
   height: 100%;
   overflow-y: auto;
-  scrollbar-width: none;
   animation: pageSlideIn 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
 }
 
-.container::-webkit-scrollbar {
-  display: none;
-}
-
 h2 {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-size: 13px;
   color: var(--text-dim);
   text-transform: uppercase;
-  margin: 22px 16px 8px;
+  margin: 16px 16px 8px;
   animation: slideDown 0.3s ease-out;
   animation-fill-mode: both;
-}
-
-.container > h2:first-child {
-  margin-top: 6px;
+  font-weight: normal;
 }
 
 h2:nth-of-type(1) { animation-delay: 0.05s; }
@@ -293,9 +296,8 @@ h2:nth-of-type(2) { animation-delay: 0.15s; }
 .card {
   background: none;
   border-radius: var(--radius);
-  border: 1px solid var(--border);
   overflow: hidden;
-  margin-bottom: 12px;
+  margin-bottom: 20px;
   animation: listItemSlideIn 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
   opacity: 0;
 }
@@ -307,23 +309,18 @@ h2:nth-of-type(2) { animation-delay: 0.15s; }
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 14px;
   background: var(--bg-card);
-  border: 0;
-  border-bottom: 1px solid var(--border);
-  padding: 13px 18px;
-  min-height: 50px;
+  border-radius: 0px;
+  border: 1px solid var(--border);
+  padding: 12px 20px;
+  min-height: 48px;
   cursor: pointer;
-  transition: background-color 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  border-bottom: 1px solid var(--border);
+  transition: all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
   position: relative;
 }
-.row:first-child { border-radius: 0; }
-.row:last-child { border-bottom: 0; border-radius: 0; }
-
-:root[data-ui="md3e"] .card,
-:root[data-ui="nothing"] .card {
-  border: none;
-}
+.row:first-child{border-radius: 20px 20px 0 0;}
+.row:last-child{border-radius: 0 0 20px 20px; border-bottom: 1px solid var(--border);}
 
 .row::before {
   content: '';
@@ -610,7 +607,7 @@ h2:nth-of-type(2) { animation-delay: 0.15s; }
 <body>
 <div class="container">
 
-<h2>Appearance</h2>
+<h2>Appearence</h2>
 <div class="card">
 
   <div class="row" id="ui-ios" onclick="setUI('ios')">
@@ -670,59 +667,62 @@ h2:nth-of-type(2) { animation-delay: 0.15s; }
 </div>
 
 <div id="lgFilterSection">
-  <h2>Liquid Glass</h2>
-  <div class="card">
-    <div class="row filter-option">
-      <div class="filter-option-copy">
-        <span class="label">Liquid Glass</span>
-        <span class="filter-option-description">iOS appearance only · <span class="filter-option-status" id="lgFilterStatus">Off</span></span>
-      </div>
-      <button
-        id="lgFilterToggle"
-        class="filter-option-switch"
-        type="button"
-        role="switch"
-        aria-checked="false"
-        aria-label="Liquid Glass"
-        aria-describedby="lgFilterStatus"
-        onclick="toggleLGFilter()"></button>
+<h2>Liquid Glass</h2>
+<div class="card">
+  <div class="row filter-option">
+    <div class="filter-option-copy">
+      <span class="label">Liquid Glass</span>
+      <span class="filter-option-description">iOS appearance only.</span>
+      <span class="filter-option-status" id="lgFilterStatus">Off</span>
     </div>
-    <div class="row filter-option" id="glisseReadabilityRow" hidden>
-      <div class="filter-option-copy">
-        <span class="label">Glisse Readability</span>
-        <span class="filter-option-description">Adaptive glass blur &amp; contrast · <span class="filter-option-status" id="glisseReadabilityStatus">Off</span></span>
-      </div>
-      <button
-        id="glisseReadabilityToggle"
-        class="filter-option-switch"
-        type="button"
-        role="switch"
-        aria-checked="false"
-        aria-label="Glisse Readability"
-        aria-describedby="glisseReadabilityStatus"
-        onclick="toggleGlisseReadability()"></button>
-    </div>
+    <button
+      id="lgFilterToggle"
+      class="filter-option-switch"
+      type="button"
+      role="switch"
+      aria-checked="false"
+      aria-label="Liquid Glass"
+      aria-describedby="lgFilterStatus"
+      onclick="toggleLGFilter()"></button>
   </div>
+  <div class="row filter-option" id="glisseReadabilityRow" hidden>
+    <div class="filter-option-copy">
+      <span class="label">Glisse Readability</span>
+      <span class="filter-option-description">Adaptive glass tint &amp; text contrast (Glisse only).</span>
+      <span class="filter-option-status" id="glisseReadabilityStatus">Off</span>
+    </div>
+    <button
+      id="glisseReadabilityToggle"
+      class="filter-option-switch"
+      type="button"
+      role="switch"
+      aria-checked="false"
+      aria-label="Glisse Readability"
+      aria-describedby="glisseReadabilityStatus"
+      onclick="toggleGlisseReadability()"></button>
+  </div>
+</div>
 
-  <div id="lgEngineSection" hidden>
-    <h2>Liquid Glass Engine</h2>
-    <div class="card">
-      <div class="row" id="lg-engine-og" onclick="setLGEngine('og')">
-        <div class="filter-option-copy">
-          <span class="label">OG Notoz</span>
-          <span class="filter-option-description">In-house researched, Light</span>
-        </div>
-        <span class="check"></span>
+<div id="lgEngineSection" hidden>
+  <h2>Liquid Glass Engine</h2>
+  <div class="card">
+    <div class="row" id="lg-engine-og" onclick="setLGEngine('og')">
+      <div class="filter-option-copy">
+        <span class="label">OG Notoz</span>
+        <span class="filter-option-description">In-house researched, Light</span>
       </div>
-      <div class="row" id="lg-engine-glisse" onclick="setLGEngine('glisse')">
-        <div class="filter-option-copy">
-          <span class="label">Glisse</span>
-          <span class="filter-option-description">iOS 26 refraction framework, Heavy</span>
-        </div>
-        <span class="check"></span>
+      <span class="check"></span>
+    </div>
+    <div class="row" id="lg-engine-glisse" onclick="setLGEngine('glisse')">
+      <div class="filter-option-copy">
+        <span class="label">Glisse</span>
+        <span class="filter-option-description">Uses framework, Heavy</span>
       </div>
+      <span class="check"></span>
     </div>
   </div>
+</div>
+
 </div>
 
 <script>
@@ -892,7 +892,8 @@ function toggleGlisseReadability() {
 function applyLGFilter(enabled) {
   const currentUi = localStorage.getItem(UI_KEY) || "ios";
   const glisseUnlocked =
-    localStorage.getItem("notozApp_glisse_ios_enabled") !== "false" &&
+    localStorage.getItem("notozApp_developer_mode") === "true" &&
+    localStorage.getItem("notozApp_glisse_ios_enabled") === "true" &&
     currentUi === "ios";
   const engine = glisseUnlocked && localStorage.getItem(LG_ENGINE_KEY) !== "og" ? "glisse" : "og";
   const lgEnabled = Boolean(enabled) && currentUi === "ios";

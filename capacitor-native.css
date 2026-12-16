@@ -78,81 +78,9 @@ html.capacitor-native main {
 /* ── Android WebView 90/120/144Hz Compositor Optimizations ─────────────────── */
 html.capacitor-native .note-item,
 html.capacitor-native .folder-item {
-  contain: layout style;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-
-/* ── Progressive Bottom Navigation Scrim (Gesture Bar & 3-Button Nav) ────── */
-html.capacitor-native::after {
-  content: "";
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: calc(max(24px, var(--android-inset-bottom, env(safe-area-inset-bottom, 0px))) + 28px);
-  pointer-events: none;
-  z-index: 9990;
-}
-
-/* MD3E: Dynamic surface-tinted progressive fade */
-html.capacitor-native[data-ui="md3e"]::after {
-  background: linear-gradient(
-    to top,
-    color-mix(in srgb, var(--bg-main, #1c1b1f) 92%, transparent) 0%,
-    color-mix(in srgb, var(--bg-main, #1c1b1f) 68%, transparent) 38%,
-    color-mix(in srgb, var(--bg-main, #1c1b1f) 24%, transparent) 72%,
-    transparent 100%
-  );
-}
-
-/* Nothing OS: Static monochrome progressive fade */
-html.capacitor-native[data-ui="nothing"]::after {
-  background: linear-gradient(
-    to top,
-    rgba(0, 0, 0, 0.92) 0%,
-    rgba(0, 0, 0, 0.65) 38%,
-    rgba(0, 0, 0, 0.22) 72%,
-    transparent 100%
-  );
-}
-
-html.capacitor-native[data-ui="nothing"][data-theme="light"]::after {
-  background: linear-gradient(
-    to top,
-    rgba(243, 243, 243, 0.94) 0%,
-    rgba(243, 243, 243, 0.68) 38%,
-    rgba(243, 243, 243, 0.24) 72%,
-    transparent 100%
-  );
-}
-
-/* iOS (OG & Glisse): Progressive fade + progressive blur */
-html.capacitor-native[data-ui="ios"]::after {
-  background: linear-gradient(
-    to top,
-    rgba(0, 0, 0, 0.56) 0%,
-    rgba(0, 0, 0, 0.34) 40%,
-    rgba(0, 0, 0, 0.10) 74%,
-    transparent 100%
-  );
-  backdrop-filter: blur(12px) saturate(1.4);
-  -webkit-backdrop-filter: blur(12px) saturate(1.4);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.85) 35%, rgba(0, 0, 0, 0.35) 72%, transparent 100%);
-  mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.85) 35%, rgba(0, 0, 0, 0.35) 72%, transparent 100%);
-}
-
-html.capacitor-native[data-ui="ios"][data-theme="light"]::after {
-  background: linear-gradient(
-    to top,
-    rgba(242, 242, 247, 0.68) 0%,
-    rgba(242, 242, 247, 0.42) 40%,
-    rgba(242, 242, 247, 0.14) 74%,
-    transparent 100%
-  );
-}
-
-html.capacitor-native[data-perf-no-blur="true"]::after {
+  contain: layout style paint;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }

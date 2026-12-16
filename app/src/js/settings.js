@@ -1163,29 +1163,15 @@ async function load() {
     let user = null;
     let authFailed = false;
     try {
-        const sessionRes = await supabase.auth.getSession?.();
-        const cachedUser = sessionRes?.data?.session?.user || null;
-
-        if (!navigator.onLine) {
-            user = cachedUser;
-            authFailed = !cachedUser;
-        } else {
-            const { data, error } = await supabase.auth.getUser();
-            if (error) {
-                authFailed = true;
-                user = cachedUser;
-                console.warn('[Settings] getUser error:', error);
-            } else {
-                user = data?.user || cachedUser;
-            }
-        }
+        const { data } = await supabase.auth.getUser();
+        user = data?.user || null;
     } catch (err) {
         authFailed = true;
         console.warn('[Settings] getUser failed:', err);
     }
     if (!user) {
-        // Only bounce to the login page when online and we positively know there is no session.
-        if (!authFailed && navigator.onLine) window.location.href = './index.html';
+        // Only bounce to the login page when we positively know there is no user.
+        if (!authFailed) window.location.href = './index.html';
         return;
     }
     currentUser = user;

@@ -1,1 +1,31 @@
-import{Virtualizer as r,elementScroll as t,observeElementOffset as i,observeElementRect as l}from"./vendor/tanstack-virtual-core/index.js";window.NotozVirtualizer={Virtualizer:r,elementScroll:t,observeElementOffset:i,observeElementRect:l,createNotesVirtualizer(e,o,n=112,u=6){return e?new r({count:o,getScrollElement:()=>e,estimateSize:()=>n,overscan:u,scrollToFn:t,observeElementRect:l,observeElementOffset:i}):null}};
+import {
+  Virtualizer,
+  elementScroll,
+  observeElementOffset,
+  observeElementRect,
+} from './vendor/tanstack-virtual-core/index.js';
+
+/**
+ * NotozVirtualizer — @tanstack/virtual-core integration for large note lists.
+ * Keeps offscreen note cards out of the DOM when lists grow large.
+ */
+window.NotozVirtualizer = {
+  Virtualizer,
+  elementScroll,
+  observeElementOffset,
+  observeElementRect,
+
+  createNotesVirtualizer(scrollElement, count, estimateSize = 112, overscan = 6) {
+    if (!scrollElement) return null;
+    const virtualizer = new Virtualizer({
+      count,
+      getScrollElement: () => scrollElement,
+      estimateSize: () => estimateSize,
+      overscan,
+      scrollToFn: elementScroll,
+      observeElementRect,
+      observeElementOffset,
+    });
+    return virtualizer;
+  },
+};

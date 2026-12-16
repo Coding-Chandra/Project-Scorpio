@@ -1,17 +1,5 @@
 [
   {
-    "version": "2.7.16",
-    "date": "2026-12-17",
-    "highlights": [
-      "Enabled Universal Bottom Nav Bar by default with live user PFP, neat compact labels, smooth slider snap-back, and EXP badges in Settings",
-      "Added interactive User Guide with dynamic mobile/desktop workspace views, carousels, and tap-to-zoom illustrations",
-      "Added Main App Update & Stale-Build (>30 days) pop-up notification menu",
-      "Fixed offline Settings loading by using cached session state and improved Service Worker cache matching",
-      "Added On-Screen QA Toolkit overlay under Dev Tools for live testing of views, themes, pop-ups, and layout",
-      "Added esbuild JS/CSS minification in copy-web, consolidated subpage themes, and centralized settings sync store"
-    ]
-  },
-  {
     "version": "2.7.07",
     "date": "2026-12-16",
     "highlights": [

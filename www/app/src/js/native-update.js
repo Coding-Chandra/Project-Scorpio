@@ -1,1 +1,472 @@
-const d="Coding-Chandra/Project-Scorpio",U=`https://api.github.com/repos/${d}/releases/tags/ota`,$=`https://github.com/${d}/releases/download/ota/latest.json`,N=`https://raw.githubusercontent.com/${d}/main/changelog.json`;let c=null,h=!1,m=!1;function C(){return typeof window<"u"&&window.Capacitor?window.Capacitor:null}function p(){return C()?.Plugins||{}}const k=()=>{const n=C();return typeof n<"u"&&n!==null&&typeof n.isNativePlatform=="function"&&n.isNativePlatform()};function g(n,e){const t=String(n).replace(/^v/,"").split(".").map(Number),a=String(e).replace(/^v/,"").split(".").map(Number);for(let o=0;o<Math.max(t.length,a.length);o++){const r=t[o]||0,i=a[o]||0;if(r!==i)return r>i}return!1}async function T(){const n=p().CapacitorUpdater,e=p().App;if(n&&typeof n.current=="function")try{const{bundle:t}=await n.current();if(t&&t.version&&t.version!=="builtin")return t.version}catch{}if(e&&typeof e.getInfo=="function")try{const t=await e.getInfo();if(t&&t.version)return t.version}catch{}return typeof window<"u"&&window.__NOTOZ_VERSION?window.__NOTOZ_VERSION:"Unknown"}function v(n){return Array.isArray(n)?n.map(e=>String(e??"").trim().replace(/^[-*•]\s+/,"")).filter(Boolean):typeof n=="string"?n.split(/\r?\n/).map(e=>e.trim().replace(/^[-*•]\s+/,"")).filter(Boolean):[]}async function S(n){const e=String(n||"").replace(/^v/,"");if(!e)return[];const t=p().CapacitorHttp,a=o=>{if(!Array.isArray(o))return[];const r=o.find(i=>String(i?.version||"").replace(/^v/,"")===e);return v(r?.highlights)};try{if(t&&typeof t.get=="function"){const o=await Promise.race([t.get({url:`${N}?t=${Date.now()}`,headers:{Accept:"application/json","Cache-Control":"no-cache"},connectTimeout:3e3,readTimeout:3e3}),new Promise((r,i)=>setTimeout(()=>i(new Error("timeout")),3500))]);if(o&&o.status>=200&&o.status<300){const r=typeof o.data=="string"?JSON.parse(o.data):o.data,i=a(r);if(i.length)return i}}}catch{}try{const o=new AbortController,r=setTimeout(()=>o.abort(),3500);try{const i=await fetch(`${N}?t=${Date.now()}`,{cache:"no-store",signal:o.signal});if(i.ok)return a(await i.json())}finally{clearTimeout(r)}}catch{}return[]}async function b(n){if(!n||Array.isArray(n.changelog)&&n.changelog.length)return n;const e=await S(n.version);return{...n,changelog:e}}async function B(){const n=p().CapacitorHttp;try{let e=null;if(n&&typeof n.get=="function")try{const t=await Promise.race([n.get({url:`${U}?t=${Date.now()}`,headers:{Accept:"application/vnd.github.v3+json","User-Agent":"Project-Scorpio","Cache-Control":"no-cache"},connectTimeout:5e3,readTimeout:5e3}),new Promise((a,o)=>setTimeout(()=>o(new Error("CapacitorHttp timeout")),6e3))]);t&&t.status>=200&&t.status<300&&(e=typeof t.data=="string"?JSON.parse(t.data):t.data)}catch(t){console.warn("[Native Update] Native HTTP API check failed:",t?.message||t)}if(!e){const t=new AbortController,a=setTimeout(()=>t.abort(),6e3);try{const o=await fetch(`${U}?t=${Date.now()}`,{headers:{Accept:"application/vnd.github.v3+json","Cache-Control":"no-cache"},signal:t.signal});o.ok&&(e=await o.json())}catch(o){console.warn("[Native Update] Browser fetch API check failed:",o?.message||o)}finally{clearTimeout(a)}}if(e){if(e.body)try{const t=JSON.parse(e.body.trim());if(t&&t.version)return console.log("[Native Update] Resolved OTA manifest from release body:",t.version),await b({version:String(t.version).replace(/^v/,""),native:String(t.native||"1"),checksum:t.checksum||"",url:t.url||`https://github.com/${d}/releases/download/ota/notoz-${t.version}.zip`,changelog:v(t.changelog)})}catch{}if(Array.isArray(e.assets)){const t=e.assets.map(a=>{const o=(a.name||"").match(/^notoz-([0-9.]+)\.zip$/);return o?{version:o[1],url:a.browser_download_url}:null}).filter(Boolean);if(t.length>0){t.sort((o,r)=>g(o.version,r.version)?-1:1);const a=t[0];return console.log("[Native Update] Resolved OTA manifest from assets:",a.version),await b({version:a.version,url:a.url,native:"1",checksum:"",changelog:v(e.body)})}}}}catch(e){console.warn("[Native Update] GitHub API check encountered error:",e)}try{if(n&&typeof n.get=="function"){let e=await Promise.race([n.get({url:`${$}?t=${Date.now()}`,headers:{Accept:"application/json","Cache-Control":"no-cache"},connectTimeout:5e3,readTimeout:5e3}),new Promise((t,a)=>setTimeout(()=>a(new Error("CapacitorHttp timeout")),6e3))]);if(e&&(e.status===301||e.status===302)){const t=e.headers?.Location||e.headers?.location;t&&(e=await Promise.race([n.get({url:t,connectTimeout:5e3,readTimeout:5e3}),new Promise((a,o)=>setTimeout(()=>o(new Error("CapacitorHttp timeout")),6e3))]))}if(e&&e.status>=200&&e.status<300){const t=typeof e.data=="string"?JSON.parse(e.data):e.data;return await b({version:String(t.version).replace(/^v/,""),native:String(t.native||"1"),checksum:t.checksum||"",url:t.url,changelog:v(t.changelog)})}}}catch(e){console.warn("[Native Update] Direct manifest fallback failed:",e)}return null}export async function initNativeUpdater(){if(!k())return!1;const n=p().CapacitorUpdater;if(n&&typeof n.notifyAppReady=="function")try{await n.notifyAppReady()}catch(a){console.warn("[Native Update] notifyAppReady error:",a)}const e=await T(),t=document.getElementById("buildNumberDisplay");return t&&(t.textContent=`Build: ${e}`),setTimeout(checkNativeUpdate,1500),!0}export async function checkNativeUpdate(){try{const n=await B();if(!n||!n.version)return m=!1,h=!1,c=null,window.__nativeUpdate={updateAvailable:!1,needsFullApk:!1,pending:null},typeof window.updateButtonUI=="function"&&window.updateButtonUI(!1),!1;const e=p().App;let t="0.0.0";if(e&&typeof e.getInfo=="function")try{t=(await e.getInfo()).version}catch{}const a=await T();let o=null;try{const f=p().CapacitorHttp;let u=null;const A=`https://api.github.com/repos/${d}/releases?per_page=6&t=${Date.now()}`;if(f&&typeof f.get=="function"){const s=await Promise.race([f.get({url:A,headers:{Accept:"application/vnd.github.v3+json"},connectTimeout:4e3,readTimeout:4e3}),new Promise((w,_)=>setTimeout(()=>_(new Error("timeout")),4500))]);s&&s.status>=200&&s.status<300&&(u=typeof s.data=="string"?JSON.parse(s.data):s.data)}else{const s=await fetch(A,{headers:{Accept:"application/vnd.github.v3+json"}});s.ok&&(u=await s.json())}if(Array.isArray(u))for(const s of u){if(!s||s.draft||s.tag_name==="ota")continue;const w=String(s.tag_name||"").replace(/^v/,"");if(!/^\d+\.\d+\.\d+/.test(w))continue;const _=Array.isArray(s.assets)?s.assets.find(P=>/\.apk$/i.test(P.name||"")):null;_&&g(w,t)&&(!o||g(w,o.version))&&(o={version:w,native:w,apkUrl:_.browser_download_url,changelog:v(s.body)})}}catch{}const r=n.minNative||n.native,i=String(t||"").replace(/^v/,"").split(".").slice(0,2).join("."),l=n.majorMinor||String(n.version||"").replace(/^v/,"").split(".").slice(0,2).join("."),y=!!(i&&l&&i!==l&&g(l+".0",i+".0"));return h=!!(o||r&&g(r,t)||y),m=h||g(n.version,a),c=h?{...o||n,url:null,checksum:null}:n,window.__nativeUpdate={updateAvailable:m,needsFullApk:h,pending:c},typeof window.updateButtonUI=="function"&&window.updateButtonUI(m),m}catch(n){return console.warn("[Native Update] check failed:",n),!1}}async function j(){if(c?.apkUrl&&/\.apk(\?|$)/i.test(c.apkUrl))return c.apkUrl;const n=[`https://api.github.com/repos/${d}/releases/latest`,c?.native?`https://api.github.com/repos/${d}/releases/tags/v${String(c.native).replace(/^v/,"")}`:null].filter(Boolean);for(const e of n)try{const t=await fetch(e,{cache:"no-store"});if(!t.ok)continue;const a=await t.json(),r=(Array.isArray(a?.assets)?a.assets:[]).filter(i=>typeof i?.name=="string"&&i.name.toLowerCase().endsWith(".apk")&&i.browser_download_url);if(r.length>0)return(r.find(l=>/release/i.test(l.name))||r[0]).browser_download_url}catch{}return null}export async function performNativeUpdate(n){if(!c)throw new Error("No update pending");if(h||!c.url){const a=typeof window<"u"?window.NotozNativeBridge:null;if(a&&typeof a.downloadAndInstallApk=="function"){const i=await j();if(i){n?.(0),await new Promise((l,y)=>{window.__onApkUpdateProgress=u=>{n?.(Number(u)||0)},window.__onApkUpdateDone=(u,A)=>{delete window.__onApkUpdateProgress,delete window.__onApkUpdateDone,u?l():y(new Error(A||"APK download failed"))},a.downloadAndInstallApk(i)||(delete window.__onApkUpdateProgress,delete window.__onApkUpdateDone,y(new Error("Could not start APK download")))});return}}const o=p().Browser,r=c.apkUrl||`https://github.com/${d}/releases/latest`;o&&typeof o.open=="function"?await o.open({url:r}):window.open(r,"_blank");return}const e=p().CapacitorUpdater;if(!e||typeof e.download!="function")throw new Error("CapacitorUpdater plugin not available");let t=null;typeof e.addListener=="function"&&(t=await e.addListener("download",a=>{n?.(a.percent)}));try{const a={url:c.url,version:c.version};c.checksum&&(a.checksum=c.checksum);const o=await e.download(a);n?.(100,"restarting");const r=typeof window<"u"?window.NotozNativeBridge:null;if(!!(r&&typeof r.scheduleAppRestart=="function")){r.scheduleAppRestart(500);try{await e.set(o)}catch(l){throw r.cancelScheduledRestart?.(),l}}else await e.set(o)}finally{t&&typeof t.remove=="function"&&t.remove()}}export{k as isNative};typeof window<"u"&&(window.initNativeUpdater=initNativeUpdater,window.checkNativeUpdate=checkNativeUpdate,window.performNativeUpdate=performNativeUpdate,window.isNativePlatform=k);
+/**
+ * Native (Capacitor) OTA update manager.
+ * Same UX as cache-update.js: no auto updates, user taps -> download -> apply.
+ *
+ * Requires:  npm i @capgo/capacitor-updater @capacitor/app @capacitor/browser
+ * capacitor.config:  plugins: { CapacitorUpdater: { autoUpdate: false } }
+ *
+ * Exposes the same globals cache-update.js uses, so settings UI needs no changes.
+ */
+
+const GITHUB_REPO = 'Coding-Chandra/Project-Scorpio';
+const API_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases/tags/ota`;
+const MANIFEST_URL =
+  `https://github.com/${GITHUB_REPO}/releases/download/ota/latest.json`;
+const RAW_CHANGELOG_URL =
+  `https://raw.githubusercontent.com/${GITHUB_REPO}/main/changelog.json`;
+
+let pending = null;            // { version, url, native, apkUrl }
+let needsFullApk = false;
+let updateAvailable = false;
+
+function getCapacitor() {
+  if (typeof window !== 'undefined' && window.Capacitor) {
+    return window.Capacitor;
+  }
+  return null;
+}
+
+function getPlugins() {
+  const cap = getCapacitor();
+  return cap?.Plugins || {};
+}
+
+const isNative = () => {
+  const cap = getCapacitor();
+  return typeof cap !== 'undefined' && cap !== null && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform();
+};
+
+// "2.5.017" vs "2.5.016" -> true. Compares numerically per segment.
+function isNewer(a, b) {
+  const pa = String(a).replace(/^v/, '').split('.').map(Number);
+  const pb = String(b).replace(/^v/, '').split('.').map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const x = pa[i] || 0, y = pb[i] || 0;
+    if (x !== y) return x > y;
+  }
+  return false;
+}
+
+async function installedWebVersion() {
+  const updater = getPlugins().CapacitorUpdater;
+  const app = getPlugins().App;
+
+  if (updater && typeof updater.current === 'function') {
+    try {
+      const { bundle } = await updater.current();
+      // 'builtin' = the web files shipped inside the APK
+      if (bundle && bundle.version && bundle.version !== 'builtin') return bundle.version;
+    } catch (_) {}
+  }
+
+  if (app && typeof app.getInfo === 'function') {
+    try {
+      const info = await app.getInfo();
+      if (info && info.version) return info.version;          // fall back to the shell's versionName
+    } catch (_) {}
+  }
+
+  if (typeof window !== 'undefined' && window.__NOTOZ_VERSION) {
+    return window.__NOTOZ_VERSION;
+  }
+
+  return 'Unknown';
+}
+
+function normalizeChangelog(raw) {
+  if (Array.isArray(raw)) {
+    return raw
+      .map(item => String(item ?? '').trim().replace(/^[-*•]\s+/, ''))
+      .filter(Boolean);
+  }
+  if (typeof raw === 'string') {
+    return raw
+      .split(/\r?\n/)
+      .map(line => line.trim().replace(/^[-*•]\s+/, ''))
+      .filter(Boolean);
+  }
+  return [];
+}
+
+async function fetchChangelogForVersion(version) {
+  const cleanVer = String(version || '').replace(/^v/, '');
+  if (!cleanVer) return [];
+  const http = getPlugins().CapacitorHttp;
+  const pick = (list) => {
+    if (!Array.isArray(list)) return [];
+    const hit = list.find(e => String(e?.version || '').replace(/^v/, '') === cleanVer);
+    return normalizeChangelog(hit?.highlights);
+  };
+
+  try {
+    if (http && typeof http.get === 'function') {
+      const res = await Promise.race([
+        http.get({
+          url: `${RAW_CHANGELOG_URL}?t=${Date.now()}`,
+          headers: { 'Accept': 'application/json', 'Cache-Control': 'no-cache' },
+          connectTimeout: 3000,
+          readTimeout: 3000
+        }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3500))
+      ]);
+      if (res && res.status >= 200 && res.status < 300) {
+        const parsed = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
+        const items = pick(parsed);
+        if (items.length) return items;
+      }
+    }
+  } catch (_) {}
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    try {
+      const res = await fetch(`${RAW_CHANGELOG_URL}?t=${Date.now()}`, { cache: 'no-store', signal: controller.signal });
+      if (res.ok) return pick(await res.json());
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch (_) {}
+
+  return [];
+}
+
+async function withFallbackChangelog(manifest) {
+  if (!manifest || (Array.isArray(manifest.changelog) && manifest.changelog.length)) {
+    return manifest;
+  }
+  const fallback = await fetchChangelogForVersion(manifest.version);
+  return { ...manifest, changelog: fallback };
+}
+
+async function fetchManifest() {
+  const http = getPlugins().CapacitorHttp;
+
+  // 1. Primary Method: Query GitHub API directly for the 'ota' release
+  // api.github.com sends Access-Control-Allow-Origin: * and returns 200 OK directly with NO 302 redirects!
+  try {
+    let apiData = null;
+
+    if (http && typeof http.get === 'function') {
+      try {
+        const res = await Promise.race([
+          http.get({
+            url: `${API_URL}?t=${Date.now()}`,
+            headers: {
+              'Accept': 'application/vnd.github.v3+json',
+              'User-Agent': 'Project-Scorpio',
+              'Cache-Control': 'no-cache'
+            },
+            connectTimeout: 5000,
+            readTimeout: 5000
+          }),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('CapacitorHttp timeout')), 6000))
+        ]);
+        if (res && res.status >= 200 && res.status < 300) {
+          apiData = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
+        }
+      } catch (e) {
+        console.warn('[Native Update] Native HTTP API check failed:', e?.message || e);
+      }
+    }
+
+    if (!apiData) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 6000);
+      try {
+        const res = await fetch(`${API_URL}?t=${Date.now()}`, {
+          headers: {
+            'Accept': 'application/vnd.github.v3+json',
+            'Cache-Control': 'no-cache'
+          },
+          signal: controller.signal
+        });
+        if (res.ok) {
+          apiData = await res.json();
+        }
+      } catch (e) {
+        console.warn('[Native Update] Browser fetch API check failed:', e?.message || e);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    if (apiData) {
+      // First check if release body contains valid JSON manifest
+      if (apiData.body) {
+        try {
+          const parsed = JSON.parse(apiData.body.trim());
+          if (parsed && parsed.version) {
+            console.log('[Native Update] Resolved OTA manifest from release body:', parsed.version);
+            return await withFallbackChangelog({
+              version: String(parsed.version).replace(/^v/, ''),
+              native: String(parsed.native || '1'),
+              checksum: parsed.checksum || '',
+              url: parsed.url || `https://github.com/${GITHUB_REPO}/releases/download/ota/notoz-${parsed.version}.zip`,
+              changelog: normalizeChangelog(parsed.changelog)
+            });
+          }
+        } catch (_) {}
+      }
+
+      // Check assets for newest notoz-*.zip
+      if (Array.isArray(apiData.assets)) {
+        const bundles = apiData.assets
+          .map(a => {
+            const m = (a.name || '').match(/^notoz-([0-9.]+)\.zip$/);
+            return m ? { version: m[1], url: a.browser_download_url } : null;
+          })
+          .filter(Boolean);
+
+        if (bundles.length > 0) {
+          bundles.sort((a, b) => (isNewer(a.version, b.version) ? -1 : 1));
+          const best = bundles[0];
+          console.log('[Native Update] Resolved OTA manifest from assets:', best.version);
+          return await withFallbackChangelog({
+            version: best.version,
+            url: best.url,
+            native: '1',
+            checksum: '',
+            changelog: normalizeChangelog(apiData.body)
+          });
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('[Native Update] GitHub API check encountered error:', err);
+  }
+
+  // 2. Secondary Fallback: Fetch latest.json directly (handling 301/302 redirects)
+  try {
+    if (http && typeof http.get === 'function') {
+      let res = await Promise.race([
+        http.get({
+          url: `${MANIFEST_URL}?t=${Date.now()}`,
+          headers: { 'Accept': 'application/json', 'Cache-Control': 'no-cache' },
+          connectTimeout: 5000,
+          readTimeout: 5000
+        }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('CapacitorHttp timeout')), 6000))
+      ]);
+
+      if (res && (res.status === 301 || res.status === 302)) {
+        const loc = res.headers?.Location || res.headers?.location;
+        if (loc) {
+          res = await Promise.race([
+            http.get({
+              url: loc,
+              connectTimeout: 5000,
+              readTimeout: 5000
+            }),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('CapacitorHttp timeout')), 6000))
+          ]);
+        }
+      }
+
+      if (res && res.status >= 200 && res.status < 300) {
+        const data = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
+        return await withFallbackChangelog({
+          version: String(data.version).replace(/^v/, ''),
+          native: String(data.native || '1'),
+          checksum: data.checksum || '',
+          url: data.url,
+          changelog: normalizeChangelog(data.changelog)
+        });
+      }
+    }
+  } catch (err) {
+    console.warn('[Native Update] Direct manifest fallback failed:', err);
+  }
+
+  return null;
+}
+
+export async function initNativeUpdater() {
+  if (!isNative()) return false;
+
+  const updater = getPlugins().CapacitorUpdater;
+
+  // MUST run on every launch, otherwise the plugin rolls back to the last good bundle
+  if (updater && typeof updater.notifyAppReady === 'function') {
+    try {
+      await updater.notifyAppReady();
+    } catch (e) {
+      console.warn('[Native Update] notifyAppReady error:', e);
+    }
+  }
+
+  const v = await installedWebVersion();
+  const el = document.getElementById('buildNumberDisplay');
+  if (el) el.textContent = `Build: ${v}`;
+
+  setTimeout(checkNativeUpdate, 1500);
+  return true;
+}
+
+export async function checkNativeUpdate() {
+  try {
+    const latest = await fetchManifest();
+    if (!latest || !latest.version) {
+      updateAvailable = false;
+      needsFullApk = false;
+      pending = null;
+      window.__nativeUpdate = { updateAvailable: false, needsFullApk: false, pending: null };
+      if (typeof window.updateButtonUI === 'function') {
+        window.updateButtonUI(false);
+      }
+      return false;
+    }
+
+    const app = getPlugins().App;
+    let shell = '0.0.0';
+    if (app && typeof app.getInfo === 'function') {
+      try {
+        shell = (await app.getInfo()).version;
+      } catch (_) {}
+    }
+    const web = await installedWebVersion();
+
+    // Strict native compatibility gate: older shells (e.g. 2.5.xxx) must upgrade APK when required
+    // and never receive incompatible OTA zip URLs.
+    const requiredNative = latest.minNative || latest.native;
+    const shellMajorMinor = String(shell || '').replace(/^v/, '').split('.').slice(0, 2).join('.');
+    const targetMajorMinor = latest.majorMinor || String(latest.version || '').replace(/^v/, '').split('.').slice(0, 2).join('.');
+    const majorMinorMismatch = Boolean(shellMajorMinor && targetMajorMinor && shellMajorMinor !== targetMajorMinor && isNewer(targetMajorMinor + '.0', shellMajorMinor + '.0'));
+    needsFullApk = Boolean((requiredNative && isNewer(requiredNative, shell)) || majorMinorMismatch);
+    updateAvailable = needsFullApk || isNewer(latest.version, web);
+    pending = needsFullApk
+      ? { ...latest, url: null, checksum: null }
+      : latest;
+
+    window.__nativeUpdate = { updateAvailable, needsFullApk, pending };
+    if (typeof window.updateButtonUI === 'function') {
+      window.updateButtonUI(updateAvailable);
+    }
+    return updateAvailable;
+  } catch (e) {
+    console.warn('[Native Update] check failed:', e);
+    return false;
+  }
+}
+
+async function resolveLatestApkAssetUrl() {
+  if (pending?.apkUrl && /\.apk(\?|$)/i.test(pending.apkUrl)) {
+    return pending.apkUrl;
+  }
+  const endpoints = [
+    `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`,
+    pending?.native ? `https://api.github.com/repos/${GITHUB_REPO}/releases/tags/v${String(pending.native).replace(/^v/, '')}` : null,
+  ].filter(Boolean);
+
+  for (const apiUrl of endpoints) {
+    try {
+      const res = await fetch(apiUrl, { cache: 'no-store' });
+      if (!res.ok) continue;
+      const release = await res.json();
+      const assets = Array.isArray(release?.assets) ? release.assets : [];
+      const apks = assets.filter(a => typeof a?.name === 'string' && a.name.toLowerCase().endsWith('.apk') && a.browser_download_url);
+      if (apks.length > 0) {
+        const preferred = apks.find(a => /release/i.test(a.name)) || apks[0];
+        return preferred.browser_download_url;
+      }
+    } catch (_) {}
+  }
+  return null;
+}
+
+export async function performNativeUpdate(onProgress) {
+  if (!pending) throw new Error('No update pending');
+
+  if (needsFullApk || !pending.url) {
+    // Native shell update required: strictly block OTA zip download and route to APK installer/release
+    const nativeBridge = typeof window !== 'undefined' ? window.NotozNativeBridge : null;
+    if (nativeBridge && typeof nativeBridge.downloadAndInstallApk === 'function') {
+      const apkAssetUrl = await resolveLatestApkAssetUrl();
+      if (apkAssetUrl) {
+        onProgress?.(0);
+        await new Promise((resolve, reject) => {
+          window.__onApkUpdateProgress = (pct) => {
+            onProgress?.(Number(pct) || 0);
+          };
+          window.__onApkUpdateDone = (ok, errMsg) => {
+            delete window.__onApkUpdateProgress;
+            delete window.__onApkUpdateDone;
+            if (ok) resolve();
+            else reject(new Error(errMsg || 'APK download failed'));
+          };
+          const started = nativeBridge.downloadAndInstallApk(apkAssetUrl);
+          if (!started) {
+            delete window.__onApkUpdateProgress;
+            delete window.__onApkUpdateDone;
+            reject(new Error('Could not start APK download'));
+          }
+        });
+        return;
+      }
+    }
+
+    // Fallback for older shells without in-app APK downloader
+    const browser = getPlugins().Browser;
+    const targetUrl = pending.apkUrl || `https://github.com/${GITHUB_REPO}/releases/latest`;
+    if (browser && typeof browser.open === 'function') {
+      await browser.open({ url: targetUrl });
+    } else {
+      window.open(targetUrl, '_blank');
+    }
+    return;
+  }
+
+  const updater = getPlugins().CapacitorUpdater;
+  if (!updater || typeof updater.download !== 'function') {
+    throw new Error('CapacitorUpdater plugin not available');
+  }
+
+  let listener = null;
+  if (typeof updater.addListener === 'function') {
+    listener = await updater.addListener('download', e => {
+      onProgress?.(e.percent);     // 0-100
+    });
+  }
+
+  try {
+    const downloadOpts = {
+      url: pending.url,
+      version: pending.version,
+    };
+    if (pending.checksum) {
+      downloadOpts.checksum = pending.checksum;
+    }
+    const bundle = await updater.download(downloadOpts);
+    onProgress?.(100, 'restarting');
+
+    const nativeBridge = typeof window !== 'undefined' ? window.NotozNativeBridge : null;
+    const canColdRestart = Boolean(nativeBridge && typeof nativeBridge.scheduleAppRestart === 'function');
+
+    if (canColdRestart) {
+      // Schedule full process kill + relaunch on the native Android Looper before updater.set() destroys the JS context.
+      nativeBridge.scheduleAppRestart(500);
+      try {
+        await updater.set(bundle);
+      } catch (err) {
+        nativeBridge.cancelScheduledRestart?.();
+        throw err;
+      }
+    } else {
+      await updater.set(bundle);   // fallback for older APK shells without Phoenix restart bridge
+    }
+  } finally {
+    if (listener && typeof listener.remove === 'function') {
+      listener.remove();
+    }
+  }
+}
+
+export { isNative };
+
+// Expose globals for non-module callers and debugging
+if (typeof window !== 'undefined') {
+  window.initNativeUpdater = initNativeUpdater;
+  window.checkNativeUpdate = checkNativeUpdate;
+  window.performNativeUpdate = performNativeUpdate;
+  window.isNativePlatform = isNative;
+}

@@ -1,39 +1,248 @@
-const AdvancedAvatarGenerator={emojiCategories:{nature:{name:"Nature",emojis:["\u{1F33F}","\u{1F343}","\u{1F331}","\u{1F335}","\u{1F33B}","\u{1F338}","\u{1F339}","\u{1F337}","\u{1F340}","\u{1F341}","\u{1F332}","\u{1F334}"]},animals:{name:"Animals",emojis:["\u{1F436}","\u{1F431}","\u{1F43B}","\u{1F43C}","\u{1F98A}","\u{1F428}","\u{1F430}","\u{1F42F}","\u{1F981}","\u{1F438}","\u{1F435}","\u{1F43A}"]},celestial:{name:"Celestial",emojis:["\u{1F319}","\u2600\uFE0F","\u2B50","\u{1F31F}","\u2728","\u{1F4AB}","\u{1F30C}","\u{1F308}","\u{1FA90}","\u2604\uFE0F","\u{1F320}","\u{1F52E}"]},energy:{name:"Energy",emojis:["\u{1F525}","\u26A1","\u{1F4A5}","\u{1F680}","\u{1F48E}","\u{1F3AF}","\u{1F3C6}","\u{1F451}","\u{1F4AA}","\u{1F9BE}","\u{1F50B}","\u{1F32A}\uFE0F"]},creativity:{name:"Creative",emojis:["\u{1F3A8}","\u{1F58C}\uFE0F","\u{1F3AD}","\u{1F3AC}","\u{1F3B8}","\u{1F3B9}","\u{1F3A7}","\u{1F4F7}","\u{1F3A4}","\u270F\uFE0F","\u{1F9E9}","\u{1F3B5}"]},technology:{name:"Tech",emojis:["\u{1F4BB}","\u{1F5A5}\uFE0F","\u{1F4F1}","\u2328\uFE0F","\u{1F5B1}\uFE0F","\u{1F916}","\u2699\uFE0F","\u{1F527}","\u{1F6E0}\uFE0F","\u{1F4A1}","\u{1F50C}","\u{1F4BE}"]},learning:{name:"Learning",emojis:["\u{1F4DA}","\u{1F4D6}","\u{1F9E0}","\u{1F393}","\u{1F52C}","\u{1F52D}","\u{1F4A1}","\u{1F4DD}","\u270D\uFE0F","\u{1F4D0}","\u{1F9EE}","\u{1F4CA}"]},vibes:{name:"Vibes",emojis:["\u{1F60E}","\u{1F913}","\u{1F929}","\u{1F973}","\u{1F60A}","\u{1F60C}","\u{1F917}","\u{1F608}","\u{1FAF6}","\u{1F64C}","\u270C\uFE0F","\u2764\uFE0F"]},lifestyle:{name:"Lifestyle",emojis:["\u2615","\u{1F355}","\u{1F3AE}","\u{1F3CB}\uFE0F","\u26BD","\u{1F3C0}","\u{1F3A7}","\u2708\uFE0F","\u{1F697}","\u{1F3E0}","\u{1F6F9}","\u{1F392}"]}},colorPalettes:[{name:"Coral",start:"#FF8A80",end:"#FFB199"},{name:"Mint",start:"#7DDCC8",end:"#A8E6CF"},{name:"Powder Blue",start:"#82B1FF",end:"#A7D8FF"},{name:"Lavender",start:"#B39DDB",end:"#D1C4E9"},{name:"Peach",start:"#FFB07C",end:"#FFD3A5"},{name:"Ocean",start:"#4DB6AC",end:"#64B5F6"},{name:"Rose",start:"#EC7090",end:"#B58CFF"},{name:"Teal",start:"#26A69A",end:"#80CBC4"},{name:"Indigo",start:"#667EEA",end:"#8B9CF6"},{name:"Amber",start:"#F6A65B",end:"#FFD166"},{name:"Midnight",start:"#315C9B",end:"#182848"},{name:"Deep Teal",start:"#167D78",end:"#123F3B"},{name:"Plum",start:"#6B4FA1",end:"#2E1B47"},{name:"Burgundy",start:"#963F58",end:"#401C2A"},{name:"Deep Amber",start:"#B86B32",end:"#4A2A18"}],getAllEmojis(){const e=[];return Object.values(this.emojiCategories).forEach(t=>{e.push(...t.emojis)}),e},getColorPaletteForUser(e){if(!e)return this.colorPalettes[0];const a=e.split("").reduce((i,o)=>i+o.charCodeAt(0),0)%this.colorPalettes.length;return this.colorPalettes[a]},getInitials(e){if(!e||typeof e!="string")return"U";const t=e.trim();if(!t)return"U";const a=t.split(/[\s._-]+/).filter(i=>i.length>0);return a.length===0?"U":a.length===1?a[0].slice(0,2).toUpperCase():(a[0][0]+a[1][0]).toUpperCase()},createInitialsSvg(e,t,a=null){const i=a||this.getColorPaletteForUser(t),o=`grad-${t}-${Math.random().toString(36).substr(2,9)}`;return`
+/**
+ * Advanced Avatar Generator
+ * Supports: Emoji Mode, Initials Mode, Meaningful Presets, Custom Gradients
+ */
+
+const AdvancedAvatarGenerator = {
+    // Meaningful emoji categories
+    emojiCategories: {
+    nature: {
+        name: 'Nature',
+        emojis: [
+            '🌿', '🍃', '🌱', '🌵', '🌻', '🌸',
+            '🌹', '🌷', '🍀', '🍁', '🌲', '🌴'
+        ]
+    },
+
+    animals: {
+        name: 'Animals',
+        emojis: [
+            '🐶', '🐱', '🐻', '🐼', '🦊', '🐨',
+            '🐰', '🐯', '🦁', '🐸', '🐵', '🐺'
+        ]
+    },
+
+    celestial: {
+        name: 'Celestial',
+        emojis: [
+            '🌙', '☀️', '⭐', '🌟', '✨', '💫',
+            '🌌', '🌈', '🪐', '☄️', '🌠', '🔮'
+        ]
+    },
+
+    energy: {
+        name: 'Energy',
+        emojis: [
+            '🔥', '⚡', '💥', '🚀', '💎', '🎯',
+            '🏆', '👑', '💪', '🦾', '🔋', '🌪️'
+        ]
+    },
+
+    creativity: {
+        name: 'Creative',
+        emojis: [
+            '🎨', '🖌️', '🎭', '🎬', '🎸', '🎹',
+            '🎧', '📷', '🎤', '✏️', '🧩', '🎵'
+        ]
+    },
+
+    technology: {
+        name: 'Tech',
+        emojis: [
+            '💻', '🖥️', '📱', '⌨️', '🖱️', '🤖',
+            '⚙️', '🔧', '🛠️', '💡', '🔌', '💾'
+        ]
+    },
+
+    learning: {
+        name: 'Learning',
+        emojis: [
+            '📚', '📖', '🧠', '🎓', '🔬', '🔭',
+            '💡', '📝', '✍️', '📐', '🧮', '📊'
+        ]
+    },
+
+    vibes: {
+        name: 'Vibes',
+        emojis: [
+            '😎', '🤓', '🤩', '🥳', '😊', '😌',
+            '🤗', '😈', '🫶', '🙌', '✌️', '❤️'
+        ]
+    },
+
+    lifestyle: {
+        name: 'Lifestyle',
+        emojis: [
+            '☕', '🍕', '🎮', '🏋️', '⚽', '🏀',
+            '🎧', '✈️', '🚗', '🏠', '🛹', '🎒'
+        ]
+    }
+},
+
+    // Color palettes for initials/gradients
+    colorPalettes: [
+    // ☀️ Light-friendly
+    { name: 'Coral', start: '#FF8A80', end: '#FFB199' },
+    { name: 'Mint', start: '#7DDCC8', end: '#A8E6CF' },
+    { name: 'Powder Blue', start: '#82B1FF', end: '#A7D8FF' },
+    { name: 'Lavender', start: '#B39DDB', end: '#D1C4E9' },
+    { name: 'Peach', start: '#FFB07C', end: '#FFD3A5' },
+    // ◐ Universal — Light & Dark
+    { name: 'Ocean', start: '#4DB6AC', end: '#64B5F6' },
+    { name: 'Rose', start: '#EC7090', end: '#B58CFF' },
+    { name: 'Teal', start: '#26A69A', end: '#80CBC4' },
+    { name: 'Indigo', start: '#667EEA', end: '#8B9CF6' },
+    { name: 'Amber', start: '#F6A65B', end: '#FFD166' },
+    // 🌙 Dark-friendly
+    { name: 'Midnight', start: '#315C9B', end: '#182848' },
+    { name: 'Deep Teal', start: '#167D78', end: '#123F3B' },
+    { name: 'Plum', start: '#6B4FA1', end: '#2E1B47' },
+    { name: 'Burgundy', start: '#963F58', end: '#401C2A' },
+    { name: 'Deep Amber', start: '#B86B32', end: '#4A2A18' }
+],
+
+    /**
+     * Get all emojis flattened for easy access
+     */
+    getAllEmojis() {
+        const all = [];
+        Object.values(this.emojiCategories).forEach(category => {
+            all.push(...category.emojis);
+        });
+        return all;
+    },
+
+    /**
+     * Get color palette based on user ID (deterministic)
+     */
+    getColorPaletteForUser(userId) {
+        if (!userId) return this.colorPalettes[0];
+        const hash = userId.split('').reduce((acc, char) => {
+            return acc + char.charCodeAt(0);
+        }, 0);
+        const index = hash % this.colorPalettes.length;
+        return this.colorPalettes[index];
+    },
+
+    /**
+     * Extract initials from name
+     */
+    getInitials(name) {
+        if (!name || typeof name !== 'string') return 'U';
+        const trimmed = name.trim();
+        if (!trimmed) return 'U';
+        const parts = trimmed.split(/[\s._-]+/).filter(p => p.length > 0);
+        if (parts.length === 0) return 'U';
+        if (parts.length === 1) {
+            return parts[0].slice(0, 2).toUpperCase();
+        }
+        return (parts[0][0] + parts[1][0]).toUpperCase();
+    },
+
+    /**
+     * Create SVG avatar with initials - PROPERLY CENTERED
+     */
+    createInitialsSvg(initials, userId, customGradient = null) {
+        const palette = customGradient || this.getColorPaletteForUser(userId);
+        const gradId = `grad-${userId}-${Math.random().toString(36).substr(2, 9)}`;
+        const svg = `
             <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
                 <defs>
-                    <linearGradient id="${o}" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" style="stop-color:${i.start};stop-opacity:1" />
-                        <stop offset="100%" style="stop-color:${i.end};stop-opacity:1" />
+                    <linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" style="stop-color:${palette.start};stop-opacity:1" />
+                        <stop offset="100%" style="stop-color:${palette.end};stop-opacity:1" />
                     </linearGradient>
                 </defs>
-                <circle cx="100" cy="100" r="100" fill="url(#${o})"/>
+                <circle cx="100" cy="100" r="100" fill="url(#${gradId})"/>
                 <text x="100" y="110" font-size="80" font-weight="700" text-anchor="middle" dominant-baseline="middle" fill="white"
                     font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
-                    ${e}
+                    ${initials}
                 </text>
             </svg>
-        `},createEmojiSvg(e,t=null){const a=t||{start:"#f0f0f0",end:"#e8e8e8"},i=`grad-emoji-${Math.random().toString(36).substr(2,9)}`;return`
+        `;
+        return svg;
+    },
+
+    /**
+     * Create SVG avatar with emoji - PROPERLY CENTERED with gradient background
+     */
+    createEmojiSvg(emoji, customGradient = null) {
+        const bgGradient = customGradient || { start: '#f0f0f0', end: '#e8e8e8' };
+        const gradId = `grad-emoji-${Math.random().toString(36).substr(2, 9)}`;
+        const svg = `
             <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
                 <defs>
-                    <linearGradient id="${i}" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" style="stop-color:${a.start};stop-opacity:1" />
-                        <stop offset="100%" style="stop-color:${a.end};stop-opacity:1" />
+                    <linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" style="stop-color:${bgGradient.start};stop-opacity:1" />
+                        <stop offset="100%" style="stop-color:${bgGradient.end};stop-opacity:1" />
                     </linearGradient>
                 </defs>
-                <circle cx="100" cy="100" r="100" fill="url(#${i})"/>
+                <circle cx="100" cy="100" r="100" fill="url(#${gradId})"/>
                 <text x="100" y="105" font-size="100" text-anchor="middle" dominant-baseline="middle">
-                    ${e}
+                    ${emoji}
                 </text>
             </svg>
-        `},getAvatarBase64(e,t,a=null,i=null){const o=a?this.createEmojiSvg(a,i):this.createInitialsSvg(e,t,i);return`data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(o)))}`},updateAvatarElement(e,t,a,i=null,o=null){if(!e)return;const n=this.getAvatarBase64(t,a,i,o);e.tagName==="IMG"?(e.src=n,e.alt=i||t):(e.style.backgroundImage=`url('${n}')`,e.style.backgroundSize="cover",e.style.backgroundPosition="center")},createGradientPickerHTML(){let e='<div class="gradient-picker">';return this.colorPalettes.forEach((t,a)=>{e+=`
+        `;
+        return svg;
+    },
+
+    /**
+     * Get base64 data URL for avatar
+     */
+    getAvatarBase64(initials, userId, emoji = null, customGradient = null) {
+        const svg = emoji 
+            ? this.createEmojiSvg(emoji, customGradient)
+            : this.createInitialsSvg(initials, userId, customGradient);
+        const base64 = btoa(unescape(encodeURIComponent(svg)));
+        return `data:image/svg+xml;base64,${base64}`;
+    },
+
+    /**
+     * Update an HTML element with avatar
+     */
+    updateAvatarElement(element, initials, userId, emoji = null, customGradient = null) {
+        if (!element) return;
+        const base64Url = this.getAvatarBase64(initials, userId, emoji, customGradient);
+        if (element.tagName === 'IMG') {
+            element.src = base64Url;
+            element.alt = emoji || initials;
+        } else {
+            element.style.backgroundImage = `url('${base64Url}')`;
+            element.style.backgroundSize = 'cover';
+            element.style.backgroundPosition = 'center';
+        }
+    },
+
+    /**
+     * Create gradient picker HTML
+     */
+    createGradientPickerHTML() {
+        let html = '<div class="gradient-picker">';
+        
+        this.colorPalettes.forEach((palette, index) => {
+            html += `
                 <button type="button" 
                     class="gradient-btn" 
-                    onclick="window.AdvancedAvatarGenerator.selectGradient(${a})"
-                    title="${t.name}"
-                    style="background: linear-gradient(135deg, ${t.start}, ${t.end});">
-                    <span class="gradient-name">${t.name}</span>
+                    onclick="window.AdvancedAvatarGenerator.selectGradient(${index})"
+                    title="${palette.name}"
+                    style="background: linear-gradient(135deg, ${palette.start}, ${palette.end});">
+                    <span class="gradient-name">${palette.name}</span>
                 </button>
-            `}),e+="</div>",e},openGradientPicker(e){const t=document.createElement("div");t.id="gradientPickerModal",t.className="gradient-picker-modal",t.innerHTML=`
+            `;
+        });
+        
+        html += '</div>';
+        return html;
+    },
+
+    /**
+     * Open gradient picker modal
+     */
+    openGradientPicker(onSelect) {
+        const modal = document.createElement('div');
+        modal.id = 'gradientPickerModal';
+        modal.className = 'gradient-picker-modal';
+        modal.innerHTML = `
             <div class="gradient-picker-overlay">
                 <div class="gradient-picker-content">
                     <div class="gradient-picker-header">
@@ -45,18 +254,81 @@ const AdvancedAvatarGenerator={emojiCategories:{nature:{name:"Nature",emojis:["\
                     ${this.createGradientPickerHTML()}
                 </div>
             </div>
-        `,t.dataset.onSelect=e,t.addEventListener("click",i=>{(i.target.id==="gradientPickerModal"||i.target.classList.contains("gradient-picker-overlay"))&&AvatarPickerDialog.closeGradientPicker()}),document.body.appendChild(t);const a=t.querySelector(".gradient-picker-content");a&&AvatarPickerDialog.animatePickerOpen(a)},closeGradientPickerModal(){AvatarPickerDialog.closeGradientPicker()},selectGradient(e){document.getElementById("gradientPickerModal")&&AvatarPickerDialog.closeGradientPicker(),window.dispatchEvent(new CustomEvent("gradientSelected",{detail:{index:e,gradient:this.colorPalettes[e]}}))},createEmojiPickerHTML(){let e='<div class="emoji-picker">';return Object.entries(this.emojiCategories).forEach(([t,a])=>{e+=`
+        `;
+        
+        // Store callback name for later use
+        modal.dataset.onSelect = onSelect;
+        
+        // Close on backdrop click
+        modal.addEventListener('click', (e) => {
+            if (e.target.id === 'gradientPickerModal' || e.target.classList.contains('gradient-picker-overlay')) {
+                AvatarPickerDialog.closeGradientPicker();
+            }
+        });
+        
+        document.body.appendChild(modal);
+        
+        // Trigger animation
+        const content = modal.querySelector('.gradient-picker-content');
+        if (content) {
+            AvatarPickerDialog.animatePickerOpen(content);
+        }
+    },
+
+    /**
+     * Close gradient picker modal (for button click)
+     */
+    closeGradientPickerModal() {
+        AvatarPickerDialog.closeGradientPicker();
+    },
+    selectGradient(index) {
+        const modal = document.getElementById('gradientPickerModal');
+        if (modal) {
+            AvatarPickerDialog.closeGradientPicker();
+        }
+        // Dispatch custom event that profile page can listen to
+        window.dispatchEvent(new CustomEvent('gradientSelected', { detail: { index, gradient: this.colorPalettes[index] } }));
+    },
+
+    /**
+     * Create emoji picker HTML
+     */
+    createEmojiPickerHTML() {
+        let html = '<div class="emoji-picker">';
+        
+        Object.entries(this.emojiCategories).forEach(([key, category]) => {
+            html += `
                 <div class="emoji-category">
-                    <h4>${a.name}</h4>
+                    <h4>${category.name}</h4>
                     <div class="emoji-grid">
-            `,a.emojis.forEach(i=>{e+=`
-                    <button type="button" class="emoji-btn" onclick="window.AdvancedAvatarGenerator.selectEmoji('${i}')">
-                        ${i}
+            `;
+            
+            category.emojis.forEach(emoji => {
+                html += `
+                    <button type="button" class="emoji-btn" onclick="window.AdvancedAvatarGenerator.selectEmoji('${emoji}')">
+                        ${emoji}
                     </button>
-                `}),e+=`
+                `;
+            });
+            
+            html += `
                     </div>
                 </div>
-            `}),e+="</div>",e},openEmojiPicker(e){const t=document.createElement("div");t.id="emojiPickerModal",t.className="emoji-picker-modal",t.innerHTML=`
+            `;
+        });
+        
+        html += '</div>';
+        return html;
+    },
+
+    /**
+     * Open emoji picker modal
+     */
+    openEmojiPicker(onSelect) {
+        const modal = document.createElement('div');
+        modal.id = 'emojiPickerModal';
+        modal.className = 'emoji-picker-modal';
+        modal.innerHTML = `
             <div class="emoji-picker-overlay">
                 <div class="emoji-picker-content">
                     <div class="emoji-picker-header">
@@ -68,4 +340,356 @@ const AdvancedAvatarGenerator={emojiCategories:{nature:{name:"Nature",emojis:["\
                     ${this.createEmojiPickerHTML()}
                 </div>
             </div>
-        `,t.dataset.onSelect=e,t.addEventListener("click",i=>{(i.target.id==="emojiPickerModal"||i.target.classList.contains("emoji-picker-overlay"))&&this.closeEmojiPicker()}),document.body.appendChild(t);const a=t.querySelector(".emoji-picker-content");a&&AvatarPickerDialog.animatePickerOpen(a)},closeEmojiPicker(){document.getElementById("emojiPickerModal")&&AvatarPickerDialog.closeEmojiPicker()},selectEmoji(e){document.getElementById("emojiPickerModal")&&AvatarPickerDialog.closeEmojiPicker(),window.dispatchEvent(new CustomEvent("emojiSelected",{detail:{emoji:e}}))}},AvatarPickerDialog={activeAnimation:null,cancelActiveAnimation(e){if(!e)return;(e.getAnimations?e.getAnimations():[]).forEach(a=>{try{a.cancel()}catch{}}),this.activeAnimation=null},isNoAnim(){return document.documentElement.getAttribute("data-perf-no-animations")==="true"||!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)},playAnimation(e,t,a,i){if(!e)return;if(this.cancelActiveAnimation(e),this.isNoAnim()){e.style.willChange="auto";const n=t&&t.length?t[t.length-1]:null;n?.opacity!==void 0&&(e.style.opacity=n.opacity),n?.transform!==void 0&&(e.style.transform=n.transform);return}e.style.willChange="transform, opacity";const o=e.animate(t,{duration:a,easing:i,fill:"forwards"});this.activeAnimation=o,o.onfinish=()=>{e.style.willChange="auto",this.activeAnimation=null},o.oncancel=()=>{e.style.willChange="auto",this.activeAnimation=null}},animatePickerOpen(e){if(e){if(this.isNoAnim()){e.style.opacity="1",e.style.transform="none";return}e.style.opacity="0",e.style.transform="scale(0.85) translateY(20px)",requestAnimationFrame(()=>{this.playAnimation(e,[{opacity:"0",transform:"scale(0.85) translateY(20px)"},{opacity:"1",transform:"scale(1) translateY(0)"}],300,"cubic-bezier(.22, 1.12, .28, 1)")})}},closePicker(e,t){const a=document.getElementById(e);if(!a)return;const i=a.querySelector(t);i&&!this.isNoAnim()?(this.playAnimation(i,[{opacity:"1",transform:"scale(1) translateY(0)"},{opacity:"0",transform:"scale(0.85) translateY(20px)"}],250,"cubic-bezier(.22, 1.12, .28, 1)"),setTimeout(()=>{a.remove()},250)):a.remove()},closeGradientPicker(){this.closePicker("gradientPickerModal",".gradient-picker-content")},closeEmojiPicker(){this.closePicker("emojiPickerModal",".emoji-picker-content")}},NotozAvatarStore={DB_NAME:"notoz_avatars",STORE_NAME:"avatars",PING_KEY:"notoz_avatar_updated_at",DEV_MODE_KEY:"notozApp_developer_mode",EXP_FLAG_KEY:"notozApp_exp_avatars_enabled",_dbPromise:null,_channel:null,isExperimentalEnabled(){try{return localStorage.getItem(this.DEV_MODE_KEY)==="true"&&localStorage.getItem(this.EXP_FLAG_KEY)==="true"}catch{return!1}},open(){return this._dbPromise?this._dbPromise:(this._dbPromise=new Promise((e,t)=>{if(typeof indexedDB>"u"){t(new Error("IndexedDB is unavailable"));return}const a=indexedDB.open(this.DB_NAME,1);a.onupgradeneeded=()=>{const i=a.result;i.objectStoreNames.contains(this.STORE_NAME)||i.createObjectStore(this.STORE_NAME,{keyPath:"id"})},a.onsuccess=()=>e(a.result),a.onerror=()=>{this._dbPromise=null,t(a.error)}}),this._dbPromise)},async _getById(e){const t=await this.open();return new Promise((a,i)=>{const n=t.transaction(this.STORE_NAME,"readonly").objectStore(this.STORE_NAME).get(e);n.onsuccess=()=>a(n.result||null),n.onerror=()=>i(n.error)})},async get(e){try{const t=e?String(e):"active",a=await this._getById(t);return a||(t!=="active"?await this._getById("active"):null)}catch(t){return console.warn("[NotozAvatarStore] Read failed:",t),null}},async save(e,t={}){const a=e?String(e):"active",o={...await this.get(a)||{id:a,userId:a,mode:"initials",photoDataUri:null,memojiSvg:null,memojiDataUri:null,memojiMeta:null},...t,id:a,userId:a,updatedAt:Date.now()},n=await this.open();return await new Promise((r,l)=>{const s=n.transaction(this.STORE_NAME,"readwrite"),c=s.objectStore(this.STORE_NAME);c.put(o),a!=="active"&&c.put({...o,id:"active"}),s.oncomplete=()=>r(!0),s.onerror=()=>l(s.error)}),this.broadcast(o),o},getActiveDataUri(e,t=null){if(!e||!this.isExperimentalEnabled())return null;const a=t||e.mode;return a==="memoji"?e.memojiDataUri||null:a==="photo"&&e.photoDataUri||null},svgToDataUri(e){return e?`data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(e)))}`:null},processPhotoFile(e,t=256){return new Promise((a,i)=>{if(!e){i(new Error("No photo selected"));return}const o=URL.createObjectURL(e),n=new Image;n.onload=()=>{try{const r=document.createElement("canvas");r.width=t,r.height=t;const l=r.getContext("2d"),s=Math.min(n.naturalWidth,n.naturalHeight),c=(n.naturalWidth-s)/2,m=(n.naturalHeight-s)/2;l.drawImage(n,c,m,s,s,0,0,t,t);let d=r.toDataURL("image/webp",.86);d.startsWith("data:image/webp")||(d=r.toDataURL("image/jpeg",.86)),URL.revokeObjectURL(o),a(d)}catch(r){URL.revokeObjectURL(o),i(r)}},n.onerror=()=>{URL.revokeObjectURL(o),i(new Error("Could not decode selected image"))},n.src=o})},broadcast(e){try{localStorage.setItem(this.PING_KEY,String(Date.now()))}catch{}try{!this._channel&&typeof BroadcastChannel<"u"&&(this._channel=new BroadcastChannel("notoz_avatars")),this._channel?.postMessage({type:"NOTOZ_AVATAR_UPDATED",record:e})}catch{}try{window.parent&&window.parent!==window&&window.parent.postMessage({type:"NOTOZ_AVATAR_UPDATED",record:e},window.location.origin)}catch{}},applyCustomAvatar(e,t,a=null,i="Avatar"){return!e||!t?!1:(e.tagName==="IMG"?(e.src=t,e.alt=i):(e.style.backgroundImage=`url("${t}")`,e.style.backgroundSize="cover",e.style.backgroundPosition="center",e.style.backgroundRepeat="no-repeat"),a&&(a.style.display="none"),!0)},clearCustomAvatar(e,t=null){e&&(e.tagName!=="IMG"&&(e.style.backgroundImage="",e.style.backgroundSize="",e.style.backgroundPosition="",e.style.backgroundRepeat=""),t&&(t.style.display=""))}};typeof window<"u"&&(window.AdvancedAvatarGenerator=AdvancedAvatarGenerator,window.AvatarPickerDialog=AvatarPickerDialog,window.NotozAvatarStore=NotozAvatarStore);
+        `;
+        
+        // Store callback name for later use
+        modal.dataset.onSelect = onSelect;
+        
+        // Close on backdrop click
+        modal.addEventListener('click', (e) => {
+            if (e.target.id === 'emojiPickerModal' || e.target.classList.contains('emoji-picker-overlay')) {
+                this.closeEmojiPicker();
+            }
+        });
+        
+        document.body.appendChild(modal);
+        
+        // Trigger animation
+        const content = modal.querySelector('.emoji-picker-content');
+        if (content) {
+            AvatarPickerDialog.animatePickerOpen(content);
+        }
+    },
+
+    /**
+     * Close emoji picker with animation
+     */
+    closeEmojiPicker() {
+        const modal = document.getElementById('emojiPickerModal');
+        if (modal) {
+            AvatarPickerDialog.closeEmojiPicker();
+        }
+    },
+
+    /**
+     * Select emoji (called from picker)
+     */
+    selectEmoji(emoji) {
+        const modal = document.getElementById('emojiPickerModal');
+        if (modal) {
+            AvatarPickerDialog.closeEmojiPicker();
+        }
+        // Dispatch custom event that profile page can listen to
+        window.dispatchEvent(new CustomEvent('emojiSelected', { detail: { emoji } }));
+    }
+};
+
+// Avatar Picker Dialog Controller (for smooth animations)
+const AvatarPickerDialog = {
+    activeAnimation: null,
+
+    cancelActiveAnimation(element) {
+        if (!element) return;
+        const animations = element.getAnimations ? element.getAnimations() : [];
+        animations.forEach((animation) => {
+            try {
+                animation.cancel();
+            } catch (error) {
+                // Ignore cancel errors
+            }
+        });
+        this.activeAnimation = null;
+    },
+
+    isNoAnim() {
+        return (
+            document.documentElement.getAttribute('data-perf-no-animations') === 'true' ||
+            Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+        );
+    },
+
+    playAnimation(element, keyframes, duration, easing) {
+        if (!element) return;
+        this.cancelActiveAnimation(element);
+
+        if (this.isNoAnim()) {
+            element.style.willChange = 'auto';
+            const last = keyframes && keyframes.length ? keyframes[keyframes.length - 1] : null;
+            if (last?.opacity !== undefined) element.style.opacity = last.opacity;
+            if (last?.transform !== undefined) element.style.transform = last.transform;
+            return;
+        }
+
+        element.style.willChange = 'transform, opacity';
+
+        const animation = element.animate(keyframes, {
+            duration,
+            easing,
+            fill: 'forwards'
+        });
+
+        this.activeAnimation = animation;
+
+        animation.onfinish = () => {
+            element.style.willChange = 'auto';
+            this.activeAnimation = null;
+        };
+        animation.oncancel = () => {
+            element.style.willChange = 'auto';
+            this.activeAnimation = null;
+        };
+    },
+
+    animatePickerOpen(content) {
+        if (!content) return;
+        if (this.isNoAnim()) {
+            content.style.opacity = '1';
+            content.style.transform = 'none';
+            return;
+        }
+        content.style.opacity = '0';
+        content.style.transform = 'scale(0.85) translateY(20px)';
+        
+        requestAnimationFrame(() => {
+            this.playAnimation(content, [
+                { opacity: '0', transform: 'scale(0.85) translateY(20px)' },
+                { opacity: '1', transform: 'scale(1) translateY(0)' }
+            ], 300, 'cubic-bezier(.22, 1.12, .28, 1)');
+        });
+    },
+
+    closePicker(modalId, contentSelector) {
+        const modal = document.getElementById(modalId);
+        if (!modal) return;
+
+        const content = modal.querySelector(contentSelector);
+        if (content && !this.isNoAnim()) {
+            this.playAnimation(content, [
+                { opacity: '1', transform: 'scale(1) translateY(0)' },
+                { opacity: '0', transform: 'scale(0.85) translateY(20px)' }
+            ], 250, 'cubic-bezier(.22, 1.12, .28, 1)');
+
+            setTimeout(() => {
+                modal.remove();
+            }, 250);
+        } else {
+            modal.remove();
+        }
+    },
+
+    closeGradientPicker() {
+        this.closePicker('gradientPickerModal', '.gradient-picker-content');
+    },
+
+    closeEmojiPicker() {
+        this.closePicker('emojiPickerModal', '.emoji-picker-content');
+    }
+};
+
+// Plain IndexedDB store for custom Photo & Notoz Memoji avatars (local-first; Supabase cloud sync layer can plug in later)
+const NotozAvatarStore = {
+    DB_NAME: 'notoz_avatars',
+    STORE_NAME: 'avatars',
+    PING_KEY: 'notoz_avatar_updated_at',
+    DEV_MODE_KEY: 'notozApp_developer_mode',
+    EXP_FLAG_KEY: 'notozApp_exp_avatars_enabled',
+    _dbPromise: null,
+    _channel: null,
+
+    isExperimentalEnabled() {
+        try {
+            return (
+                localStorage.getItem(this.DEV_MODE_KEY) === 'true' &&
+                localStorage.getItem(this.EXP_FLAG_KEY) === 'true'
+            );
+        } catch {
+            return false;
+        }
+    },
+
+    open() {
+        if (this._dbPromise) return this._dbPromise;
+        this._dbPromise = new Promise((resolve, reject) => {
+            if (typeof indexedDB === 'undefined') {
+                reject(new Error('IndexedDB is unavailable'));
+                return;
+            }
+            const req = indexedDB.open(this.DB_NAME, 1);
+            req.onupgradeneeded = () => {
+                const db = req.result;
+                if (!db.objectStoreNames.contains(this.STORE_NAME)) {
+                    db.createObjectStore(this.STORE_NAME, { keyPath: 'id' });
+                }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => {
+                this._dbPromise = null;
+                reject(req.error);
+            };
+        });
+        return this._dbPromise;
+    },
+
+    async _getById(id) {
+        const db = await this.open();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(this.STORE_NAME, 'readonly');
+            const req = tx.objectStore(this.STORE_NAME).get(id);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+        });
+    },
+
+    async get(userId) {
+        try {
+            const key = userId ? String(userId) : 'active';
+            const rec = await this._getById(key);
+            if (rec) return rec;
+            return key !== 'active' ? await this._getById('active') : null;
+        } catch (err) {
+            console.warn('[NotozAvatarStore] Read failed:', err);
+            return null;
+        }
+    },
+
+    async save(userId, patch = {}) {
+        const key = userId ? String(userId) : 'active';
+        const existing = (await this.get(key)) || {
+            id: key,
+            userId: key,
+            mode: 'initials',
+            photoDataUri: null,
+            memojiSvg: null,
+            memojiDataUri: null,
+            memojiMeta: null
+        };
+        const record = {
+            ...existing,
+            ...patch,
+            id: key,
+            userId: key,
+            updatedAt: Date.now()
+        };
+        const db = await this.open();
+        await new Promise((resolve, reject) => {
+            const tx = db.transaction(this.STORE_NAME, 'readwrite');
+            const store = tx.objectStore(this.STORE_NAME);
+            store.put(record);
+            if (key !== 'active') {
+                store.put({ ...record, id: 'active' });
+            }
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => reject(tx.error);
+        });
+        this.broadcast(record);
+        return record;
+    },
+
+    getActiveDataUri(record, modeOverride = null) {
+        if (!record || !this.isExperimentalEnabled()) return null;
+        const mode = modeOverride || record.mode;
+        if (mode === 'memoji') return record.memojiDataUri || null;
+        if (mode === 'photo') return record.photoDataUri || null;
+        return null;
+    },
+
+    svgToDataUri(svg) {
+        if (!svg) return null;
+        const b64 = btoa(unescape(encodeURIComponent(svg)));
+        return `data:image/svg+xml;base64,${b64}`;
+    },
+
+    processPhotoFile(file, size = 256) {
+        return new Promise((resolve, reject) => {
+            if (!file) {
+                reject(new Error('No photo selected'));
+                return;
+            }
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => {
+                try {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+                    const side = Math.min(img.naturalWidth, img.naturalHeight);
+                    const sx = (img.naturalWidth - side) / 2;
+                    const sy = (img.naturalHeight - side) / 2;
+                    ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+                    let dataUri = canvas.toDataURL('image/webp', 0.86);
+                    if (!dataUri.startsWith('data:image/webp')) {
+                        dataUri = canvas.toDataURL('image/jpeg', 0.86);
+                    }
+                    URL.revokeObjectURL(url);
+                    resolve(dataUri);
+                } catch (err) {
+                    URL.revokeObjectURL(url);
+                    reject(err);
+                }
+            };
+            img.onerror = () => {
+                URL.revokeObjectURL(url);
+                reject(new Error('Could not decode selected image'));
+            };
+            img.src = url;
+        });
+    },
+
+    broadcast(record) {
+        try {
+            localStorage.setItem(this.PING_KEY, String(Date.now()));
+        } catch {}
+        try {
+            if (!this._channel && typeof BroadcastChannel !== 'undefined') {
+                this._channel = new BroadcastChannel('notoz_avatars');
+            }
+            this._channel?.postMessage({ type: 'NOTOZ_AVATAR_UPDATED', record });
+        } catch {}
+        try {
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage(
+                    { type: 'NOTOZ_AVATAR_UPDATED', record },
+                    window.location.origin
+                );
+            }
+        } catch {}
+    },
+
+    applyCustomAvatar(element, dataUri, spanToHide = null, altText = 'Avatar') {
+        if (!element || !dataUri) return false;
+        if (element.tagName === 'IMG') {
+            element.src = dataUri;
+            element.alt = altText;
+        } else {
+            element.style.backgroundImage = `url("${dataUri}")`;
+            element.style.backgroundSize = 'cover';
+            element.style.backgroundPosition = 'center';
+            element.style.backgroundRepeat = 'no-repeat';
+        }
+        if (spanToHide) {
+            spanToHide.style.display = 'none';
+        }
+        return true;
+    },
+
+    clearCustomAvatar(element, spanToShow = null) {
+        if (!element) return;
+        if (element.tagName !== 'IMG') {
+            element.style.backgroundImage = '';
+            element.style.backgroundSize = '';
+            element.style.backgroundPosition = '';
+            element.style.backgroundRepeat = '';
+        }
+        if (spanToShow) {
+            spanToShow.style.display = '';
+        }
+    }
+};
+
+// Export for use
+if (typeof window !== 'undefined') {
+    window.AdvancedAvatarGenerator = AdvancedAvatarGenerator;
+    window.AvatarPickerDialog = AvatarPickerDialog;
+    window.NotozAvatarStore = NotozAvatarStore;
+}
