@@ -13,6 +13,16 @@
 const fs = require('fs');
 const path = require('path');
 
+let esbuild = null;
+try {
+  esbuild = require('esbuild');
+} catch (_) {
+  esbuild = null;
+}
+
+let minifiedCount = 0;
+let savedBytes = 0;
+
 const ROOT = path.resolve(__dirname, '..');
 const WWW = path.join(ROOT, 'www');
 
@@ -40,6 +50,16 @@ function shouldSkip(name) {
   return false;
 }
 
+function shouldMinifyAsset(src) {
+  if (!esbuild) return null;
+  const rel = path.relative(ROOT, src).replace(/\\/g, '/');
+  if (!rel.startsWith('app/src/js/') && !rel.startsWith('app/src/css/')) return null;
+  if (rel.includes('/vendor/') || rel.endsWith('.min.js') || rel.endsWith('.min.css')) return null;
+  if (rel.endsWith('.js')) return 'js';
+  if (rel.endsWith('.css')) return 'css';
+  return null;
+}
+
 function copyRecursive(src, dest) {
   const stat = fs.statSync(src);
   if (stat.isDirectory()) {
@@ -49,6 +69,23 @@ function copyRecursive(src, dest) {
       copyRecursive(path.join(src, entry), path.join(dest, entry));
     }
   } else {
+    const loader = shouldMinifyAsset(src);
+    if (loader) {
+      try {
+        const raw = fs.readFileSync(src, 'utf8');
+        const result = esbuild.transformSync(raw, {
+          loader,
+          minify: true,
+          legalComments: 'none',
+        });
+        fs.writeFileSync(dest, result.code, 'utf8');
+        minifiedCount += 1;
+        savedBytes += Math.max(0, Buffer.byteLength(raw, 'utf8') - Buffer.byteLength(result.code, 'utf8'));
+        return;
+      } catch (err) {
+        console.warn(`[copy-web] Minify skipped for ${path.basename(src)}: ${err.message}`);
+      }
+    }
     fs.copyFileSync(src, dest);
   }
 }
@@ -85,6 +122,9 @@ function main() {
     copyRecursive(src, dest);
   }
 
+  if (minifiedCount > 0) {
+    console.log(`[copy-web] Minified ${minifiedCount} JS/CSS files (saved ${(savedBytes / 1024).toFixed(1)} KB).`);
+  }
   console.log('[copy-web] ✓ Done.');
 }
 

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" fill="none">
+  <rect width="640" height="340" rx="24" fill="#090a0e"/>
+  <!-- Phone Frame -->
+  <rect x="206" y="14" width="228" height="312" rx="34" fill="#0e0f14" stroke="#2c2e3a" stroke-width="1.5"/>
+  <!-- Top Profile Pill -->
+  <rect x="224" y="30" width="106" height="28" rx="14" fill="#1b1d24" stroke="#30323e"/>
+  <circle cx="238" cy="44" r="9" fill="#0a84ff"/>
+  <rect x="253" y="40" width="62" height="8" rx="4" fill="#e6e6ee"/>
+  <!-- "Folders" Title -->
+  <rect x="224" y="68" width="76" height="16" rx="6" fill="#f5f5fa"/>
+  <!-- 2-Col Folder Cards matching real app -->
+  <rect x="224" y="96" width="92" height="68" rx="16" fill="#181920" stroke="#ffd60a" stroke-opacity="0.55"/>
+  <path d="M259 114h10l3 3.5h11v13h-24z" stroke="#ffd60a" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="249" y="138" width="42" height="7" rx="3.5" fill="#f2f2f7"/>
+  <rect x="263" y="150" width="14" height="5" rx="2.5" fill="#8e8e98"/>
+
+  <rect x="324" y="96" width="92" height="68" rx="16" fill="#181920" stroke="#2a2c38"/>
+  <path d="M359 114h10l3 3.5h11v13h-24z" stroke="#ffd60a" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="352" y="138" width="36" height="7" rx="3.5" fill="#d0d0da"/>
+  <rect x="365" y="150" width="10" height="5" rx="2.5" fill="#8e8e98"/>
+
+  <rect x="224" y="172" width="92" height="68" rx="16" fill="#181920" stroke="#2a2c38"/>
+  <path d="M259 190h10l3 3.5h11v13h-24z" stroke="#ffd60a" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="245" y="214" width="50" height="7" rx="3.5" fill="#d0d0da"/>
+  <rect x="264" y="226" width="12" height="5" rx="2.5" fill="#8e8e98"/>
+
+  <!-- Floating New Folder Pill -->
+  <rect x="266" y="246" width="108" height="28" rx="14" fill="#1c1e26" stroke="#44485a"/>
+  <path d="M282 256h6l2 2h7v8h-15z" stroke="#ffd60a" stroke-width="1.6" stroke-linejoin="round"/>
+  <rect x="303" y="257" width="54" height="6" rx="3" fill="#ffd60a"/>
+
+  <!-- Universal Bottom Nav Bar (Folders active) -->
+  <rect x="222" y="282" width="196" height="34" rx="17" fill="#191b22" stroke="#363948"/>
+  <rect x="226" y="285" width="62" height="28" rx="14" fill="#2c303e" stroke="#565c74"/>
+  <path d="M250 294h6l2 2h6v7h-14z" stroke="#ffd60a" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M312 295h16M312 299h16M312 303h10" stroke="#8e8e98" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="383" cy="296" r="3.5" stroke="#8e8e98" stroke-width="1.6"/>
+  <path d="M377 305a6 6 0 0 1 12 0" stroke="#8e8e98" stroke-width="1.6" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Notoz User Guide — learn notes, folders, mobile gestures, Locked Folder, Liquid Glass themes, and performance controls.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Notoz">
+    <meta property="og:title" content="User Guide — Notoz Notes">
+    <meta property="og:description" content="Visual walkthrough of Notoz features, gestures, security, and themes.">
+    <meta property="og:image" content="../assets/icons/og-preview.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="User Guide — Notoz Notes">
+    <meta name="twitter:description" content="Visual walkthrough of Notoz features, gestures, security, and themes.">
+    <meta name="twitter:image" content="../assets/icons/og-preview.png">
+    <title>User Guide - Notoz Notes</title>
+    <link rel="icon" type="image/png" href="../assets/icons/logo.png">
+    <link rel="apple-touch-icon" href="../assets/icons/logo.png">
+    <link rel="stylesheet" href="../css/glisse-ios.css">
+    <link rel="stylesheet" href="../css/subpage-themes.css">
+    <script src="../js/subpage-theme.js"></script>
+    <script src="../js/notoz-settings-store.js"></script>
+    <style>
+        :root {
+            --bg-color: #000000;
+            --text-primary: #f4f4f8;
+            --text-secondary: #8e8e98;
+            --link-color: #2997ff;
+            --section-border: rgba(240, 240, 248, 0.14);
+            --callout-bg: #18181e;
+            --accent-green: #30d158;
+        }
+
+        :root[data-theme="light"] {
+            --bg-color: #f2f2f7;
+            --text-primary: #1c1c20;
+            --text-secondary: #63636a;
+            --link-color: #007aff;
+            --section-border: rgba(16, 16, 24, 0.12);
+            --callout-bg: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            overflow-x: clip;
+            max-width: 100%;
+            min-height: 100vh;
+            min-height: 100svh;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        html::-webkit-scrollbar,
+        body::-webkit-scrollbar {
+            display: none;
+        }
+
+        body {
+            font-family: "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Roboto", sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            line-height: 1.55;
+            font-weight: 400;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .guide-shell {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: max(18px, env(safe-area-inset-top, 18px)) 18px calc(48px + env(safe-area-inset-bottom, 0px));
+        }
+
+        .guide-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+        }
+
+        html.guide-embedded .guide-topbar {
+            display: none;
+        }
+
+        .guide-back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            border: 0;
+            background: transparent;
+            color: var(--link-color);
+            font-family: inherit;
+            font-size: 16px;
+            font-weight: 600;
+            padding: 6px 4px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .guide-back-btn svg {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+
+        h1 {
+            margin: 0 0 6px;
+            font-size: 32px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .guide-subtitle {
+            margin: 0 0 24px;
+            color: var(--text-secondary);
+            font-size: 15px;
+        }
+
+        .guide-toc {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+
+        .guide-toc a {
+            display: inline-flex;
+            align-items: center;
+            padding: 7px 13px;
+            border-radius: 999px;
+            border: 1px solid var(--section-border);
+            background: var(--callout-bg);
+            color: var(--text-primary);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .guide-section {
+            margin-bottom: 24px;
+            padding: 18px;
+            border-radius: 22px;
+            border: 1px solid var(--section-border);
+            background: var(--callout-bg);
+        }
+
+        .guide-section h2 {
+            margin: 0 0 8px;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+        }
+
+        .guide-section p {
+            margin: 0 0 12px;
+            color: var(--text-secondary);
+            font-size: 15px;
+        }
+
+        .guide-list {
+            margin: 0 0 14px;
+            padding-left: 18px;
+            color: var(--text-primary);
+            font-size: 14px;
+        }
+
+        .guide-list li {
+            margin-bottom: 6px;
+        }
+
+        .guide-figure {
+            margin: 0;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid var(--section-border);
+            background: #0d0e13;
+        }
+
+        .guide-img-btn {
+            display: block;
+            width: 100%;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            cursor: zoom-in;
+        }
+
+        .guide-img-btn img {
+            display: block;
+            width: 100%;
+            height: auto;
+            max-width: 100%;
+        }
+
+        .guide-caption {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 9px 12px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            background: var(--callout-bg);
+            border-top: 1px solid var(--section-border);
+        }
+
+        .guide-zoom-hint {
+            color: var(--link-color);
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        kbd, code {
+            font-variant-numeric: slashed-zero;
+            font-feature-settings: "zero" 1;
+            padding: 1px 6px;
+            border-radius: 6px;
+            border: 1px solid var(--section-border);
+            font-size: 12px;
+        }
+
+        /* Lightbox */
+        .guide-lightbox {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(8, 8, 12, 0.84);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+        .guide-lightbox.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .guide-lightbox[hidden] {
+            display: none;
+        }
+
+        .guide-lightbox-img {
+            max-width: min(920px, 100%);
+            max-height: 78svh;
+            border-radius: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+        }
+
+        .guide-lightbox-caption {
+            margin-top: 12px;
+            color: #f2f2f7;
+            font-size: 13px;
+            text-align: center;
+            max-width: 600px;
+        }
+
+        .guide-lightbox-close {
+            margin-top: 14px;
+            border: 0;
+            border-radius: 999px;
+            padding: 8px 18px;
+            font-size: 14px;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.16);
+            color: #ffffff;
+        }
+
+        a:focus-visible,
+        button:focus-visible {
+            outline: 2px solid var(--link-color);
+            outline-offset: 2px;
+        }
+
+        .guide-figure-mobile {
+            display: none;
+        }
+
+        .guide-mobile-stack {
+            display: none;
+        }
+
+        /* Carousel */
+        .guide-carousel {
+            margin-top: 14px;
+        }
+
+        .guide-carousel-track {
+            display: flex;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
+            gap: 12px;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        .guide-carousel-track::-webkit-scrollbar {
+            display: none;
+        }
+
+        .guide-carousel-slide {
+            flex: 0 0 100%;
+            min-width: 0;
+            scroll-snap-align: start;
+            scroll-snap-stop: always;
+            margin: 0;
+        }
+
+        .guide-carousel-controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        .guide-carousel-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            border-radius: 999px;
+            border: 1px solid var(--section-border);
+            background: var(--callout-bg);
+            color: var(--text-primary);
+            cursor: pointer;
+            white-space: nowrap;
+            transition: transform 0.15s ease, opacity 0.15s ease;
+        }
+
+        .guide-carousel-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .guide-carousel-btn:disabled {
+            opacity: 0.38;
+            cursor: default;
+            transform: none;
+        }
+
+        .guide-carousel-btn svg {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
+        }
+
+        .guide-carousel-dots {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .guide-carousel-dot {
+            width: 8px;
+            height: 8px;
+            padding: 0;
+            border: 0;
+            border-radius: 999px;
+            background: var(--section-border);
+            cursor: pointer;
+            transition: width 0.2s ease, background-color 0.2s ease;
+        }
+
+        .guide-carousel-dot.active {
+            width: 22px;
+            background: var(--link-color);
+        }
+
+        @media (max-width: 768px) {
+            .guide-figure-desktop {
+                display: none;
+            }
+            .guide-figure-mobile {
+                display: block;
+            }
+            .guide-mobile-stack {
+                display: block;
+            }
+        }
+    </style>
+</head>
+<body>
+    <script>
+        if (window.self !== window.top) {
+            document.documentElement.classList.add('guide-embedded');
+        }
+    </script>
+    <main class="guide-shell">
+        <div class="guide-topbar">
+            <button type="button" class="guide-back-btn" onclick="goBackToSettings()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.83 19a1 1 0 0 1-.78-.37l-4.83-6a1 1 0 0 1 0-1.27l5-6a1 1 0 0 1 1.54 1.28L10.29 12l4.32 5.36a1 1 0 0 1-.78 1.64"/></svg>
+                <span>Settings</span>
+            </button>
+        </div>
+
+        <h1>User Guide</h1>
+        <p class="guide-subtitle">Everything you need to capture, organize, lock, and customize your notes on web &amp; Android.</p>
+
+        <nav class="guide-toc" aria-label="Guide sections">
+            <a href="#workspace">Workspace</a>
+            <a href="#navigation">Mobile Navigation</a>
+            <a href="#security">Locked Folder</a>
+            <a href="#themes">Themes &amp; Speed</a>
+        </nav>
+
+        <section id="workspace" class="guide-section">
+            <h2>1. Notes Workspace &amp; Editor</h2>
+            <p>Notoz saves locally first so you can write offline at any time, then syncs automatically when you're online.</p>
+            <ul class="guide-list">
+                <li><strong>Organize &amp; Move:</strong> Create folders, switch between <strong>List</strong> and <strong>Grid</strong> views, and move notes directly from <strong>All Notes</strong> via the <code>⋮</code> menu.</li>
+                <li><strong>Rich Editing:</strong> Format text, insert interactive checklists, attach images, or dictate notes with the toolbar mic.</li>
+                <li><strong>Multi-Select:</strong> Open the view menu and tap <strong>Select Notes</strong> to batch-delete or export; tap the blue tick when done.</li>
+            </ul>
+            <figure class="guide-figure guide-figure-desktop">
+                <button type="button" class="guide-img-btn" data-zoom-src="../assets/guide/guide-workspace.svg" data-zoom-caption="Desktop two-pane workspace: folders & notes sidebar alongside the rich checklist editor">
+                    <img src="../assets/guide/guide-workspace.svg" alt="Notoz desktop two-pane workspace showing sidebar and rich checklist editor">
+                </button>
+                <figcaption class="guide-caption">
+                    <span>Desktop Workspace: Folders, Notes &amp; Rich Editor</span>
+                    <span class="guide-zoom-hint">Tap to zoom</span>
+                </figcaption>
+            </figure>
+            <div class="guide-mobile-stack">
+                <div class="guide-carousel" data-carousel aria-label="Mobile workspace views">
+                    <div class="guide-carousel-track">
+                        <figure class="guide-figure guide-figure-mobile guide-carousel-slide" data-uni-nav-slide="folders">
+                            <button type="button" class="guide-img-btn"
+                                data-uni-src="../assets/guide/guide-folders-mobile.svg"
+                                data-classic-src="../assets/guide/guide-folders-mobile-classic.svg"
+                                data-uni-caption="Mobile Folder View: folder cards, floating New Folder button, and Universal Nav Bar"
+                                data-classic-caption="Mobile Folder View (Classic): folder cards, top Settings button, and bottom New Folder pill"
+                                data-zoom-src="../assets/guide/guide-folders-mobile.svg"
+                                data-zoom-caption="Mobile Folder View: folder cards, floating New Folder button, and Universal Nav Bar">
+                                <img src="../assets/guide/guide-folders-mobile.svg" alt="Notoz mobile folder view showing folder cards, New Folder button, and navigation bar">
+                            </button>
+                            <figcaption class="guide-caption">
+                                <span data-slide-label data-uni-label="Folder View: Folders &amp; Universal Nav Bar" data-classic-label="Folder View: Classic Folders &amp; Quick Create">Folder View: Folders &amp; Universal Nav Bar</span>
+                                <span class="guide-zoom-hint">Tap to zoom</span>
+                            </figcaption>
+                        </figure>
+                        <figure class="guide-figure guide-figure-mobile guide-carousel-slide" data-uni-nav-slide="notes">
+                            <button type="button" class="guide-img-btn"
+                                data-uni-src="../assets/guide/guide-workspace-mobile.svg"
+                                data-classic-src="../assets/guide/guide-workspace-mobile-classic.svg"
+                                data-uni-caption="Mobile Notes View: 2-column notes grid, bottom search pill, and Universal Nav Bar"
+                                data-classic-caption="Mobile Notes View (Classic): 2-column notes grid with bottom search pill and compose button"
+                                data-zoom-src="../assets/guide/guide-workspace-mobile.svg"
+                                data-zoom-caption="Mobile Notes View: 2-column notes grid, bottom search pill, and Universal Nav Bar">
+                                <img src="../assets/guide/guide-workspace-mobile.svg" alt="Notoz mobile notes view showing 2-column notes grid, bottom search pill, and navigation bar">
+                            </button>
+                            <figcaption class="guide-caption">
+                                <span data-slide-label data-uni-label="Notes View: Grid, Search Pill &amp; Universal Nav" data-classic-label="Notes View: Classic Grid &amp; Bottom Search Pill">Notes View: Grid, Search Pill &amp; Universal Nav</span>
+                                <span class="guide-zoom-hint">Tap to zoom</span>
+                            </figcaption>
+                        </figure>
+                        <figure class="guide-figure guide-figure-mobile guide-carousel-slide">
+                            <button type="button" class="guide-img-btn" data-zoom-src="../assets/guide/guide-editor-mobile.svg" data-zoom-caption="Mobile Editor View: distraction-free writing, checklists, and formatting toolbar">
+                                <img src="../assets/guide/guide-editor-mobile.svg" alt="Notoz mobile editor view showing checklists and formatting toolbar">
+                            </button>
+                            <figcaption class="guide-caption">
+                                <span>Editor View: Checklists &amp; Formatting Toolbar</span>
+                                <span class="guide-zoom-hint">Tap to zoom</span>
+                            </figcaption>
+                        </figure>
+                    </div>
+                    <div class="guide-carousel-controls">
+                        <button type="button" class="guide-carousel-btn" data-carousel-prev aria-label="Previous slide">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.41 16.59 10.83 12l4.58-4.59L14 6l-6 6 6 6z"/></svg>
+                        </button>
+                        <div class="guide-carousel-dots" role="tablist" aria-label="Slide pagination">
+                            <button type="button" class="guide-carousel-dot active" data-carousel-dot="0" aria-label="Folder View" aria-selected="true"></button>
+                            <button type="button" class="guide-carousel-dot" data-carousel-dot="1" aria-label="Notes View" aria-selected="false"></button>
+                            <button type="button" class="guide-carousel-dot" data-carousel-dot="2" aria-label="Editor View" aria-selected="false"></button>
+                        </div>
+                        <button type="button" class="guide-carousel-btn" data-carousel-next aria-label="Next slide">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="navigation" class="guide-section">
+            <h2>2. Mobile Navigation &amp; Quick Gestures</h2>
+            <p id="guideUniNavStatus">Enable extra one-handed shortcuts in <strong>Settings → Navigation &amp; Motion</strong> and <strong>Settings → Accessibility</strong>.</p>
+            <ul class="guide-list">
+                <li><strong>Universal Bottom Nav Bar:</strong> Slide or tap between <strong>Folders</strong>, <strong>Notes</strong>, and your <strong>Account</strong> sheet (showing your profile, note/folder/pinned stats, Settings shortcut, and build version).</li>
+                <li><strong>Scroll-Compact Mode:</strong> Scrolling down shrinks the bar to a compact active icon beside the search pill or New Folder button until you return to the top.</li>
+                <li><strong>Quick Folder Switcher:</strong> Tap the center folder pill (<code>All Notes ▾</code>) in Notes view to pull down a folder picker.</li>
+                <li><strong>Quick-Jump Sheet:</strong> Long-press the Universal Bottom Nav Bar to jump straight to recent notes or folders.</li>
+            </ul>
+            <div class="guide-carousel" data-carousel aria-label="Mobile navigation and quick gestures">
+                <div class="guide-carousel-track">
+                    <figure class="guide-figure guide-carousel-slide">
+                        <button type="button" class="guide-img-btn" data-zoom-src="../assets/guide/guide-navigation.svg" data-zoom-caption="Universal Bottom Nav Bar with 3-anchor Liquid Glass slider and scroll-compact mode">
+                            <img src="../assets/guide/guide-navigation.svg" alt="Universal Bottom Nav Bar with draggable Liquid Glass slider">
+                        </button>
+                        <figcaption class="guide-caption">
+                            <span>Universal Bottom Nav Bar &amp; Glass Slider</span>
+                            <span class="guide-zoom-hint">Tap to zoom</span>
+                        </figcaption>
+                    </figure>
+                    <figure class="guide-figure guide-carousel-slide">
+                        <button type="button" class="guide-img-btn" data-zoom-src="../assets/guide/guide-quick-folder.svg" data-zoom-caption="Quick Folder Switcher: tap All Notes pill to pull down the frosted folder picker">
+                            <img src="../assets/guide/guide-quick-folder.svg" alt="Quick Folder Switcher pull-down popover beneath All Notes pill">
+                        </button>
+                        <figcaption class="guide-caption">
+                            <span>Quick Folder Switcher Popover</span>
+                            <span class="guide-zoom-hint">Tap to zoom</span>
+                        </figcaption>
+                    </figure>
+                    <figure class="guide-figure guide-carousel-slide">
+                        <button type="button" class="guide-img-btn" data-zoom-src="../assets/guide/guide-quick-sheet.svg" data-zoom-caption="Quick-Jump Sheet: long-press the Universal Nav Bar to jump to recent notes or actions">
+                            <img src="../assets/guide/guide-quick-sheet.svg" alt="Quick-Jump bottom sheet showing action chips and recent notes">
+                        </button>
+                        <figcaption class="guide-caption">
+                            <span>Quick-Jump Sheet (Long-Press Nav)</span>
+                            <span class="guide-zoom-hint">Tap to zoom</span>
+                        </figcaption>
+                    </figure>
+                </div>
+                <div class="guide-carousel-controls">
+                    <button type="button" class="guide-carousel-btn" data-carousel-prev aria-label="Previous slide">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.41 16.59 10.83 12l4.58-4.59L14 6l-6 6 6 6z"/></svg>
+                    </button>
+                    <div class="guide-carousel-dots" role="tablist" aria-label="Slide pagination">
+                        <button type="button" class="guide-carousel-dot active" data-carousel-dot="0" aria-label="Universal Bottom Nav Bar" aria-selected="true"></button>
+                        <button type="button" class="guide-carousel-dot" data-carousel-dot="1" aria-label="Quick Folder Switcher" aria-selected="false"></button>
+                        <button type="button" class="guide-carousel-dot" data-carousel-dot="2" aria-label="Quick-Jump Sheet" aria-selected="false"></button>
+                    </div>
+                    <button type="button" class="guide-carousel-btn" data-carousel-next aria-label="Next slide">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <section id="security" class="guide-section">
+            <h2>3. Locked Folder &amp; Biometrics</h2>
+            <p>Keep sensitive notes behind a dedicated PIN and device biometrics in <strong>Settings → Locked Folder</strong>.</p>
+            <ul class="guide-list">
+                <li><strong>PIN &amp; Fingerprint / Face ID:</strong> Enable biometric unlock on Android for instant access without typing your PIN.</li>
+                <li><strong>Security Monitor:</strong> Configure automatic alerts or session lock behavior in <strong>Settings → Security</strong>.</li>
+            </ul>
+            <figure class="guide-figure">
+                <button type="button" class="guide-img-btn" data-zoom-src="../assets/guide/guide-privacy.svg" data-zoom-caption="Locked Folder protected by PIN and native biometric authentication">
+                    <img src="../assets/guide/guide-privacy.svg" alt="Locked Folder PIN and biometric security screen">
+                </button>
+                <figcaption class="guide-caption">
+                    <span>Locked Folder with PIN &amp; Biometric Unlock</span>
+                    <span class="guide-zoom-hint">Tap to zoom</span>
+                </figcaption>
+            </figure>
+        </section>
+
+        <section id="themes" class="guide-section">
+            <h2>4. Themes, Liquid Glass &amp; Performance</h2>
+            <p>Customize Notoz in <strong>Settings → Appearance</strong> and tune smoothness in <strong>Settings → Accessibility</strong>.</p>
+            <ul class="guide-list">
+                <li><strong>3 Native UI Engines:</strong> Switch anytime between <strong>iOS</strong> (with Classic OG or <strong>Glisse</strong> Liquid Glass + Readability), <strong>Material You (MD3E)</strong> with System Monet, and <strong>Nothing OS</strong>.</li>
+                <li><strong>Performance Controls:</strong> Toggle <strong>Reduce Animations</strong>, <strong>Disable Glass Blur</strong>, or <strong>Disable Shadows</strong> independently for maximum battery and frame rate.</li>
+            </ul>
+            <figure class="guide-figure">
+                <button type="button" class="guide-img-btn" data-zoom-src="../assets/guide/guide-themes.svg" data-zoom-caption="Three native UI themes: iOS, Material You (MD3E), and Nothing OS">
+                    <img src="../assets/guide/guide-themes.svg" alt="Comparison of iOS, Material You MD3E, and Nothing OS themes">
+                </button>
+                <figcaption class="guide-caption">
+                    <span>iOS · Material You (MD3E) · Nothing OS</span>
+                    <span class="guide-zoom-hint">Tap to zoom</span>
+                </figcaption>
+            </figure>
+        </section>
+    </main>
+
+    <div id="guideLightbox" class="guide-lightbox" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="Expanded guide image">
+        <img id="guideLightboxImg" class="guide-lightbox-img" src="" alt="">
+        <div id="guideLightboxCaption" class="guide-lightbox-caption"></div>
+        <button type="button" class="guide-lightbox-close" onclick="closeGuideLightbox()">Close</button>
+    </div>
+
+    <script>
+        function goBackToSettings() {
+            if (window.parent && window.parent !== window && typeof window.parent.closePortal === 'function') {
+                window.parent.closePortal();
+                return;
+            }
+            if (window.history.length > 1) {
+                window.history.back();
+            } else {
+                window.location.href = '../../settings.html';
+            }
+        }
+
+        function openGuideLightbox(src, caption, alt) {
+            const box = document.getElementById('guideLightbox');
+            const img = document.getElementById('guideLightboxImg');
+            const cap = document.getElementById('guideLightboxCaption');
+            if (!box || !img || !cap) return;
+            img.src = src;
+            img.alt = alt || caption || '';
+            cap.textContent = caption || '';
+            box.hidden = false;
+            box.setAttribute('aria-hidden', 'false');
+            requestAnimationFrame(() => box.classList.add('open'));
+        }
+
+        function closeGuideLightbox() {
+            const box = document.getElementById('guideLightbox');
+            if (!box) return;
+            box.classList.remove('open');
+            box.setAttribute('aria-hidden', 'true');
+            setTimeout(() => {
+                if (!box.classList.contains('open')) box.hidden = true;
+            }, 220);
+        }
+
+        document.querySelectorAll('.guide-img-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const img = btn.querySelector('img');
+                openGuideLightbox(btn.dataset.zoomSrc, btn.dataset.zoomCaption, img?.alt || '');
+            });
+        });
+
+        document.getElementById('guideLightbox')?.addEventListener('click', (e) => {
+            if (e.target.id === 'guideLightbox') closeGuideLightbox();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeGuideLightbox();
+        });
+
+        document.querySelectorAll('[data-carousel]').forEach((carousel) => {
+            const track = carousel.querySelector('.guide-carousel-track');
+            const slides = Array.from(carousel.querySelectorAll('.guide-carousel-slide'));
+            const prevBtn = carousel.querySelector('[data-carousel-prev]');
+            const nextBtn = carousel.querySelector('[data-carousel-next]');
+            const dots = Array.from(carousel.querySelectorAll('[data-carousel-dot]'));
+            if (!track || !slides.length) return;
+
+            let activeIdx = 0;
+            const updateUI = (idx) => {
+                activeIdx = Math.max(0, Math.min(idx, slides.length - 1));
+                dots.forEach((dot, i) => {
+                    const isCurrent = i === activeIdx;
+                    dot.classList.toggle('active', isCurrent);
+                    dot.setAttribute('aria-selected', isCurrent ? 'true' : 'false');
+                });
+                if (prevBtn) prevBtn.disabled = activeIdx === 0;
+                if (nextBtn) nextBtn.disabled = activeIdx === slides.length - 1;
+            };
+
+            const goToSlide = (idx) => {
+                const target = Math.max(0, Math.min(idx, slides.length - 1));
+                const slide = slides[target];
+                if (!slide) return;
+                track.scrollTo({ left: slide.offsetLeft, behavior: 'smooth' });
+                updateUI(target);
+            };
+
+            prevBtn?.addEventListener('click', () => goToSlide(activeIdx - 1));
+            nextBtn?.addEventListener('click', () => goToSlide(activeIdx + 1));
+            dots.forEach((dot, i) => dot.addEventListener('click', () => goToSlide(i)));
+
+            let scrollRaf = null;
+            track.addEventListener('scroll', () => {
+                if (scrollRaf) cancelAnimationFrame(scrollRaf);
+                scrollRaf = requestAnimationFrame(() => {
+                    const width = track.clientWidth || 1;
+                    const idx = Math.round(track.scrollLeft / width);
+                    if (idx !== activeIdx) updateUI(idx);
+                });
+            }, { passive: true });
+
+            updateUI(0);
+        });
+
+        function syncGuideUniNavState() {
+            const uniNavOpen = window.NotozSettingsStore
+                ? window.NotozSettingsStore.getBool('notozApp_exp_uni_nav', true)
+                : (() => { try { return localStorage.getItem('notozApp_exp_uni_nav') !== 'false'; } catch (_) { return true; } })();
+
+            document.querySelectorAll('[data-uni-nav-slide]').forEach((slide) => {
+                const btn = slide.querySelector('.guide-img-btn');
+                const img = slide.querySelector('img');
+                const label = slide.querySelector('[data-slide-label]');
+                if (!btn || !img) return;
+
+                const nextSrc = uniNavOpen ? btn.dataset.uniSrc : btn.dataset.classicSrc;
+                const nextCaption = uniNavOpen ? btn.dataset.uniCaption : btn.dataset.classicCaption;
+                const nextLabel = uniNavOpen ? label?.dataset.uniLabel : label?.dataset.classicLabel;
+
+                if (nextSrc) {
+                    img.src = nextSrc;
+                    btn.dataset.zoomSrc = nextSrc;
+                }
+                if (nextCaption) {
+                    btn.dataset.zoomCaption = nextCaption;
+                    img.alt = nextCaption;
+                }
+                if (label && nextLabel) {
+                    label.textContent = nextLabel;
+                }
+            });
+
+            const statusEl = document.getElementById('guideUniNavStatus');
+            if (statusEl) {
+                statusEl.innerHTML = uniNavOpen
+                    ? '<strong>Universal Bottom Nav Bar is currently On.</strong> Customize it anytime in <strong>Settings → Navigation &amp; Motion</strong> and <strong>Settings → Accessibility</strong>.'
+                    : '<strong>Universal Bottom Nav Bar is currently Off</strong> (classic mobile layout shown above). Enable it in <strong>Settings → Navigation &amp; Motion</strong>.';
+            }
+        }
+
+        syncGuideUniNavState();
+        if (window.NotozSettingsStore) {
+            window.NotozSettingsStore.subscribe(['notozApp_exp_uni_nav'], syncGuideUniNavState);
+        } else {
+            window.addEventListener('storage', (e) => {
+                if (!e.key || e.key === 'notozApp_exp_uni_nav') {
+                    syncGuideUniNavState();
+                }
+            });
+        }
+    </script>
+</body>
+</html>

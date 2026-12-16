@@ -1,9 +1,9 @@
 {
   "name": "scorpio-native",
-  "version": "2.7.07",
+  "version": "2.7.16",
   "description": "**Project Scorpio** is a modern Progressive Web Application (PWA) designed for speed, clarity, and offline-first usage. It delivers a minimalist yet powerful note-taking experience with rich editing tools, folder organization, user profiles, and seamless cross-platform support.",
   "main": "sw.js",
-  "nativeVersion": "2.7.2",
+  "nativeVersion": "2.7.7",
   "scripts": {
     "build": "node scripts/copy-web.js",
     "copy-web": "node scripts/copy-web.js",
@@ -35,6 +35,7 @@
     "@tanstack/virtual-core": "^3.21.0"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "typescript": "^7.0.2"
   }
 }
