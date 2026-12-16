@@ -6119,7 +6119,7 @@ window.BackHandler = BackHandler;
         const clamped = Math.max(0, Math.min(m.anchors.length - 1, index));
         const target = m.anchors[clamped];
         const currentTransform = getComputedStyle(m.indicator).transform;
-        m.indicator.classList.add('is-morphing');
+        m.indicator.classList.add('is-pressed', 'is-morphing');
         positionUniNavIndicator(bar, clamped, true);
 
         let finished = false;
@@ -6303,14 +6303,16 @@ window.BackHandler = BackHandler;
             dragged = false;
             activeMetrics = m;
             m.indicator.classList.add('is-pressed');
-            try { bar.setPointerCapture(e.pointerId); } catch (_) {}
         });
 
         bar.addEventListener('pointermove', (e) => {
             if (e.pointerId !== pointerId || !activeMetrics) return;
             const dx = e.clientX - startX;
             if (!dragged && Math.abs(dx) < 6) return;
-            dragged = true;
+            if (!dragged) {
+                dragged = true;
+                try { bar.setPointerCapture(e.pointerId); } catch (_) {}
+            }
 
             const { indicator, anchors, btns } = activeMetrics;
             const minX = anchors[0].x;
@@ -6362,10 +6364,10 @@ window.BackHandler = BackHandler;
         const avatarEl = bar.querySelector('.exp-uni-nav-avatar');
         if (!avatarEl) return;
 
-        const smallBtnAvatar = document.querySelector('#accountBtn .account-avatar');
-        const largePillAvatar = document.querySelector('#accountDropdown .account-avatar-pill');
+        const smallBtnAvatar = document.querySelector('.account-avatar-pill');
+        const largePillAvatar = document.querySelector('.account-avatar-lg');
         const sourceAvatar = smallBtnAvatar || largePillAvatar;
-        const avatarTextEl = document.getElementById('accountAvatar') || document.getElementById('dropdownAvatar');
+        const avatarTextEl = document.getElementById('accountAvatarInitials') || document.getElementById('accountInitialsLg');
         const nameText = document.getElementById('accountDisplayName')?.textContent?.trim() || 'User';
 
         avatarEl.innerHTML = '';
