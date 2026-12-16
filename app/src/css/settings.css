@@ -3285,7 +3285,8 @@ html[data-ui="md3e"] #desktop-hfr-hud-entry {
     border-bottom: 0.5px solid var(--sep, rgba(128, 128, 128, 0.2));
 }
 
-.ota-changelog-badge {
+.ota-changelog-badge,
+.exp-badge {
     display: inline-flex;
     align-items: center;
     padding: 2px 9px;
@@ -3295,6 +3296,15 @@ html[data-ui="md3e"] #desktop-hfr-hud-entry {
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.exp-badge {
+    margin-left: 6px;
+    padding: 1px 7px;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    vertical-align: middle;
 }
 
 .ota-changelog-date {
@@ -3326,12 +3336,14 @@ html[data-ui="md3e"] .ota-changelog-card {
     font-family: "Google Sans", sans-serif;
 }
 
-html[data-ui="md3e"] .ota-changelog-badge {
+html[data-ui="md3e"] .ota-changelog-badge,
+html[data-ui="md3e"] .exp-badge {
     background: color-mix(in srgb, rgb(var(--md-seed, 103, 80, 164)) 20%, transparent);
     color: rgb(var(--md-seed, 103, 80, 164));
 }
 
-html[data-ui="md3e"][data-theme="dark"] .ota-changelog-badge {
+html[data-ui="md3e"][data-theme="dark"] .ota-changelog-badge,
+html[data-ui="md3e"][data-theme="dark"] .exp-badge {
     color: color-mix(in srgb, rgb(var(--md-seed, 208, 188, 255)) 78%, white);
 }
 
@@ -3350,7 +3362,8 @@ html[data-ui="nothing"] .ota-changelog-head {
     border-bottom-style: dashed;
 }
 
-html[data-ui="nothing"] .ota-changelog-badge {
+html[data-ui="nothing"] .ota-changelog-badge,
+html[data-ui="nothing"] .exp-badge {
     font-family: "NType82", "Space Mono", ui-monospace, monospace;
     background: rgba(215, 25, 33, 0.14);
     color: #d71921;

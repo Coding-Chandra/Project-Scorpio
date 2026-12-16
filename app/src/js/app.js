@@ -3802,6 +3802,7 @@ async function updateAccountUI() {
             if (largeAvatarSpan && largeAvatarSpan !== smallAvatarSpan) {
                 largeAvatarSpan.style.display = 'none';
             }
+            app.syncUniNavAvatar?.();
             return;
         }
         window.NotozAvatarStore?.clearCustomAvatar(avatarContainer, smallAvatarSpan);
@@ -3845,6 +3846,7 @@ async function updateAccountUI() {
         if (smallAvatarSpan) smallAvatarSpan.textContent = initials;
         if (largeAvatarSpan) largeAvatarSpan.textContent = initials;
     }
+    app.syncUniNavAvatar?.();
 }
 
 app.updateAccountUI = updateAccountUI;
@@ -5615,7 +5617,7 @@ window.BackHandler = BackHandler;
 
     const isFolderSwitcherOn = () => localStorage.getItem(FOLDER_SWITCHER_KEY) === 'true';
     const isQuickJumpOn = () => localStorage.getItem(QUICK_JUMP_KEY) === 'true';
-    const isUniNavOn = () => localStorage.getItem(UNI_NAV_KEY) === 'true';
+    const isUniNavOn = () => localStorage.getItem(UNI_NAV_KEY) !== 'false';
     const syncPerfModeAttr = () => {
         const root = document.documentElement;
         const toggleAttr = (key, attr) => {
@@ -5633,6 +5635,13 @@ window.BackHandler = BackHandler;
     function closeExpNavSheet() {
         const sheet = document.getElementById(SHEET_ID);
         document.body.classList.remove('exp-sheet-open');
+        const bar = document.getElementById(UNI_NAV_ID);
+        if (bar && !bar.hidden && !document.body.classList.contains('exp-uni-nav-collapsed')) {
+            const btns = Array.from(bar.querySelectorAll('.exp-uni-nav-btn'));
+            const currentView = app.ui?.mobileView || 'notes';
+            const activeIdx = Math.max(0, btns.findIndex((b) => b.dataset.uniView === currentView));
+            positionUniNavIndicator(bar, activeIdx, true);
+        }
         if (!sheet) return;
         const panel = sheet.querySelector('.exp-nav-panel');
         if (panel) {
@@ -6148,6 +6157,10 @@ window.BackHandler = BackHandler;
             syncUniNavBar();
             return;
         }
+        if (btn.dataset.uniAction === 'account') {
+            openUniAccountSheet();
+            return;
+        }
         if (btn.dataset.uniAction === 'settings') {
             if (typeof window.navigateToSettings === 'function') {
                 window.navigateToSettings();
@@ -6155,6 +6168,94 @@ window.BackHandler = BackHandler;
                 window.location.href = './settings.html';
             }
         }
+    }
+
+    function openUniAccountSheet() {
+        const sheet = ensureSheet();
+        const titleEl = document.getElementById('expNavSheetTitle');
+        const bodyEl = document.getElementById('expNavSheetBody');
+        if (!titleEl || !bodyEl) return;
+
+        titleEl.textContent = 'Profile';
+        bodyEl.innerHTML = '';
+
+        const nameText = document.getElementById('accountDisplayName')?.textContent?.trim() || 'User';
+        const emailText = document.getElementById('accountEmail')?.textContent?.trim() || '';
+        const sourceAvatar = document.querySelector('#accountDropdown .account-avatar-pill');
+        const activeNotes = (Array.isArray(app.notes) ? app.notes : []).filter(n => !n.deleted);
+        const foldersCount = Array.isArray(app.folders) ? app.folders.length : 0;
+        const pinnedCount = activeNotes.filter(n => n.pinned).length;
+        const appVersion = window.__NOTOZ_VERSION || '2.7.07';
+
+        const hero = document.createElement('div');
+        hero.className = 'exp-account-hero';
+        const avatarWrap = document.createElement('div');
+        avatarWrap.className = 'exp-account-avatar';
+        if (sourceAvatar) {
+            avatarWrap.innerHTML = sourceAvatar.innerHTML;
+            if (sourceAvatar.style.backgroundImage) {
+                avatarWrap.style.backgroundImage = sourceAvatar.style.backgroundImage;
+                avatarWrap.style.backgroundSize = 'cover';
+                avatarWrap.style.backgroundPosition = 'center';
+            }
+        } else {
+            avatarWrap.textContent = nameText.charAt(0).toUpperCase();
+        }
+        const meta = document.createElement('div');
+        meta.className = 'exp-account-meta';
+        meta.innerHTML = `
+            <div class="exp-account-name">${Utils.escapeHtml(nameText)}</div>
+            ${emailText ? `<div class="exp-account-email">${Utils.escapeHtml(emailText)}</div>` : ''}
+        `;
+        hero.append(avatarWrap, meta);
+
+        const stats = document.createElement('div');
+        stats.className = 'exp-account-stats';
+        stats.innerHTML = `
+            <div class="exp-account-stat-card">
+                <span class="exp-account-stat-val">${activeNotes.length}</span>
+                <span class="exp-account-stat-lbl">Notes</span>
+            </div>
+            <div class="exp-account-stat-card">
+                <span class="exp-account-stat-val">${foldersCount}</span>
+                <span class="exp-account-stat-lbl">Folders</span>
+            </div>
+            <div class="exp-account-stat-card">
+                <span class="exp-account-stat-val">${pinnedCount}</span>
+                <span class="exp-account-stat-lbl">Pinned</span>
+            </div>
+        `;
+
+        const footer = document.createElement('div');
+        footer.className = 'exp-account-footer';
+
+        const settingsBtn = document.createElement('button');
+        settingsBtn.type = 'button';
+        settingsBtn.className = 'exp-account-settings-btn';
+        settingsBtn.innerHTML = `
+            <span>Settings</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+        `;
+        settingsBtn.addEventListener('click', () => {
+            closeExpNavSheet();
+            if (typeof window.navigateToSettings === 'function') {
+                window.navigateToSettings();
+            } else {
+                window.location.href = './settings.html';
+            }
+        });
+
+        const versionEl = document.createElement('div');
+        versionEl.className = 'exp-account-version';
+        versionEl.textContent = `Notoz Build v${String(appVersion).replace(/^v/, '')}`;
+
+        footer.append(settingsBtn, versionEl);
+        bodyEl.append(hero, stats, footer);
+
+        sheet.hidden = false;
+        sheet.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('exp-sheet-open');
+        requestAnimationFrame(() => sheet.classList.add('open'));
     }
 
     function bindUniNavSelectorDrag(bar) {
@@ -6256,6 +6357,46 @@ window.BackHandler = BackHandler;
         bar.addEventListener('pointercancel', endDrag);
     }
 
+    function syncUniNavAvatar(bar) {
+        if (!bar) return;
+        const avatarEl = bar.querySelector('.exp-uni-nav-avatar');
+        if (!avatarEl) return;
+
+        const smallBtnAvatar = document.querySelector('#accountBtn .account-avatar');
+        const largePillAvatar = document.querySelector('#accountDropdown .account-avatar-pill');
+        const sourceAvatar = smallBtnAvatar || largePillAvatar;
+        const avatarTextEl = document.getElementById('accountAvatar') || document.getElementById('dropdownAvatar');
+        const nameText = document.getElementById('accountDisplayName')?.textContent?.trim() || 'User';
+
+        avatarEl.innerHTML = '';
+        avatarEl.textContent = '';
+        avatarEl.style.backgroundImage = '';
+        avatarEl.style.background = '';
+
+        const img = smallBtnAvatar?.querySelector('img') || largePillAvatar?.querySelector('img');
+        const bgImage = smallBtnAvatar?.style.backgroundImage || largePillAvatar?.style.backgroundImage || '';
+        const bgGradient = largePillAvatar?.style.background || smallBtnAvatar?.style.background || '';
+
+        if (img && img.src) {
+            const cloneImg = document.createElement('img');
+            cloneImg.src = img.src;
+            cloneImg.alt = '';
+            avatarEl.appendChild(cloneImg);
+        } else if (bgImage) {
+            avatarEl.style.backgroundImage = bgImage;
+            avatarEl.style.backgroundSize = 'cover';
+            avatarEl.style.backgroundPosition = 'center';
+        } else {
+            if (bgGradient) {
+                avatarEl.style.background = bgGradient;
+            }
+            const glyph = avatarTextEl?.textContent?.trim() || sourceAvatar?.textContent?.trim() || nameText.charAt(0).toUpperCase();
+            avatarEl.textContent = glyph;
+        }
+    }
+
+    app.syncUniNavAvatar = () => syncUniNavAvatar(document.getElementById(UNI_NAV_ID));
+
     function syncUniNavBar() {
         const enabled = isUniNavOn() && Boolean(app.ui?.isMobile);
         document.body.classList.toggle('exp-uni-nav-active', enabled);
@@ -6275,18 +6416,19 @@ window.BackHandler = BackHandler;
             bar.className = 'exp-uni-nav';
             bar.setAttribute('aria-label', 'Universal mobile navigation');
             bar.innerHTML = `
+                <div class="exp-uni-nav-bg" aria-hidden="true"></div>
                 <div class="exp-uni-nav-indicator" aria-hidden="true"><span class="exp-uni-nav-indicator-pill"></span></div>
-                <button type="button" class="exp-uni-nav-btn" data-uni-view="folders">
+                <button type="button" class="exp-uni-nav-btn" data-uni-view="folders" aria-label="Folders" title="Folders">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-                    <span>Folders</span>
+                    <span class="exp-uni-nav-label">Folders</span>
                 </button>
-                <button type="button" class="exp-uni-nav-btn" data-uni-view="notes">
+                <button type="button" class="exp-uni-nav-btn" data-uni-view="notes" aria-label="Notes" title="Notes">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-                    <span>Notes</span>
+                    <span class="exp-uni-nav-label">Notes</span>
                 </button>
-                <button type="button" class="exp-uni-nav-btn" data-uni-action="settings">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                    <span>Settings</span>
+                <button type="button" class="exp-uni-nav-btn" data-uni-action="account" aria-label="Profile" title="Profile">
+                    <span class="exp-uni-nav-avatar" aria-hidden="true"></span>
+                    <span class="exp-uni-nav-label">Profile</span>
                 </button>
             `;
             bar.addEventListener('click', (e) => {
@@ -6336,16 +6478,23 @@ window.BackHandler = BackHandler;
             folderNewNoteBtn.hidden = true;
             return;
         }
+        const wasHidden = bar.hidden;
         bar.hidden = false;
+        syncUniNavAvatar(bar);
         const btns = Array.from(bar.querySelectorAll('.exp-uni-nav-btn'));
         const activeIdx = Math.max(0, btns.findIndex((b) => b.dataset.uniView === currentView));
         btns.forEach((btn, idx) => {
             btn.classList.toggle('active', idx === activeIdx);
         });
         folderNewNoteBtn.hidden = currentView !== 'folders';
+        const shouldAnimate =
+            !wasHidden &&
+            typeof bar._lastUniAnchorIdx === 'number' &&
+            bar._lastUniAnchorIdx !== activeIdx;
+        bar._lastUniAnchorIdx = activeIdx;
         requestAnimationFrame(() => {
             if (!document.body.classList.contains('exp-uni-nav-collapsed')) {
-                positionUniNavIndicator(bar, activeIdx, false);
+                positionUniNavIndicator(bar, activeIdx, shouldAnimate);
             }
         });
     }

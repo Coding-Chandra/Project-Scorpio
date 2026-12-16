@@ -1,4 +1,4 @@
-const CACHE_NAME = 'notoj-app-v2.7.07';
+const CACHE_NAME = 'notoj-app-v2.7.16';
 const MEMOJI_ASSET_CACHE = 'notoz-memoji-assets-v1';
 const BASE = self.registration.scope;
 const urlsToCache = [
@@ -16,14 +16,33 @@ const urlsToCache = [
   'app/src/css/animations.css',
   'app/src/css/lf-ui.css',
   'app/src/css/glisse-ios.css',
+  'app/src/css/exp-mobile-nav.css',
+  'app/src/css/subpage-themes.css',
+  'app/src/css/grid-view.css',
+  'app/src/css/profile.css',
+  'app/src/css/notoz-splash.css',
+  'app/src/css/tabbar-dynamic.css',
+  'app/src/css/hfr-motion.css',
+  'app/src/css/android.css',
+  'app/src/css/android-notification.css',
+  'app/src/css/avatars.css',
 
   // JS
   'app/src/js/app.js',
+  'app/src/js/notoz-settings-store.js',
+  'app/src/js/subpage-theme.js',
   'app/src/js/avatars.js',
   'app/src/js/dev-logs.js',
   'app/src/js/dev-tools.js',
   'app/src/js/glisse-ios.js',
   'app/src/js/settings.js',
+  'app/src/js/profile.js',
+  'app/src/js/notoz-splash.js',
+  'app/src/js/mtrans.js',
+  'app/src/js/image-viewer.js',
+  'app/src/js/live-update.js',
+  'app/src/js/main-update-prompt.js',
+  'app/src/js/onscreen-toolkit.js',
   'app/src/js/md3e-enhance.js',
   'app/src/js/cache-update.js',
   'app/src/js/native-update.js',
@@ -32,10 +51,34 @@ const urlsToCache = [
   'app/src/js/lf-ui.js',
   'app/src/js/animation-utils.js',
   'app/src/js/security-monitor.js',
+  'app/src/js/switch-to-android-notification.js',
   'vendor/supabase.min.js',
 
+  // Pages
   'app/src/pages/avatar-test.html',
+  'app/src/pages/hfr-demo.html',
   'app/src/pages/profile.html',
+  'app/src/pages/guide.html',
+  'app/src/pages/theme.html',
+  'app/src/pages/wallpaper.html',
+  'app/src/pages/about.html',
+  'app/src/pages/privacy.html',
+  'app/src/pages/tos.html',
+  'app/src/pages/donate.html',
+  'app/src/pages/android.html',
+
+  // Guide SVGs
+  'app/src/assets/guide/guide-workspace.svg',
+  'app/src/assets/guide/guide-folders-mobile.svg',
+  'app/src/assets/guide/guide-folders-mobile-classic.svg',
+  'app/src/assets/guide/guide-workspace-mobile.svg',
+  'app/src/assets/guide/guide-workspace-mobile-classic.svg',
+  'app/src/assets/guide/guide-editor-mobile.svg',
+  'app/src/assets/guide/guide-navigation.svg',
+  'app/src/assets/guide/guide-quick-folder.svg',
+  'app/src/assets/guide/guide-quick-sheet.svg',
+  'app/src/assets/guide/guide-privacy.svg',
+  'app/src/assets/guide/guide-themes.svg',
   // Fonts
   'app/src/assets/fonts/SFR.ttf',
   'app/src/assets/fonts/Ndot-57-Aligned.otf',
@@ -137,10 +180,10 @@ self.addEventListener('fetch', event => {
   if (event.request.mode === 'navigate') {
     url.search = '';
   }
-  const normalizedRequest = new Request(url.toString(), { headers: event.request.headers });
+  const cacheKey = url.toString();
 
   event.respondWith(
-    caches.match(normalizedRequest).then(cachedResponse => {
+    caches.match(cacheKey, { ignoreSearch: event.request.mode === 'navigate' }).then(cachedResponse => {
       if (cachedResponse) {
         return cachedResponse;
       }
@@ -152,12 +195,15 @@ self.addEventListener('fetch', event => {
 
         const responseToCache = networkResponse.clone();
         caches.open(CACHE_NAME).then(cache => {
-          cache.put(normalizedRequest, responseToCache);
+          cache.put(cacheKey, responseToCache);
         });
 
         return networkResponse;
       }).catch(() => {
         if (event.request.mode === 'navigate') {
+          if (url.pathname.endsWith('/settings.html')) {
+            return caches.match(new URL('app/settings.html', BASE).toString());
+          }
           return caches.match(new URL('app/index.html', BASE).toString())
             || caches.match(new URL('index.html', BASE).toString());
         }

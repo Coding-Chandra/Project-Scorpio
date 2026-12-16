@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 420" width="880" height="420" role="img" aria-label="Notoz three visual themes: iOS Glisse Liquid Glass, Material You MD3E, and Nothing OS">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090a0e"/>
+      <stop offset="100%" stop-color="#0e1118"/>
+    </linearGradient>
+    <linearGradient id="glisseCard" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e273a"/>
+      <stop offset="100%" stop-color="#141824"/>
+    </linearGradient>
+    <linearGradient id="md3eCard" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#221e2e"/>
+      <stop offset="100%" stop-color="#16141f"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="880" height="420" rx="20" fill="url(#bgGrad)"/>
+
+  <!-- Theme 1: iOS Glisse -->
+  <rect x="36" y="38" width="252" height="344" rx="24" fill="url(#glisseCard)" stroke="#33415c" stroke-width="1.5"/>
+  <rect x="56" y="58" width="112" height="24" rx="12" fill="#38bdf8" fill-opacity="0.16" stroke="#38bdf8" stroke-opacity="0.4"/>
+  <text x="112" y="74" text-anchor="middle" fill="#7dd3fc" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="600">iOS + GLISSE</text>
+
+  <!-- Mini Note Card -->
+  <rect x="56" y="98" width="212" height="104" rx="16" fill="#232c40" fill-opacity="0.72" stroke="#475575" stroke-width="1"/>
+  <text x="72" y="124" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600">Liquid Glass UI</text>
+  <rect x="72" y="138" width="150" height="7" rx="3.5" fill="#4f5f82"/>
+  <rect x="72" y="153" width="120" height="7" rx="3.5" fill="#3f4d6b"/>
+  <text x="72" y="186" fill="#94a3b8" font-family="system-ui, -apple-system, sans-serif" font-size="10.5">Refractive pill &amp; lens</text>
+
+  <!-- Mini Glisse Uni Nav -->
+  <rect x="56" y="294" width="212" height="44" rx="22" fill="#1b2232" fill-opacity="0.9" stroke="#4b5a7a" stroke-width="1.2"/>
+  <rect x="122" y="290" width="80" height="52" rx="26" fill="#ffffff" fill-opacity="0.16" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.3"/>
+  <text x="90" y="320" text-anchor="middle" fill="#94a3b8" font-family="system-ui, -apple-system, sans-serif" font-size="10.5">Folders</text>
+  <text x="162" y="320" text-anchor="middle" fill="#60a5fa" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="700">Notes</text>
+  <text x="234" y="320" text-anchor="middle" fill="#94a3b8" font-family="system-ui, -apple-system, sans-serif" font-size="10.5">Settings</text>
+
+  <!-- Theme 2: Material You (MD3E) -->
+  <rect x="314" y="38" width="252" height="344" rx="24" fill="url(#md3eCard)" stroke="#3f3659" stroke-width="1.5"/>
+  <rect x="334" y="58" width="132" height="24" rx="12" fill="#a855f7" fill-opacity="0.18" stroke="#a855f7" stroke-opacity="0.4"/>
+  <text x="400" y="74" text-anchor="middle" fill="#d8b4fe" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="600">MATERIAL YOU</text>
+
+  <!-- Mini MD3E Note Card -->
+  <rect x="334" y="98" width="212" height="104" rx="20" fill="#292338" stroke="#463c61" stroke-width="1"/>
+  <text x="350" y="124" fill="#faf5ff" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600">Expressive Tonal</text>
+  <rect x="350" y="138" width="150" height="7" rx="3.5" fill="#5b4d7d"/>
+  <rect x="350" y="153" width="115" height="7" rx="3.5" fill="#493d66"/>
+  <text x="350" y="186" fill="#b8a8d9" font-family="system-ui, -apple-system, sans-serif" font-size="10.5">Dynamic color surfaces</text>
+
+  <!-- Mini MD3E Pill Bar -->
+  <rect x="334" y="294" width="212" height="44" rx="22" fill="#231e30" stroke="#3d3454" stroke-width="1"/>
+  <rect x="408" y="300" width="64" height="32" rx="16" fill="#7c3aed" fill-opacity="0.35"/>
+  <text x="370" y="320" text-anchor="middle" fill="#a79bbf" font-family="system-ui, -apple-system, sans-serif" font-size="10.5">Folders</text>
+  <text x="440" y="320" text-anchor="middle" fill="#e9d5ff" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="700">Notes</text>
+  <text x="510" y="320" text-anchor="middle" fill="#a79bbf" font-family="system-ui, -apple-system, sans-serif" font-size="10.5">Settings</text>
+
+  <!-- Theme 3: Nothing OS -->
+  <rect x="592" y="38" width="252" height="344" rx="24" fill="#101114" stroke="#2d3038" stroke-width="1.5"/>
+  <rect x="612" y="58" width="114" height="24" rx="12" fill="#ef4444" fill-opacity="0.16" stroke="#ef4444" stroke-opacity="0.42"/>
+  <text x="669" y="74" text-anchor="middle" fill="#fca5a5" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="600">NOTHING OS</text>
+
+  <!-- Mini Nothing Card -->
+  <rect x="612" y="98" width="212" height="104" rx="16" fill="#16181d" stroke="#2c303a" stroke-width="1"/>
+  <text x="628" y="124" fill="#ffffff" font-family="monospace" font-size="13.5" font-weight="700" letter-spacing="0.5">DOT MATRIX</text>
+  <rect x="628" y="138" width="144" height="7" rx="3.5" fill="#323640"/>
+  <rect x="628" y="153" width="112" height="7" rx="3.5" fill="#272a33"/>
+  <text x="628" y="186" fill="#ef4444" font-family="monospace" font-size="10.5">HIGH CONTRAST MONO</text>
+
+  <!-- Mini Nothing Nav -->
+  <rect x="612" y="294" width="212" height="44" rx="22" fill="#15171c" stroke="#2d313b" stroke-width="1"/>
+  <circle cx="718" cy="303" r="2.5" fill="#ef4444"/>
+  <text x="648" y="320" text-anchor="middle" fill="#8b909c" font-family="monospace" font-size="10">FOLDERS</text>
+  <text x="718" y="320" text-anchor="middle" fill="#ffffff" font-family="monospace" font-size="10.5" font-weight="700">NOTES</text>
+  <text x="788" y="320" text-anchor="middle" fill="#8b909c" font-family="monospace" font-size="10">CONFIG</text>
+</svg>

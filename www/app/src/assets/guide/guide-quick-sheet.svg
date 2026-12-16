@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" fill="none">
+  <rect width="640" height="340" rx="24" fill="#090a0e"/>
+  <rect x="206" y="14" width="228" height="312" rx="34" fill="#0e0f14" stroke="#2c2e3a" stroke-width="1.5"/>
+  <!-- Dimmed upper background -->
+  <rect x="222" y="34" width="196" height="58" rx="14" fill="#14151b"/>
+  <!-- Draggable Quick-Jump Bottom Sheet -->
+  <rect x="208" y="104" width="224" height="220" rx="26" fill="#1b1d24" stroke="#363948" stroke-width="1.2"/>
+  <rect x="302" y="114" width="36" height="4" rx="2" fill="#8e8e98" fill-opacity="0.65"/>
+  <rect x="224" y="128" width="76" height="10" rx="5" fill="#f5f5fa"/>
+  <rect x="374" y="125" width="42" height="16" rx="8" fill="#272a36"/>
+  <!-- Quick Action Chips -->
+  <rect x="224" y="150" width="60" height="22" rx="11" fill="#252834" stroke="#3c4052"/>
+  <rect x="290" y="150" width="52" height="22" rx="11" fill="#252834" stroke="#3c4052"/>
+  <rect x="348" y="150" width="56" height="22" rx="11" fill="#252834" stroke="#3c4052"/>
+  <!-- Recent Notes List -->
+  <rect x="224" y="184" width="66" height="5" rx="2.5" fill="#8e8e98"/>
+  <rect x="224" y="196" width="192" height="32" rx="12" fill="#242732" stroke="#ffd60a" stroke-opacity="0.55"/>
+  <rect x="234" y="209" width="84" height="6" rx="3" fill="#f5f5fa"/>
+  <rect x="364" y="209" width="42" height="6" rx="3" fill="#8e8e98"/>
+  <rect x="224" y="234" width="192" height="32" rx="12" fill="#161820" stroke="#2c2f3c"/>
+  <rect x="234" y="247" width="96" height="6" rx="3" fill="#cbcbd4"/>
+  <rect x="224" y="272" width="192" height="32" rx="12" fill="#161820" stroke="#2c2f3c"/>
+  <rect x="234" y="285" width="72" height="6" rx="3" fill="#cbcbd4"/>
+</svg>

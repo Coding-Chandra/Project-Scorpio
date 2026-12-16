@@ -326,16 +326,56 @@ export async function checkNativeUpdate() {
     }
     const web = await installedWebVersion();
 
+    // Also check recent GitHub Releases for standalone APK updates (e.g. v2.7.2 pushed without an OTA)
+    let newerApkRelease = null;
+    try {
+      const http = getPlugins().CapacitorHttp;
+      let releases = null;
+      const relUrl = `https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=6&t=${Date.now()}`;
+      if (http && typeof http.get === 'function') {
+        const r = await Promise.race([
+          http.get({ url: relUrl, headers: { 'Accept': 'application/vnd.github.v3+json' }, connectTimeout: 4000, readTimeout: 4000 }),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 4500))
+        ]);
+        if (r && r.status >= 200 && r.status < 300) {
+          releases = typeof r.data === 'string' ? JSON.parse(r.data) : r.data;
+        }
+      } else {
+        const r = await fetch(relUrl, { headers: { 'Accept': 'application/vnd.github.v3+json' } });
+        if (r.ok) releases = await r.json();
+      }
+      if (Array.isArray(releases)) {
+        for (const rel of releases) {
+          if (!rel || rel.draft || rel.tag_name === 'ota') continue;
+          const tagVer = String(rel.tag_name || '').replace(/^v/, '');
+          if (!/^\d+\.\d+\.\d+/.test(tagVer)) continue;
+          const apkAsset = Array.isArray(rel.assets)
+            ? rel.assets.find(a => /\.apk$/i.test(a.name || ''))
+            : null;
+          if (apkAsset && isNewer(tagVer, shell)) {
+            if (!newerApkRelease || isNewer(tagVer, newerApkRelease.version)) {
+              newerApkRelease = {
+                version: tagVer,
+                native: tagVer,
+                apkUrl: apkAsset.browser_download_url,
+                changelog: normalizeChangelog(rel.body),
+              };
+            }
+          }
+        }
+      }
+    } catch (_) {}
+
     // Strict native compatibility gate: older shells (e.g. 2.5.xxx) must upgrade APK when required
     // and never receive incompatible OTA zip URLs.
     const requiredNative = latest.minNative || latest.native;
     const shellMajorMinor = String(shell || '').replace(/^v/, '').split('.').slice(0, 2).join('.');
     const targetMajorMinor = latest.majorMinor || String(latest.version || '').replace(/^v/, '').split('.').slice(0, 2).join('.');
     const majorMinorMismatch = Boolean(shellMajorMinor && targetMajorMinor && shellMajorMinor !== targetMajorMinor && isNewer(targetMajorMinor + '.0', shellMajorMinor + '.0'));
-    needsFullApk = Boolean((requiredNative && isNewer(requiredNative, shell)) || majorMinorMismatch);
+    needsFullApk = Boolean(newerApkRelease || (requiredNative && isNewer(requiredNative, shell)) || majorMinorMismatch);
     updateAvailable = needsFullApk || isNewer(latest.version, web);
     pending = needsFullApk
-      ? { ...latest, url: null, checksum: null }
+      ? { ...(newerApkRelease || latest), url: null, checksum: null }
       : latest;
 
     window.__nativeUpdate = { updateAvailable, needsFullApk, pending };
