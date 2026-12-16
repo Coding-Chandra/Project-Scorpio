@@ -3699,6 +3699,7 @@ app.toggleNoteSelection = function (noteId) {
 };
 
 app.updateMultiSelectUI = function () {
+    document.body.classList.toggle('multi-select-active', Boolean(this.ui.multiSelect));
     const bar = document.getElementById('multiSelectBar');
     const label = document.getElementById('selectedCountLabel');
     if (!this.ui.multiSelect) {

@@ -763,6 +763,25 @@ html[data-ui="nothing"][data-theme="light"] .exp-uni-folder-new-note {
   }
 }
 
+/* Smoothly slide Uni Nav & Search Bar downward when multi-select is active */
+@media (max-width: 1024px) {
+  #notes-list-pane .list-header {
+    transition:
+      transform 0.34s var(--exp-spring, cubic-bezier(0.22, 1.24, 0.36, 1)),
+      opacity 0.22s ease,
+      left 0.36s var(--exp-spring, cubic-bezier(0.22, 1.24, 0.36, 1)),
+      bottom 0.36s var(--exp-spring, cubic-bezier(0.22, 1.24, 0.36, 1));
+  }
+
+  body.multi-select-active .exp-uni-nav,
+  body.multi-select-active .exp-uni-folder-new-note,
+  body.multi-select-active #notes-list-pane .list-header {
+    transform: translate3d(0, 120px, 0) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+}
+
 /* Performance Controls (Settings -> Accessibility) */
 html[data-perf-no-anim="true"] *,
 html[data-perf-no-anim="true"] *::before,

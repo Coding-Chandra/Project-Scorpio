@@ -289,6 +289,11 @@
     const originalToggleMultiSelect = app.toggleMultiSelect;
     app.toggleMultiSelect = function (...args) {
         originalToggleMultiSelect.apply(this, args);
+        const editBtn = document.getElementById('editNotesBtn');
+        if (editBtn) {
+            editBtn.title = this.ui.multiSelect ? 'Done selecting' : 'Sort, view, and selection options';
+            editBtn.setAttribute('aria-label', editBtn.title);
+        }
         if (!this.ui.multiSelect) updateTriggerIcons();
     };
 
@@ -307,9 +312,15 @@
         if (this.ui.isMobile && this.ui.mobileView === 'notes') {
             const editBtn = document.getElementById('editNotesBtn');
             if (editBtn) {
-                editBtn.title = 'Sort, view, and selection options';
-                editBtn.setAttribute('aria-label', 'Sort, view, and selection options');
-                editBtn.onclick = (ev) => app.openViewOptionsMenu(ev, 'notes');
+                editBtn.title = this.ui.multiSelect ? 'Done selecting' : 'Sort, view, and selection options';
+                editBtn.setAttribute('aria-label', editBtn.title);
+                editBtn.onclick = (ev) => {
+                    if (app.ui.multiSelect) {
+                        app.toggleMultiSelect();
+                        return;
+                    }
+                    app.openViewOptionsMenu(ev, 'notes');
+                };
                 updateTriggerIcons();
             }
         }
