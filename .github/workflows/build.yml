@@ -42,15 +42,14 @@ jobs:
       # Rolling "ota" release holds the latest zip + latest.json.
       # latest.json URL: https://github.com/<you>/<repo>/releases/download/ota/latest.json
       - name: Publish OTA release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ota
-          name: OTA (rolling) - v${{ steps.v.outputs.version }}
-          body: ${{ steps.meta.outputs.manifest }}
-          files: ota-out/*
-          draft: false
-          prerelease: false
-          make_latest: false
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ZIP_FILE="ota-out/notoz-${{ steps.v.outputs.version }}.zip"
+          test -f "$ZIP_FILE"
+          test -f "ota-out/latest.json"
+          gh release upload ota "$ZIP_FILE" ota-out/latest.json --clobber
+          gh release edit ota --title "OTA (rolling) - v${{ steps.v.outputs.version }}" --notes '${{ steps.meta.outputs.manifest }}'
 
   apk:
     # tag v* -> full native build (plugin / permission / Capacitor changes)
