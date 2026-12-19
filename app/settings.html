@@ -262,8 +262,9 @@
                 <div class="row clickable mobile-settings-entry" role="button" tabindex="0" aria-controls="mobile-navigation-page" aria-expanded="false" onclick="openMobileSettingsPage('navigation')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMobileSettingsPage('navigation');}">
                     <span class="label settings-feature-label">
                         <svg class="settings-feature-icon" viewBox="0 0 24 24" aria-hidden="true">
-                            <rect x="4" y="14" width="16" height="6" rx="3"/>
-                            <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+                            <rect x="7.2" y="4.2" width="9.6" height="15.6" rx="2.8"/>
+                            <path d="M7.2 7.4H5.6a2 2 0 0 0-2 2v5.2a2 2 0 0 0 2 2h1.6"/>
+                            <path d="M16.8 7.4h1.6a2 2 0 0 1 2 2v5.2a2 2 0 0 1-2 2h-1.6"/>
                         </svg>
                         Navigation &amp; Motion
                     </span>
@@ -383,7 +384,10 @@
                 </div>
                 <div class="settings-group">
                     <div class="row">
-                        <span class="label settings-feature-label">All notifications</span>
+                        <div>
+                            <span class="label settings-feature-label">All notifications</span>
+                            <p class="developer-setting-hint">Master switch for all in-app alerts and pop-ups.</p>
+                        </div>
                         <div style="display:flex; align-items:center; gap:10px;">
                             <span id="notificationRowStatus" class="value" style="font-size:14px;" hidden>Loading...</span>
                             <button id="notificationRowToggle" type="button" class="notifToggle" role="switch" aria-label="All notifications" aria-checked="true" data-checked="true" onclick="toggleAppNotifications()">
@@ -391,25 +395,55 @@
                             </button>
                         </div>
                     </div>
+                </div>
+
+                <div class="section-title">ALERT TYPES</div>
+                <div class="settings-group">
                     <div class="row">
-                        <span class="label settings-feature-label">Information</span>
+                        <div>
+                            <span class="label settings-feature-label">Information</span>
+                            <p class="developer-setting-hint">Sync status, offline mode, and account session notices.</p>
+                        </div>
                         <button type="button" class="notifToggle notification-type-toggle" data-notification-type="info" role="switch" aria-label="Information notifications" aria-checked="true" data-checked="true" onclick="toggleNotificationType('info', event)"><span class="notifThumb"></span></button>
                     </div>
                     <div class="row">
-                        <span class="label settings-feature-label">Success</span>
+                        <div>
+                            <span class="label settings-feature-label">Success</span>
+                            <p class="developer-setting-hint">Completed note saves, exports, backups, and OTA updates.</p>
+                        </div>
                         <button type="button" class="notifToggle notification-type-toggle" data-notification-type="success" role="switch" aria-label="Success notifications" aria-checked="true" data-checked="true" onclick="toggleNotificationType('success', event)"><span class="notifThumb"></span></button>
                     </div>
                     <div class="row">
-                        <span class="label settings-feature-label">Warnings</span>
+                        <div>
+                            <span class="label settings-feature-label">Warnings</span>
+                            <p class="developer-setting-hint">Stale build reminders, storage limits, and sync conflicts.</p>
+                        </div>
                         <button type="button" class="notifToggle notification-type-toggle" data-notification-type="warning" role="switch" aria-label="Warning notifications" aria-checked="true" data-checked="true" onclick="toggleNotificationType('warning', event)"><span class="notifThumb"></span></button>
                     </div>
                     <div class="row">
-                        <span class="label settings-feature-label">Errors</span>
+                        <div>
+                            <span class="label settings-feature-label">Errors</span>
+                            <p class="developer-setting-hint">Failed cloud syncs, PIN failures, and network errors.</p>
+                        </div>
                         <button type="button" class="notifToggle notification-type-toggle" data-notification-type="error" role="switch" aria-label="Error notifications" aria-checked="true" data-checked="true" onclick="toggleNotificationType('error', event)"><span class="notifThumb"></span></button>
                     </div>
+                </div>
+
+                <div class="section-title">FEATURES &amp; UPDATES</div>
+                <div class="settings-group">
                     <div class="row">
-                        <span class="label settings-feature-label">Locked Folder notifications</span>
+                        <div>
+                            <span class="label settings-feature-label">Locked Folder notifications</span>
+                            <p class="developer-setting-hint">PIN unlocks, biometric prompts, and failed unlock alerts.</p>
+                        </div>
                         <button type="button" class="notifToggle locked-folder-notif-toggle" data-locked-folder-notifications role="switch" aria-label="Locked Folder notifications" aria-checked="true" data-checked="true" onclick="toggleLockedFolderNotifications(event)"><span class="notifThumb"></span></button>
+                    </div>
+                    <div class="row">
+                        <div>
+                            <span class="label settings-feature-label">Update &amp; Stale-Build Pop-ups</span>
+                            <p class="developer-setting-hint">Show a pop-up when a new release is ready or your build is over 30 days old.</p>
+                        </div>
+                        <button id="mobile-update-popups-toggle" type="button" class="notifToggle" role="switch" aria-label="Update and Stale-Build Pop-ups" aria-checked="true" data-checked="true" onclick="toggleSettingsSwitch('notozApp_update_popups_enabled', event, true)"><span class="notifThumb"></span></button>
                     </div>
                 </div>
             </section>
@@ -509,6 +543,17 @@
                 </div>
                 <div class="settings-group">
                     <div class="row">
+                        <div>
+                            <span class="label">Layout Mode</span>
+                            <p class="developer-setting-hint">Auto uses Tablet on touchscreens; choose Tablet or Desktop to override.</p>
+                        </div>
+                        <select id="mobile-layout-mode-select" class="settings-select" aria-label="Layout Mode" onchange="setLayoutMode(this.value)">
+                            <option value="auto">Auto</option>
+                            <option value="tablet">Tablet</option>
+                            <option value="desktop">Desktop</option>
+                        </select>
+                    </div>
+                    <div class="row" id="mobile-uni-nav-row">
                         <div>
                             <span class="label">Universal Bottom Nav Bar <span class="exp-badge">EXP</span></span>
                             <p class="developer-setting-hint">Persistent bottom navigation bar for Folders, Notes, and Settings on mobile.</p>
@@ -884,6 +929,7 @@
                     { key: "notozApp_perf_no_blur", ids: ["mobile-perf-no-blur-toggle", "desktop-perf-no-blur-toggle"], defaultOn: false },
                     { key: "notozApp_perf_no_shadow", ids: ["mobile-perf-no-shadow-toggle", "desktop-perf-no-shadow-toggle"], defaultOn: false },
                     { key: "notozApp_onscreen_toolkit", ids: ["mobile-onscreen-toolkit-toggle", "desktop-onscreen-toolkit-toggle"], defaultOn: false },
+                    { key: "notozApp_update_popups_enabled", ids: ["mobile-update-popups-toggle", "desktop-update-popups-toggle"], defaultOn: true },
                 ];
                 switchMap.forEach(({ key, ids, defaultOn }) => {
                     const on = window.NotozSettingsStore
@@ -905,6 +951,29 @@
                     const sel = document.getElementById(id);
                     if (sel) sel.value = styleVal;
                 });
+
+                const layoutMode = window.NotozSettingsStore
+                    ? window.NotozSettingsStore.get("notozApp_layout_mode", "auto")
+                    : (localStorage.getItem("notozApp_layout_mode") || "auto");
+                ["mobile-layout-mode-select", "desktop-layout-mode-select"].forEach((id) => {
+                    const sel = document.getElementById(id);
+                    if (sel) sel.value = layoutMode;
+                });
+                const hideUniNavRow = layoutMode === "desktop";
+                ["mobile-uni-nav-row", "desktop-uni-nav-row"].forEach((id) => {
+                    const row = document.getElementById(id);
+                    if (row) row.hidden = hideUniNavRow;
+                });
+            }
+
+            function setLayoutMode(mode) {
+                const next = ["auto", "tablet", "desktop"].includes(mode) ? mode : "auto";
+                if (window.NotozSettingsStore) {
+                    window.NotozSettingsStore.set("notozApp_layout_mode", next);
+                } else {
+                    try { localStorage.setItem("notozApp_layout_mode", next); } catch (_) {}
+                }
+                syncCustomSettingsControls();
             }
 
             function toggleSettingsSwitch(key, event, defaultOn = false) {
@@ -1194,7 +1263,7 @@
             });
             window.addEventListener("developer-options-unlocked", () => {
                 syncDeveloperOptionsUI(true);
-                if (window.matchMedia("(min-width: 900px)").matches) {
+                if (window.matchMedia("(min-width: 768px)").matches) {
                     window.openDesktopSettingsSection?.("developer-options");
                 } else {
                     openMobileSettingsPage("developer-options");
@@ -1253,7 +1322,7 @@
                         document.getElementById("mobile-locked-folder-page"),
                         ...document.querySelectorAll('[id^="mobile-developer-"][id$="-page"]'),
                     ].some((page) => page && !page.hidden) &&
-                    !window.matchMedia("(min-width: 900px)").matches
+                    !window.matchMedia("(min-width: 768px)").matches
                 ) {
                     const activeDevSubpage = Array.from(
                         document.querySelectorAll('[id^="mobile-developer-"][id$="-page"]'),
@@ -1317,7 +1386,7 @@
                             <span>Locked Folder</span>
                         </button>
                         <button class="desktop-settings-item" data-section="navigation" data-kind="native">
-                            <svg class="settings-item-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="14" width="16" height="6" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                            <svg class="settings-item-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3.5 12.1 8.4 17 10 12.1 11.6 10.5 16.5 8.9 11.6 4 10 8.9 8.4Z"/><path d="M18 4.2v3.2M16.4 5.8h3.2"/><circle cx="18.2" cy="17.2" r="1.4"/></svg>
                             <span>Navigation &amp; Motion</span>
                         </button>
                         <button class="desktop-settings-item" data-section="accessibility" data-kind="native">
@@ -1331,6 +1400,7 @@
                         <button class="desktop-settings-item" data-section="updates" data-kind="native">
                             <svg class="settings-item-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0 1 4"/><path d="M20 5v6h-6"/></svg>
                             <span>Updates</span>
+                            <span class="settings-update-dot" aria-label="Update available"></span>
                         </button>
                     </div>
 
@@ -1391,7 +1461,10 @@
 
                             <div class="settings-group">
                                 <div class="row">
-                                    <span class="label">All notifications</span>
+                                    <div>
+                                        <span class="label">All notifications</span>
+                                        <p class="developer-setting-hint">Master switch for all in-app alerts and pop-ups.</p>
+                                    </div>
                                     <div style="display:flex; align-items:center; gap:10px;">
                                         <span id="desktop-notification-status" class="value" style="font-size:14px;" hidden>Loading...</span>
                                         <button id="desktop-notification-toggle" type="button" class="notifToggle" role="switch" aria-label="All notifications" aria-checked="true" data-checked="true" onclick="toggleDesktopAppNotifications()">
@@ -1399,25 +1472,55 @@
                                         </button>
                                     </div>
                                 </div>
+                            </div>
+
+                            <div class="section-title">ALERT TYPES</div>
+                            <div class="settings-group">
                                 <div class="row">
-                                    <span class="label">Information</span>
+                                    <div>
+                                        <span class="label">Information</span>
+                                        <p class="developer-setting-hint">Sync status, offline mode, and account session notices.</p>
+                                    </div>
                                     <button type="button" class="notifToggle notification-type-toggle" data-notification-type="info" role="switch" aria-label="Information notifications" aria-checked="true" data-checked="true" onclick="toggleNotificationType('info', event)"><span class="notifThumb"></span></button>
                                 </div>
                                 <div class="row">
-                                    <span class="label">Success</span>
+                                    <div>
+                                        <span class="label">Success</span>
+                                        <p class="developer-setting-hint">Completed note saves, exports, backups, and OTA updates.</p>
+                                    </div>
                                     <button type="button" class="notifToggle notification-type-toggle" data-notification-type="success" role="switch" aria-label="Success notifications" aria-checked="true" data-checked="true" onclick="toggleNotificationType('success', event)"><span class="notifThumb"></span></button>
                                 </div>
                                 <div class="row">
-                                    <span class="label">Warnings</span>
+                                    <div>
+                                        <span class="label">Warnings</span>
+                                        <p class="developer-setting-hint">Stale build reminders, storage limits, and sync conflicts.</p>
+                                    </div>
                                     <button type="button" class="notifToggle notification-type-toggle" data-notification-type="warning" role="switch" aria-label="Warning notifications" aria-checked="true" data-checked="true" onclick="toggleNotificationType('warning', event)"><span class="notifThumb"></span></button>
                                 </div>
                                 <div class="row">
-                                    <span class="label">Errors</span>
+                                    <div>
+                                        <span class="label">Errors</span>
+                                        <p class="developer-setting-hint">Failed cloud syncs, PIN failures, and network errors.</p>
+                                    </div>
                                     <button type="button" class="notifToggle notification-type-toggle" data-notification-type="error" role="switch" aria-label="Error notifications" aria-checked="true" data-checked="true" onclick="toggleNotificationType('error', event)"><span class="notifThumb"></span></button>
                                 </div>
+                            </div>
+
+                            <div class="section-title">FEATURES &amp; UPDATES</div>
+                            <div class="settings-group">
                                 <div class="row">
-                                    <span class="label">Locked Folder notifications</span>
+                                    <div>
+                                        <span class="label">Locked Folder notifications</span>
+                                        <p class="developer-setting-hint">PIN unlocks, biometric prompts, and failed unlock alerts.</p>
+                                    </div>
                                     <button type="button" class="notifToggle locked-folder-notif-toggle" data-locked-folder-notifications role="switch" aria-label="Locked Folder notifications" aria-checked="true" data-checked="true" onclick="toggleLockedFolderNotifications(event)"><span class="notifThumb"></span></button>
+                                </div>
+                                <div class="row">
+                                    <div>
+                                        <span class="label">Update &amp; Stale-Build Pop-ups</span>
+                                        <p class="developer-setting-hint">Show a pop-up when a new release is ready or your build is over 30 days old.</p>
+                                    </div>
+                                    <button id="desktop-update-popups-toggle" type="button" class="notifToggle" role="switch" aria-label="Update and Stale-Build Pop-ups" aria-checked="true" data-checked="true" onclick="toggleSettingsSwitch('notozApp_update_popups_enabled', event, true)"><span class="notifThumb"></span></button>
                                 </div>
                             </div>
                         </section>
@@ -1486,13 +1589,24 @@
                         <section class="desktop-native-section" data-native-section="navigation">
                             <div class="desktop-sub-intro">
                                 <h2>Navigation &amp; Motion</h2>
-                                <p>Configure mobile bottom navigation and voice dictation animations.</p>
+                                <p>Choose workspace layout mode, mobile bottom navigation, and dictation animations.</p>
                             </div>
                             <div class="settings-group">
                                 <div class="row">
                                     <div>
-                                        <span class="label">Universal Bottom Nav Bar <span class="exp-badge">EXP</span></span>
-                                        <p class="developer-setting-hint">Persistent bottom navigation bar for Folders, Notes, and Settings on mobile.</p>
+                                        <span class="label">Layout Mode</span>
+                                        <p class="developer-setting-hint">Auto uses Tablet on touchscreens; choose Tablet or Desktop to override.</p>
+                                    </div>
+                                    <select id="desktop-layout-mode-select" class="settings-select" aria-label="Layout Mode" onchange="setLayoutMode(this.value)">
+                                        <option value="auto">Auto</option>
+                                        <option value="tablet">Tablet</option>
+                                        <option value="desktop">Desktop</option>
+                                    </select>
+                                </div>
+                                <div class="row" id="desktop-uni-nav-row">
+                                    <div>
+                                        <span class="label">Universal Bottom Nav Bar (Tablet) <span class="exp-badge">EXP</span></span>
+                                        <p class="developer-setting-hint">Floating bottom navigation bar for Folders, Notes, and Profile in Tablet mode.</p>
                                     </div>
                                     <button id="desktop-uni-nav-toggle" type="button" class="notifToggle" role="switch" aria-label="Universal Bottom Nav Bar" aria-checked="true" data-checked="true" onclick="toggleSettingsSwitch('notozApp_exp_uni_nav', event, true)">
                                         <span class="notifThumb"></span>
@@ -1528,7 +1642,7 @@
                             <div class="settings-group">
                                 <div class="row">
                                     <div>
-                                        <span class="label">Quick Folder Switcher <span class="exp-badge">EXP</span></span>
+                                        <span class="label">Quick Folder Switcher (Mobile) <span class="exp-badge">EXP</span></span>
                                         <p class="developer-setting-hint">Tap the folder title pill on mobile to pull down a quick folder switcher.</p>
                                     </div>
                                     <button id="desktop-quick-folder-toggle" type="button" class="notifToggle" role="switch" aria-label="Quick Folder Switcher" aria-checked="false" data-checked="false" onclick="toggleSettingsSwitch('notozApp_exp_folder_switcher', event)">
@@ -1537,7 +1651,7 @@
                                 </div>
                                 <div class="row">
                                     <div>
-                                        <span class="label">Quick-Jump Sheet <span class="exp-badge">EXP</span></span>
+                                        <span class="label">Quick-Jump Sheet (Mobile) <span class="exp-badge">EXP</span></span>
                                         <p class="developer-setting-hint">Long-press the Universal Bottom Nav Bar to open recent notes and folders.</p>
                                     </div>
                                     <button id="desktop-quick-jump-toggle" type="button" class="notifToggle" role="switch" aria-label="Quick-Jump Sheet" aria-checked="false" data-checked="false" onclick="toggleSettingsSwitch('notozApp_exp_quick_jump', event)">
@@ -2117,7 +2231,7 @@
                     ],
                     navigation: [
                         "Navigation & Motion",
-                        "Configure mobile bottom navigation and mic wave animations.",
+                        "Choose workspace layout mode, mobile navigation, and dictation animations.",
                     ],
                     accessibility: [
                         "Accessibility",
@@ -2148,7 +2262,7 @@
                     guide: ["User Guide", "Visual walkthrough of Notoz features, gestures, and themes."],
                 };
 
-                const isDesktop = () => window.matchMedia("(min-width: 900px)").matches;
+                const isDesktop = () => window.matchMedia("(min-width: 768px)").matches;
 
                 function currentResponse() {
                     if (typeof getSecurityMonitorStatus !== "function") return "notify";
@@ -2467,7 +2581,7 @@
                 // shell was hidden, so load the active section now.
                 (function watchDesktopBreakpoint() {
                     if (!window.matchMedia) return;
-                    const mq = window.matchMedia("(min-width: 900px)");
+                    const mq = window.matchMedia("(min-width: 768px)");
                     const onChange = () => {
                         if (!mq.matches) return;
                         const active = items.find((item) =>
@@ -2515,5 +2629,7 @@
         <script src="./src/js/hfr-components.js"></script>
         <script src="../capacitor-bridge.js"></script>
         <script src="./src/js/switch-to-android-notification.js" defer></script>
+        <script src="./src/js/main-update-prompt.js" defer></script>
+        <script src="./src/js/onscreen-toolkit.js" defer></script>
     </body>
 </html>

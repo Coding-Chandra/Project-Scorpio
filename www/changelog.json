@@ -1,5 +1,18 @@
 [
   {
+    "version": "2.7.40",
+    "date": "2026-12-20",
+    "highlights": [
+      "Added unified Layout Mode (Auto / Tablet / Desktop) with touch-first (pointer: coarse) tablet detection, live dock/undock reactivity, and editor state preservation",
+      "Polished Tablet UI: centered Universal Bottom Nav Bar, aligned 420px Search bar & 46x46px collapsed dock circles without left-jump or multi-select shift, multi-column folder/note grids, and top scroll-fade under header",
+      "Lowered Settings dual-pane breakpoint to 768px for portrait tablets, fixed right-edge & sidebar clipping, refined heading weights, and updated Navigation & Motion icons (Sparkle on PC, Tabs on Mobile)",
+      "Categorized Notifications into General, Alert Types, and Features & Updates with per-feature descriptions and an Update & Stale-Build Pop-ups toggle",
+      "Shared the Update & Stale-Build pop-up modal with Settings (triggers immediately when an update is available) and added a live update indicator dot in PC Settings",
+      "Upgraded On-Screen QA Toolkit: theme-matched across iOS, Glisse, MD3E, and Nothing OS, enabled in Settings, Mini horizontal strip mode, pill-to-panel morphing, liquid curve/wave drag physics, working Pop-ups triggers, and expanded DOM inspection tools",
+      "Fixed broken Profile avatar placeholder, fixed Profile sheet footer logo path and enlarged footer logo/text, and added dark-mode MD3E/Nothing SVG tinting to User Guide while keeping dark SVGs in Light Mode"
+    ]
+  },
+  {
     "version": "2.7.16",
     "date": "2026-12-17",
     "highlights": [

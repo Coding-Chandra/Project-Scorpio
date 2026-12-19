@@ -8,9 +8,10 @@
 
 .mobile-nav-title.exp-folder-switcher-pill {
   display: inline-flex;
+  flex-direction: row !important;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
@@ -320,11 +321,12 @@ body.exp-sheet-open #app {
    ============================================================================ */
 .exp-uni-nav {
   position: fixed;
-  left: 14px;
+  left: max(14px, calc(50% - 210px));
+  right: auto;
   bottom: max(10px, env(safe-area-inset-bottom, 10px));
   z-index: 10040;
   width: min(420px, calc(100% - 28px));
-  height: 58px;
+  height: 60px;
   padding: 5px 6px;
   display: flex;
   align-items: center;
@@ -546,8 +548,8 @@ html:root[data-ui="ios"][data-ios-glisse="true"][data-theme="light"] .exp-uni-na
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: 6px 10px;
+  gap: 2px;
+  padding: 4px 8px;
   font-size: 10px;
   font-weight: 600;
   white-space: nowrap;
@@ -568,8 +570,8 @@ html:root[data-ui="ios"][data-ios-glisse="true"][data-theme="light"] .exp-uni-na
 }
 
 .exp-uni-nav-btn svg {
-  width: 21px;
-  height: 21px;
+  width: 20px;
+  height: 20px;
   flex-shrink: 0;
   fill: none;
   stroke: currentColor;
@@ -696,19 +698,29 @@ html[data-ui="nothing"][data-theme="light"] .exp-uni-folder-new-note {
 /* Scrolled / Collapsed state:
    Notes view:   [ (icon) ] [ (search pill) ] [ (+) ]
    Folders view: [ (icon) ]     (empty)       [ (circular new folder) ] */
-@media (max-width: 1024px) {
   body.exp-uni-nav-active #sidebar .sidebar-actions,
   body.exp-uni-nav-active #sidebar .new-folder-btn {
     display: none !important;
   }
 
   body.exp-uni-nav-active #notes-list-pane .list-header {
-    bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
-    transition: left 0.36s var(--exp-spring), bottom 0.36s var(--exp-spring);
+    left: 50% !important;
+    right: auto !important;
+    margin-inline: 0 !important;
+    width: min(420px, calc(100% - 28px)) !important;
+    transform: translate3d(-50%, 0, 0);
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
+    transition:
+      transform 0.36s var(--exp-spring),
+      width 0.36s var(--exp-spring),
+      bottom 0.36s var(--exp-spring),
+      opacity 0.22s ease;
   }
 
   body.exp-uni-nav-active #notes-list-pane .notes-scroll-area {
     padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0px, rgba(0, 0, 0, 0.35) 18px, rgba(0, 0, 0, 0.85) 38px, #000 56px);
+    mask-image: linear-gradient(to bottom, transparent 0px, rgba(0, 0, 0, 0.35) 18px, rgba(0, 0, 0, 0.85) 38px, #000 56px);
   }
 
   body.exp-uni-nav-active #sidebar .folder-list {
@@ -716,9 +728,10 @@ html[data-ui="nothing"][data-theme="light"] .exp-uni-folder-new-note {
   }
 
   body.exp-uni-nav-active.exp-uni-nav-collapsed .exp-uni-nav {
-    left: 14px;
-    width: 42px;
-    height: 42px;
+    left: max(14px, calc(50% - 210px));
+    right: auto;
+    width: 46px;
+    height: 46px;
     padding: 4px;
     gap: 0;
   }
@@ -749,8 +762,11 @@ html[data-ui="nothing"][data-theme="light"] .exp-uni-folder-new-note {
   }
 
   body.exp-uni-nav-active.exp-uni-nav-collapsed #notes-list-pane .list-header {
-    left: 64px !important;
-    right: 14px !important;
+    left: 50% !important;
+    right: auto !important;
+    margin-inline: 0 !important;
+    width: calc(min(420px, 100% - 28px) - 54px) !important;
+    transform: translate3d(calc(-50% + 27px), 0, 0);
     bottom: max(10px, env(safe-area-inset-bottom, 10px)) !important;
   }
 
@@ -795,11 +811,11 @@ html[data-ui="nothing"][data-theme="light"] .exp-uni-folder-new-note {
   }
 
   body.exp-uni-nav-active.exp-uni-nav-collapsed .exp-uni-folder-new-note {
-    left: calc(100% - 56px);
+    left: min(calc(100% - 60px), calc(50% + 164px));
     bottom: max(10px, env(safe-area-inset-bottom, 10px));
     transform: translate3d(0, 0, 0);
-    width: 42px;
-    height: 42px;
+    width: 46px;
+    height: 46px;
     padding: 0;
     gap: 0;
   }
@@ -809,26 +825,46 @@ html[data-ui="nothing"][data-theme="light"] .exp-uni-folder-new-note {
     width: 0;
     overflow: hidden;
   }
-}
+
+  @media (min-width: 640px) and (max-width: 1024px) {
+    #notes-list-pane .mobile-nav-bar .mobile-nav-title {
+      max-width: 320px;
+      margin-inline: auto;
+    }
+  }
+
+  html[data-layout="tablet"] #notes-list-pane .mobile-nav-bar .mobile-nav-title {
+    max-width: 320px;
+    margin-inline: auto;
+  }
 
 /* Smoothly slide Uni Nav & Search Bar downward when multi-select is active */
-@media (max-width: 1024px) {
-  #notes-list-pane .list-header {
+  body.exp-uni-nav-active #notes-list-pane .list-header {
     transition:
       transform 0.34s var(--exp-spring, cubic-bezier(0.22, 1.24, 0.36, 1)),
       opacity 0.22s ease,
-      left 0.36s var(--exp-spring, cubic-bezier(0.22, 1.24, 0.36, 1)),
+      width 0.36s var(--exp-spring, cubic-bezier(0.22, 1.24, 0.36, 1)),
       bottom 0.36s var(--exp-spring, cubic-bezier(0.22, 1.24, 0.36, 1));
   }
 
   body.multi-select-active .exp-uni-nav,
-  body.multi-select-active .exp-uni-folder-new-note,
-  body.multi-select-active #notes-list-pane .list-header {
+  body.multi-select-active .exp-uni-folder-new-note {
     transform: translate3d(0, 120px, 0) !important;
     opacity: 0 !important;
     pointer-events: none !important;
   }
-}
+
+  body.exp-uni-nav-active.multi-select-active #notes-list-pane .list-header {
+    transform: translate3d(-50%, 120px, 0) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  body.exp-uni-nav-active.exp-uni-nav-collapsed.multi-select-active #notes-list-pane .list-header {
+    transform: translate3d(calc(-50% + 27px), 120px, 0) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
 
 /* Keep "Press back again to exit" toast above the Universal Bottom Nav Bar */
 #mtExitToast {
@@ -957,13 +993,19 @@ body.exp-uni-nav-active #mtExitToast {
 }
 
 .exp-account-version {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
   text-align: center;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-dim, #8e8e98);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-main, #f2f2f7);
+  opacity: 0.78;
   font-variant-numeric: slashed-zero;
   font-feature-settings: "zero" 1;
-  padding-bottom: 2px;
+  padding: 4px 0 2px;
 }
 
 /* Performance Controls (Settings -> Accessibility) */

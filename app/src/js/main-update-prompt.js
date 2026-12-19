@@ -6,8 +6,9 @@
 (function () {
     'use strict';
 
+    if (window.self !== window.top) return;
+
     const MANIFEST_URL = 'https://github.com/Coding-Chandra/Project-Scorpio/releases/download/ota/latest.json';
-    const DISMISS_VER_KEY = 'notozApp_update_prompt_dismissed_ver';
     const DISMISS_STALE_KEY = 'notozApp_stale_prompt_dismissed_at';
     const STALE_DAYS = 30;
     const STALE_SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -158,6 +159,39 @@
                 background: color-mix(in srgb, var(--text-main, #ffffff) 10%, transparent);
                 color: var(--text-main, #ffffff);
             }
+            /* MD3E theme alignment */
+            html[data-ui="md3e"] .notoz-upd-card {
+                border-radius: 28px;
+                border: none;
+                background: color-mix(in srgb, rgb(var(--md-seed, 103, 80, 164)) 12%, var(--bg-main, #1c1b1f));
+                font-family: "Google Sans", "Inter", system-ui, sans-serif;
+            }
+            html[data-ui="md3e"] .notoz-upd-btn {
+                border-radius: 999px;
+            }
+            html[data-ui="md3e"] .notoz-upd-btn-primary {
+                background: rgb(var(--md-seed, 103, 80, 164));
+            }
+            /* Nothing OS theme alignment */
+            html[data-ui="nothing"] .notoz-upd-card {
+                border-radius: 18px;
+                border: 1px dashed var(--sep, rgba(128, 128, 128, 0.35));
+            }
+            html[data-ui="nothing"] .notoz-upd-title {
+                font-family: "NType82", "Space Mono", ui-monospace, monospace;
+            }
+            html[data-ui="nothing"] .notoz-upd-btn-primary {
+                background: #d71921;
+            }
+            /* Glisse iOS Liquid Glass alignment */
+            html[data-ui="ios"][data-ios-glisse="true"] .notoz-upd-card {
+                background: color-mix(in srgb, var(--bg-secondary, #1c1c1e) 68%, transparent);
+                backdrop-filter: blur(28px) saturate(180%);
+                -webkit-backdrop-filter: blur(28px) saturate(180%);
+                box-shadow:
+                    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+                    0 24px 60px rgba(0, 0, 0, 0.42);
+            }
         `;
         document.head.appendChild(style);
     }
@@ -214,8 +248,7 @@
         const closeModal = () => {
             modal.classList.remove('open');
             try {
-                if (hasNewer) localStorage.setItem(DISMISS_VER_KEY, remoteVer);
-                if (isStale) localStorage.setItem(DISMISS_STALE_KEY, String(Date.now()));
+                if (isStale && !hasNewer) localStorage.setItem(DISMISS_STALE_KEY, String(Date.now()));
             } catch (_) {}
             setTimeout(() => {
                 if (!modal.classList.contains('open')) modal.remove();
@@ -235,10 +268,17 @@
         document.body.appendChild(modal);
         modal.querySelector('#notozUpdOpenBtn')?.addEventListener('click', () => {
             closeModal();
-            if (typeof window.navigateToSettings === 'function') {
+            if (/\/settings\.html$/i.test(window.location.pathname)) {
+                window.openMobileSettingsPage?.('updates');
+                window.openDesktopSettingsSection?.('updates');
+                setTimeout(() => {
+                    document.getElementById('checkUpdateBtn')?.click();
+                    document.getElementById('desktopCheckUpdateBtn')?.click();
+                }, 120);
+            } else if (typeof window.navigateToSettings === 'function') {
                 window.navigateToSettings();
             } else {
-                window.location.href = './settings.html';
+                window.location.href = './settings.html?section=updates';
             }
         });
         modal.querySelector('#notozUpdLaterBtn')?.addEventListener('click', closeModal);
@@ -249,6 +289,7 @@
 
     async function runCheck() {
         if (localStorage.getItem('app_notifications_disabled') === 'true') return;
+        if (localStorage.getItem('notozApp_update_popups_enabled') === 'false') return;
 
         const { version: currentVer, buildDate } = await readLocalBuildInfo();
 
@@ -278,12 +319,14 @@
             } catch (_) {}
         }
 
-        const dismissedVer = localStorage.getItem(DISMISS_VER_KEY);
+        const hasUpdateOrStale = Boolean(remoteVer || isStale);
+        document.documentElement.classList.toggle('has-update-available', hasUpdateOrStale);
+
         const dismissedStaleAt = Number(localStorage.getItem(DISMISS_STALE_KEY) || 0);
         const staleDue = isStale && (Date.now() - dismissedStaleAt > STALE_SNOOZE_MS);
-        const updateDue = Boolean(remoteVer && remoteVer !== dismissedVer);
+        const updateDue = Boolean(remoteVer);
 
-        if (updateDue || staleDue) {
+        if ((updateDue || staleDue) && !document.getElementById(MODAL_ID)) {
             showUpdateModal({
                 isStale,
                 staleDays,
@@ -295,14 +338,23 @@
         }
     }
 
+    let lastCheckAt = 0;
+    function triggerCheckNow() {
+        const now = Date.now();
+        if (now - lastCheckAt < 15000) return;
+        lastCheckAt = now;
+        runCheck().catch(() => {});
+    }
+
     window.NotozUpdatePrompt = {
         preview(opts = {}) {
+            document.documentElement.classList.add('has-update-available');
             showUpdateModal({
                 isStale: Boolean(opts.isStale),
                 staleDays: opts.staleDays || 34,
                 currentVer: opts.currentVer || '2.7.07',
                 buildDate: opts.buildDate || '2026-11-10',
-                remoteVer: opts.remoteVer !== undefined ? opts.remoteVer : '2.7.08',
+                remoteVer: opts.remoteVer !== undefined ? opts.remoteVer : '2.7.22',
                 changelog: opts.changelog || [
                     'Universal Bottom Nav Bar icon-only mode & live PFP',
                     'Dynamic User Guide carousels & offline Settings fix',
@@ -313,9 +365,13 @@
         runCheck,
     };
 
-    window.addEventListener('load', () => {
-        setTimeout(() => {
-            runCheck().catch(() => {});
-        }, 2500);
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', triggerCheckNow, { once: true });
+    } else {
+        triggerCheckNow();
+    }
+    window.addEventListener('online', triggerCheckNow);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) triggerCheckNow();
     });
 })();

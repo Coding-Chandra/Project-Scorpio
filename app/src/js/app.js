@@ -909,7 +909,9 @@ const app = {
         await this.loadFolders();
         await this.loadNotes();
 
-        this.ui.isMobile = window.innerWidth <= 1024;
+        this.ui.isMobile = typeof app.resolveAppLayoutMode === 'function'
+            ? app.resolveAppLayoutMode() !== 'desktop'
+            : window.innerWidth <= 1024;
         const savedTheme = localStorage.getItem('notozApp_theme');
         const theme = savedTheme || 'light'; // Default to light
         this.applyTheme(theme);
@@ -3558,15 +3560,64 @@ app.updateThemeToggleIcon = function () {
 // (With Responsive Layout Handling, Mobile View State Management, and Smooth Pane Transition Animations)
 // ========================================================================
 
+app.resolveAppLayoutMode = function () {
+    let pref = 'auto';
+    try {
+        pref = localStorage.getItem('notozApp_layout_mode') || 'auto';
+    } catch (_) {}
+
+    let layout = 'desktop';
+    if (pref === 'tablet') {
+        layout = window.innerWidth < 640 ? 'mobile' : 'tablet';
+    } else if (pref === 'desktop') {
+        layout = 'desktop';
+    } else {
+        const isCoarse = Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+        if (window.innerWidth < 640) {
+            layout = 'mobile';
+        } else if (isCoarse || window.innerWidth <= 1024) {
+            layout = 'tablet';
+        } else {
+            layout = 'desktop';
+        }
+    }
+
+    document.documentElement.setAttribute('data-layout', layout);
+    if (this.ui) this.ui.layoutMode = layout;
+    return layout;
+};
+
 app.handleResize = function () {
-    const nowMobile = window.innerWidth <= 1024;
+    const layout = this.resolveAppLayoutMode();
+    const nowMobile = layout !== 'desktop';
     if (nowMobile !== this.ui.isMobile) {
         this.ui.isMobile = nowMobile;
-        if (!nowMobile) this.ui.mobileView = 'notes';
-        else this.ui.mobileView = 'folders';
+        if (!nowMobile) {
+            this.ui.mobileView = 'notes';
+        } else {
+            this.ui.mobileView = this.activeNoteId ? 'editor' : 'folders';
+        }
     }
     this.updateLayout();
 };
+
+if (window.matchMedia) {
+    try {
+        window.matchMedia('(pointer: coarse)').addEventListener('change', () => {
+            app.handleResize?.();
+        });
+    } catch (_) {}
+}
+window.addEventListener('storage', (e) => {
+    if (!e.key || e.key === 'notozApp_layout_mode') {
+        app.handleResize?.();
+    }
+});
+if (window.NotozSettingsStore) {
+    window.NotozSettingsStore.subscribe(['notozApp_layout_mode'], () => {
+        app.handleResize?.();
+    });
+}
 
 app.getMobileViewDirection = function (fromView, toView) {
     const map = {
@@ -6246,8 +6297,17 @@ window.BackHandler = BackHandler;
         });
 
         const versionEl = document.createElement('div');
+        
         versionEl.className = 'exp-account-version';
-        versionEl.textContent = `Notoz Build v${String(appVersion).replace(/^v/, '')}`;
+        
+        const logo = document.createElement('img');
+        logo.src = './src/assets/icons/logo.png';
+        logo.alt = '';
+        logo.width = 22;
+        logo.height = 22;
+        logo.style.cssText = 'border-radius:6px;flex-shrink:0;';
+
+        versionEl.append(logo, `Notoz`);
 
         footer.append(settingsBtn, versionEl);
         bodyEl.append(hero, stats, footer);
@@ -6502,6 +6562,10 @@ window.BackHandler = BackHandler;
     }
 
     app.syncUniNavBar = syncUniNavBar;
+    app.openQuickJumpSheet = openQuickJumpSheet;
+    app.openUniAccountSheet = openUniAccountSheet;
+    app.openFolderSwitcherSheet = () => openFolderSwitcherSheet(document.querySelector('.mobile-nav-title') || document.body);
+    window.AppDialog = AppDialog;
 
     function triggerEdgeBounce(el, edge) {
         if (!el) return;

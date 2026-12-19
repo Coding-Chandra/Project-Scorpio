@@ -1,4 +1,4 @@
-const CACHE_NAME = 'notoj-app-v2.7.16';
+const CACHE_NAME = 'notoj-app-v2.7.40';
 const MEMOJI_ASSET_CACHE = 'notoz-memoji-assets-v1';
 const BASE = self.registration.scope;
 const urlsToCache = [

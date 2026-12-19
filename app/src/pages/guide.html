@@ -180,7 +180,7 @@
             border-radius: 16px;
             overflow: hidden;
             border: 1px solid var(--section-border);
-            background: #0d0e13;
+            background: var(--callout-bg);
         }
 
         .guide-img-btn {
@@ -425,7 +425,7 @@
         </nav>
 
         <section id="workspace" class="guide-section">
-            <h2>1. Notes Workspace &amp; Editor</h2>
+            <h2>Notes Workspace &amp; Editor</h2>
             <p>Notoz saves locally first so you can write offline at any time, then syncs automatically when you're online.</p>
             <ul class="guide-list">
                 <li><strong>Organize &amp; Move:</strong> Create folders, switch between <strong>List</strong> and <strong>Grid</strong> views, and move notes directly from <strong>All Notes</strong> via the <code>⋮</code> menu.</li>
@@ -502,7 +502,7 @@
         </section>
 
         <section id="navigation" class="guide-section">
-            <h2>2. Mobile Navigation &amp; Quick Gestures</h2>
+            <h2>Mobile Navigation &amp; Quick Gestures</h2>
             <p id="guideUniNavStatus">Enable extra one-handed shortcuts in <strong>Settings → Navigation &amp; Motion</strong> and <strong>Settings → Accessibility</strong>.</p>
             <ul class="guide-list">
                 <li><strong>Universal Bottom Nav Bar:</strong> Slide or tap between <strong>Folders</strong>, <strong>Notes</strong>, and your <strong>Account</strong> sheet (showing your profile, note/folder/pinned stats, Settings shortcut, and build version).</li>
@@ -557,7 +557,7 @@
         </section>
 
         <section id="security" class="guide-section">
-            <h2>3. Locked Folder &amp; Biometrics</h2>
+            <h2>Locked Folder &amp; Biometrics</h2>
             <p>Keep sensitive notes behind a dedicated PIN and device biometrics in <strong>Settings → Locked Folder</strong>.</p>
             <ul class="guide-list">
                 <li><strong>PIN &amp; Fingerprint / Face ID:</strong> Enable biometric unlock on Android for instant access without typing your PIN.</li>
@@ -575,7 +575,7 @@
         </section>
 
         <section id="themes" class="guide-section">
-            <h2>4. Themes, Liquid Glass &amp; Performance</h2>
+            <h2>Themes, Liquid Glass &amp; Performance</h2>
             <p>Customize Notoz in <strong>Settings → Appearance</strong> and tune smoothness in <strong>Settings → Accessibility</strong>.</p>
             <ul class="guide-list">
                 <li><strong>3 Native UI Engines:</strong> Switch anytime between <strong>iOS</strong> (with Classic OG or <strong>Glisse</strong> Liquid Glass + Readability), <strong>Material You (MD3E)</strong> with System Monet, and <strong>Nothing OS</strong>.</li>
@@ -695,6 +695,132 @@
             updateUI(0);
         });
 
+        const guideSvgCache = new Map();
+        const guideBlobUrls = [];
+
+        function getGuideThemePalette() {
+            const root = document.documentElement;
+            const ui = root.getAttribute('data-ui') || 'ios';
+            const mode = root.getAttribute('data-theme') || 'dark';
+            if (mode === 'light') return null;
+            const seed = getComputedStyle(root).getPropertyValue('--md-seed').trim() || '103, 80, 164';
+
+            if (ui === 'nothing') {
+                return {
+                    canvas: '#000000', phone: '#09090b', surface: '#141417', card: '#141417',
+                    surface2: '#1f1f24', border: '#2e2e36', line: '#2a2a32', line2: '#222229',
+                    text: '#ffffff', text2: '#d4d4dc', muted: '#9c9ca6',
+                    accent: '#d71921', accent2: '#d71921'
+                };
+            }
+            if (ui === 'md3e') {
+                const accent = `rgb(${seed})`;
+                return {
+                    canvas: '#121016', phone: '#18151e', surface: '#221e2b', card: '#221e2b',
+                    surface2: '#2d2838', border: '#413a4f', line: '#383247', line2: '#2f293b',
+                    text: '#f3edf7', text2: '#d4cce0', muted: '#b8afc7',
+                    accent: '#d0bcff', accent2: accent
+                };
+            }
+            return null;
+        }
+
+        function tintSvgText(svgText, palette) {
+            if (!palette) return svgText;
+            const pairs = [
+                ['#090a0e', palette.canvas],
+                ['#0e1118', palette.canvas],
+                ['#0e0f14', palette.phone],
+                ['#101218', palette.phone],
+                ['#12151e', palette.surface],
+                ['#13161f', palette.surface],
+                ['#161922', palette.card],
+                ['#171b26', palette.surface2],
+                ['#181920', palette.card],
+                ['#1b1d24', palette.surface2],
+                ['#1c1e26', palette.surface2],
+                ['#1e2330', palette.surface2],
+                ['#222633', palette.surface2],
+                ['#242836', palette.border],
+                ['#252a38', palette.border],
+                ['#252b3b', palette.line2],
+                ['#262c3b', palette.border],
+                ['#2a2c38', palette.border],
+                ['#2c2e3a', palette.border],
+                ['#2e3547', palette.line],
+                ['#30323e', palette.border],
+                ['#33394a', palette.border],
+                ['#343746', palette.border],
+                ['#363948', palette.border],
+                ['#44485a', palette.border],
+                ['#565c74', palette.accent],
+                ['#f2f2f7', palette.text],
+                ['#f3f5f9', palette.text],
+                ['#f5f5fa', palette.text],
+                ['#f5f7fb', palette.text],
+                ['#eef2fa', palette.text],
+                ['#e6e6ee', palette.text2],
+                ['#d0d0da', palette.text2],
+                ['#c7cfe0', palette.text2],
+                ['#7c7e8c', palette.muted],
+                ['#8a94aa', palette.muted],
+                ['#8e8e98', palette.muted],
+                ['#90929e', palette.muted],
+                ['#63636e', palette.muted],
+                ['#ffd60a', palette.accent],
+                ['#0a84ff', palette.accent2],
+                ['#3a82f6', palette.accent2],
+                ['#4e94ff', palette.accent2],
+                ['#2d72ea', palette.accent2],
+            ];
+            let out = svgText;
+            pairs.forEach(([from, to]) => {
+                out = out.split(from).join(to);
+            });
+            return out;
+        }
+
+        async function applyGuideSvgTheme() {
+            const palette = getGuideThemePalette();
+            while (guideBlobUrls.length) {
+                URL.revokeObjectURL(guideBlobUrls.pop());
+            }
+
+            const buttons = Array.from(document.querySelectorAll('.guide-img-btn'));
+            await Promise.all(buttons.map(async (btn) => {
+                const img = btn.querySelector('img');
+                if (!img) return;
+                if (!btn.dataset.baseSrc) {
+                    btn.dataset.baseSrc = img.getAttribute('src') || '';
+                }
+                const src = btn.dataset.zoomSrc && !btn.dataset.zoomSrc.startsWith('blob:')
+                    ? btn.dataset.zoomSrc
+                    : btn.dataset.baseSrc;
+                if (!src || !src.endsWith('.svg')) return;
+                btn.dataset.baseSrc = src;
+
+                if (!palette) {
+                    img.src = src;
+                    btn.dataset.zoomSrc = src;
+                    return;
+                }
+                try {
+                    let raw = guideSvgCache.get(src);
+                    if (!raw) {
+                        const res = await fetch(src);
+                        if (!res.ok) return;
+                        raw = await res.text();
+                        guideSvgCache.set(src, raw);
+                    }
+                    const themed = tintSvgText(raw, palette);
+                    const blobUrl = URL.createObjectURL(new Blob([themed], { type: 'image/svg+xml' }));
+                    guideBlobUrls.push(blobUrl);
+                    img.src = blobUrl;
+                    btn.dataset.zoomSrc = blobUrl;
+                } catch (_) {}
+            }));
+        }
+
         function syncGuideUniNavState() {
             const uniNavOpen = window.NotozSettingsStore
                 ? window.NotozSettingsStore.getBool('notozApp_exp_uni_nav', true)
@@ -711,6 +837,7 @@
                 const nextLabel = uniNavOpen ? label?.dataset.uniLabel : label?.dataset.classicLabel;
 
                 if (nextSrc) {
+                    btn.dataset.baseSrc = nextSrc;
                     img.src = nextSrc;
                     btn.dataset.zoomSrc = nextSrc;
                 }
@@ -729,14 +856,15 @@
                     ? '<strong>Universal Bottom Nav Bar is currently On.</strong> Customize it anytime in <strong>Settings → Navigation &amp; Motion</strong> and <strong>Settings → Accessibility</strong>.'
                     : '<strong>Universal Bottom Nav Bar is currently Off</strong> (classic mobile layout shown above). Enable it in <strong>Settings → Navigation &amp; Motion</strong>.';
             }
+            applyGuideSvgTheme();
         }
 
         syncGuideUniNavState();
         if (window.NotozSettingsStore) {
-            window.NotozSettingsStore.subscribe(['notozApp_exp_uni_nav'], syncGuideUniNavState);
+            window.NotozSettingsStore.subscribe(['notozApp_exp_uni_nav', 'ui-theme', 'notozApp_theme', 'md3e-seed'], syncGuideUniNavState);
         } else {
             window.addEventListener('storage', (e) => {
-                if (!e.key || e.key === 'notozApp_exp_uni_nav') {
+                if (!e.key || ['notozApp_exp_uni_nav', 'ui-theme', 'notozApp_theme', 'md3e-seed'].includes(e.key)) {
                     syncGuideUniNavState();
                 }
             });
