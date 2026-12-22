@@ -7235,11 +7235,10 @@ window.BackHandler = BackHandler;
         app.renderMobileNav?.();
     }
 
-    // Mobile keyboard layout sync (eliminates Search<->Keyboard gap & Editor caret mis-scroll)
+    // Mobile keyboard layout sync (pure adjustResize + focusin/focusout; native WebView handles caret scroll)
     (function bindMobileKeyboardLayout() {
         let baseHeight = Math.max(window.innerHeight || 0, window.visualViewport?.height || 0);
         let nativeKbOpen = false;
-        let nativeKbHeight = 0;
 
         const isEditableFocused = () => {
             const el = document.activeElement;
@@ -7247,63 +7246,24 @@ window.BackHandler = BackHandler;
             return el.matches('input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]), textarea, [contenteditable="true"]');
         };
 
-        const scrollEditorCaretIntoView = () => {
-            if (!app.ui?.isMobile || app.ui?.mobileView !== 'editor') return;
-            const scroller = document.querySelector('#editor-pane .editor-inputs');
-            const sel = window.getSelection?.();
-            if (!scroller || !sel || !sel.rangeCount) return;
-            const active = document.activeElement;
-            if (!active || (!active.isContentEditable && active.id !== 'noteTitleInput')) return;
-            let rect = null;
-            if (active.isContentEditable) {
-                const range = sel.getRangeAt(0).cloneRange();
-                range.collapse(true);
-                rect = range.getBoundingClientRect();
-                if (!rect || (rect.top === 0 && rect.bottom === 0)) {
-                    const nodeEl = range.startContainer?.nodeType === 1 ? range.startContainer : range.startContainer?.parentElement;
-                    rect = nodeEl?.getBoundingClientRect?.() || null;
-                }
-            } else {
-                rect = active.getBoundingClientRect();
-            }
-            if (!rect || (!rect.top && !rect.bottom) || rect.height > 60) return;
-            const navBottom = (document.getElementById('mobileNavBar')?.getBoundingClientRect?.().bottom || 74) + 10;
-            const toolbarTop = (document.querySelector('#editor-pane .toolbar')?.getBoundingClientRect?.().top || (window.innerHeight - 76)) - 12;
-            if (rect.top < navBottom) {
-                scroller.scrollTop = Math.max(0, scroller.scrollTop - (navBottom - rect.top));
-            } else if (rect.bottom > toolbarTop) {
-                scroller.scrollTop += (rect.bottom - toolbarTop);
-            }
-        };
-
         const updateKeyboardState = () => {
             const isMob = Boolean(app.ui?.isMobile || window.innerWidth <= 1024);
             if (!isMob) {
                 document.body.classList.remove('keyboard-open');
-                document.documentElement.style.setProperty('--kb-offset', '0px');
                 return;
             }
             const vv = window.visualViewport;
-            const vvBottom = vv ? (vv.height + vv.offsetTop) : window.innerHeight;
-            const vvGap = Math.max(0, Math.round(window.innerHeight - vvBottom));
             const curH = vv ? vv.height : window.innerHeight;
             if (!isEditableFocused() && curH > baseHeight) {
                 baseHeight = curH;
             }
             const heightDrop = Math.max(0, baseHeight - curH);
-            const kbOpen = nativeKbOpen || (isEditableFocused() && (heightDrop > 110 || vvGap > 80)) || (isEditableFocused() && window.innerWidth <= 768 && document.activeElement?.id === 'searchInput');
+            const kbOpen = nativeKbOpen || (isEditableFocused() && heightDrop > 110);
             document.body.classList.toggle('keyboard-open', kbOpen);
-            // Android adjustResize already shrinks the WebView to the keyboard top; only add vvGap when visualViewport shrinks without layout resize
-            const effectiveOffset = vvGap > 40 ? vvGap : 0;
-            document.documentElement.style.setProperty('--kb-offset', `${effectiveOffset}px`);
-            if (kbOpen && (heightDrop > 110 || vvGap > 40)) {
-                requestAnimationFrame(() => setTimeout(scrollEditorCaretIntoView, 120));
-            }
         };
 
         if (window.visualViewport) {
             window.visualViewport.addEventListener('resize', updateKeyboardState);
-            window.visualViewport.addEventListener('scroll', updateKeyboardState);
         }
         window.addEventListener('resize', updateKeyboardState);
         document.addEventListener('focusin', () => setTimeout(updateKeyboardState, 40));
@@ -7312,26 +7272,10 @@ window.BackHandler = BackHandler;
         const kbPlugin = window.Capacitor?.Plugins?.Keyboard;
         if (kbPlugin?.addListener) {
             try {
-                kbPlugin.addListener('keyboardWillShow', (info) => {
-                    nativeKbOpen = true;
-                    nativeKbHeight = info?.keyboardHeight || 0;
-                    updateKeyboardState();
-                });
-                kbPlugin.addListener('keyboardDidShow', (info) => {
-                    nativeKbOpen = true;
-                    nativeKbHeight = info?.keyboardHeight || nativeKbHeight;
-                    updateKeyboardState();
-                });
-                kbPlugin.addListener('keyboardWillHide', () => {
-                    nativeKbOpen = false;
-                    nativeKbHeight = 0;
-                    updateKeyboardState();
-                });
-                kbPlugin.addListener('keyboardDidHide', () => {
-                    nativeKbOpen = false;
-                    nativeKbHeight = 0;
-                    updateKeyboardState();
-                });
+                kbPlugin.addListener('keyboardWillShow', () => { nativeKbOpen = true; updateKeyboardState(); });
+                kbPlugin.addListener('keyboardDidShow', () => { nativeKbOpen = true; updateKeyboardState(); });
+                kbPlugin.addListener('keyboardWillHide', () => { nativeKbOpen = false; updateKeyboardState(); });
+                kbPlugin.addListener('keyboardDidHide', () => { nativeKbOpen = false; updateKeyboardState(); });
             } catch (_) {}
         }
     })();

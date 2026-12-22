@@ -1,10 +1,11 @@
 [
   {
-    "version": "2.8.7",
+    "version": "2.8.8",
     "date": "2026-12-23",
     "highlights": [
-      "Fixed Search bar and Editor toolbar flying up under Android adjustResize keyboards by removing duplicate nativeKbHeight offset",
-      "Fixed Editor over-scrolling when opening the keyboard by guarding container rects and deferring caret positioning until viewport resize settles"
+      "Fixed mobile Search bar & Editor toolbar gap above the keyboard using synchronous :focus-within + adjustResize layout rules",
+      "Restored native WebView caret scrolling in the Editor (removed manual scrollTop override and kept scroll-padding-top/bottom guards)",
+      "Highlighted Delete in the individual note 3-dot popup menu in red"
     ]
   },
   {

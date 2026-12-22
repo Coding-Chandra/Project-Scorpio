@@ -2431,16 +2431,20 @@
                 overscroll-behavior: contain;
                 -webkit-overflow-scrolling: touch;
             }
+            #editor-pane:focus-within .editor-inputs,
             body.keyboard-open #editor-pane .editor-inputs {
-                padding-bottom: calc(78px + var(--kb-offset, 0px));
-                scroll-padding-bottom: calc(78px + var(--kb-offset, 0px));
+                padding-bottom: 78px;
+                scroll-padding-bottom: 78px;
             }
+            #editor-pane:focus-within .toolbar,
+            #editor-pane:focus-within .editor-toolbar-glass-layer,
             body.keyboard-open .toolbar,
             body.keyboard-open .editor-toolbar-glass-layer {
-                bottom: calc(8px + var(--kb-offset, 0px)) !important;
+                bottom: 8px !important;
             }
+            #notes-list-pane .list-header:focus-within,
             body.keyboard-open #notes-list-pane .list-header {
-                bottom: calc(8px + var(--kb-offset, 0px)) !important;
+                bottom: 8px !important;
             }
 
             #notes-list-pane .notes-scroll-area {
@@ -5068,4 +5072,12 @@ body.dark .image-action-sheet-cancel {
 .label-color-swatch.selected {
     transform: scale(1.18);
     border-color: var(--text-main);
+}
+
+.dropdown-menu .btn.danger,
+.dropdown-menu .btn.danger svg {
+    color: var(--danger-color, #ff453a) !important;
+}
+.dropdown-menu .btn.danger:hover {
+    background: rgba(255, 69, 58, 0.14) !important;
 }

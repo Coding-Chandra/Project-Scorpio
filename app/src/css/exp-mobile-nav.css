@@ -718,14 +718,17 @@ html[data-ui="nothing"][data-theme="light"] .exp-uni-folder-new-note {
   }
 
   body.exp-uni-nav-active.keyboard-open .exp-uni-nav,
-  body.exp-uni-nav-active.keyboard-open .exp-uni-folder-new-note {
+  body.exp-uni-nav-active.keyboard-open .exp-uni-folder-new-note,
+  body.exp-uni-nav-active:has(#notes-list-pane .list-header:focus-within) .exp-uni-nav,
+  body.exp-uni-nav-active:has(#notes-list-pane .list-header:focus-within) .exp-uni-folder-new-note {
     opacity: 0 !important;
     pointer-events: none !important;
     transform: translate3d(0, 120%, 0) !important;
   }
 
-  body.exp-uni-nav-active.keyboard-open #notes-list-pane .list-header {
-    bottom: calc(8px + var(--kb-offset, 0px)) !important;
+  body.exp-uni-nav-active.keyboard-open #notes-list-pane .list-header,
+  body.exp-uni-nav-active #notes-list-pane .list-header:focus-within {
+    bottom: 8px !important;
   }
 
   body.exp-uni-nav-active #notes-list-pane .notes-scroll-area {
