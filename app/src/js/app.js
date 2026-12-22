@@ -7266,11 +7266,11 @@ window.BackHandler = BackHandler;
             } else {
                 rect = active.getBoundingClientRect();
             }
-            if (!rect || (!rect.top && !rect.bottom)) return;
+            if (!rect || (!rect.top && !rect.bottom) || rect.height > 60) return;
             const navBottom = (document.getElementById('mobileNavBar')?.getBoundingClientRect?.().bottom || 74) + 10;
             const toolbarTop = (document.querySelector('#editor-pane .toolbar')?.getBoundingClientRect?.().top || (window.innerHeight - 76)) - 12;
             if (rect.top < navBottom) {
-                scroller.scrollTop -= (navBottom - rect.top);
+                scroller.scrollTop = Math.max(0, scroller.scrollTop - (navBottom - rect.top));
             } else if (rect.bottom > toolbarTop) {
                 scroller.scrollTop += (rect.bottom - toolbarTop);
             }
@@ -7293,11 +7293,11 @@ window.BackHandler = BackHandler;
             const heightDrop = Math.max(0, baseHeight - curH);
             const kbOpen = nativeKbOpen || (isEditableFocused() && (heightDrop > 110 || vvGap > 80)) || (isEditableFocused() && window.innerWidth <= 768 && document.activeElement?.id === 'searchInput');
             document.body.classList.toggle('keyboard-open', kbOpen);
-            // If WebView uses adjustResize (vvGap ~ 0) offset is 0; if resizes-visual, use vvGap
-            const effectiveOffset = vvGap > 40 ? vvGap : (nativeKbOpen && heightDrop < 80 ? nativeKbHeight : 0);
+            // Android adjustResize already shrinks the WebView to the keyboard top; only add vvGap when visualViewport shrinks without layout resize
+            const effectiveOffset = vvGap > 40 ? vvGap : 0;
             document.documentElement.style.setProperty('--kb-offset', `${effectiveOffset}px`);
-            if (kbOpen) {
-                requestAnimationFrame(() => setTimeout(scrollEditorCaretIntoView, 60));
+            if (kbOpen && (heightDrop > 110 || vvGap > 40)) {
+                requestAnimationFrame(() => setTimeout(scrollEditorCaretIntoView, 120));
             }
         };
 
