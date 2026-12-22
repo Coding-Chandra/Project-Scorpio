@@ -90,8 +90,8 @@ jobs:
             echo "$KEYSTORE_B64" | base64 -d > android/app/release.jks
           fi
 
-      # Build both Debug and Release APKs so app-debug.apk is always available
-      - name: Build APKs (Debug & Release)
+      # Build Release APK only
+      - name: Build Release APK
         working-directory: android
         env:
           VERSION_CODE: ${{ github.run_number }}
@@ -101,29 +101,17 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
-          if [ -f "app/release.jks" ]; then
-            ./gradlew assembleRelease --no-daemon --stacktrace || true
-          fi
+          ./gradlew assembleRelease --no-daemon --stacktrace
 
-      - name: Publish Release with APKs
+      - name: Publish Release APK
         uses: softprops/action-gh-release@v2
         with:
-          name: Notoz ${{ github.ref_name }} - Hotfix & Maintenance Release
+          name: Notoz ${{ github.ref_name }}
           body: |
             ## 🚀 Project Scorpio (Notoz) ${{ github.ref_name }}
 
-            This release resolves the OTA download checksum requirement:
-
-            ### 🐛 Issues Resolved:
-            - **Checksum Requirement for Capgo Updater**: Computed SHA-256 checksum during bundle creation and passed it directly to Capgo's download plugin to prevent `Checksum required` download failures.
-            - **OTA Check API Discovery**: Uses GitHub API directly with zero 302 redirects and full CORS support.
-            - **Modal Timeout Protection**: Guaranteed that update checks cannot freeze on "Checking...".
-
-            ### 📦 Binaries Included:
-            - `app-debug.apk`: Pre-built APK for immediate installation on any Android device.
+            ### 📦 Binary Included:
             - `app-release.apk`: Production signed release APK.
           files: |
-            android/app/build/outputs/apk/debug/*.apk
             android/app/build/outputs/apk/release/*.apk
-          fail_on_unmatched_files: false
+          fail_on_unmatched_files: true
