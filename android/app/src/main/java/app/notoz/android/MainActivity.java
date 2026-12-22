@@ -601,6 +601,27 @@ public class MainActivity extends BridgeActivity {
             return data != null ? data : "";
         }
 
+        // ── 4b. Native Device Info (Form Factor & OS) ──
+        @JavascriptInterface
+        public String getDeviceInfo() {
+            try {
+                int swDp = getResources().getConfiguration().smallestScreenWidthDp;
+                boolean isTablet = swDp >= 600;
+                org.json.JSONObject obj = new org.json.JSONObject();
+                obj.put("isNative", true);
+                obj.put("platform", "android");
+                obj.put("smallestScreenWidthDp", swDp);
+                obj.put("isTablet", isTablet);
+                obj.put("isPhone", !isTablet);
+                obj.put("manufacturer", Build.MANUFACTURER != null ? Build.MANUFACTURER : "");
+                obj.put("model", Build.MODEL != null ? Build.MODEL : "");
+                obj.put("sdkInt", Build.VERSION.SDK_INT);
+                return obj.toString();
+            } catch (Exception e) {
+                return "{\"isNative\":true,\"platform\":\"android\",\"isTablet\":false,\"isPhone\":true}";
+            }
+        }
+
         // ── 5. Cold Process Restart After OTA Update ──
         @JavascriptInterface
         public boolean scheduleAppRestart(int delayMs) {

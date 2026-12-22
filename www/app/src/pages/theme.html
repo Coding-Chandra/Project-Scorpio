@@ -630,6 +630,33 @@ h2:nth-of-type(2) { animation-delay: 0.15s; }
 
 </div>
 
+<div id="nothingStyleSection" hidden>
+  <h2>Nothing OS 5.0 Style</h2>
+  <div class="card">
+    <div class="row" id="nothing-style-lucent" onclick="setNothingStyle('lucent')">
+      <div class="filter-option-copy">
+        <span class="label">Lucent</span>
+        <span class="filter-option-description">Frosted translucent glass with restrained wallpaper tints</span>
+      </div>
+      <span class="check"></span>
+    </div>
+    <div class="row" id="nothing-style-classic" onclick="setNothingStyle('classic')">
+      <div class="filter-option-copy">
+        <span class="label">Classic</span>
+        <span class="filter-option-description">High-contrast monochrome blocks, no wallpaper or blur</span>
+      </div>
+      <span class="check"></span>
+    </div>
+    <div class="row" id="nothing-style-dynamic" onclick="setNothingStyle('dynamic')">
+      <div class="filter-option-copy">
+        <span class="label">Dynamic</span>
+        <span class="filter-option-description">Opaque wallpaper-tinted cards for maximum legibility</span>
+      </div>
+      <span class="check"></span>
+    </div>
+  </div>
+</div>
+
 <h2>Theme</h2>
 <div class="card">
   <div class="row" id="mode-light" onclick="setMode('light')">
@@ -738,6 +765,7 @@ const MONET_KEY = "md3e-monet-enabled";
 const LG_FILTER_KEY = "notozApp_lg_filter_enabled";
 const LG_ENGINE_KEY = "notozApp_lg_engine";
 const GLISSE_READABLE_KEY = "notozApp_glisse_readability_enabled";
+const NOTHING_STYLE_KEY = "notozApp_nothing_style";
 const TABBAR_APPEARANCE_KEY = "notozApp_tabbar_appearance";
 const LEGACY_LG_FILTER_KEY = "notozApp_lg_filter_all_themes";
 if (localStorage.getItem(LG_FILTER_KEY) === null) {
@@ -951,12 +979,36 @@ function applyLGFilter(enabled) {
   }
 }
 
+function setNothingStyle(style) {
+  const next = ["lucent", "classic", "dynamic"].includes(style) ? style : "lucent";
+  localStorage.setItem(NOTHING_STYLE_KEY, next);
+  syncNothingStyleUI();
+  window.parent?.postMessage({ type: "SET_NOTHING_STYLE", style: next }, "*");
+}
+
+function syncNothingStyleUI(uiOverride) {
+  const currentUi = uiOverride || document.documentElement.getAttribute("data-ui") || localStorage.getItem(UI_KEY) || "ios";
+  const raw = localStorage.getItem(NOTHING_STYLE_KEY) || "lucent";
+  const activeStyle = ["lucent", "classic", "dynamic"].includes(raw) ? raw : "lucent";
+  const sec = document.getElementById("nothingStyleSection");
+  if (sec) sec.hidden = currentUi !== "nothing";
+  ["lucent", "classic", "dynamic"].forEach((s) => {
+    document.getElementById(`nothing-style-${s}`)?.classList.toggle("selected", activeStyle === s);
+  });
+  if (currentUi === "nothing") {
+    document.documentElement.setAttribute("data-nothing-style", activeStyle);
+  } else {
+    document.documentElement.removeAttribute("data-nothing-style");
+  }
+}
+
 function applyUI(v) {
   document.documentElement.setAttribute("data-ui", v);
   document.querySelectorAll('[id^="ui-"]').forEach(r => r.classList.remove("selected"));
   document.getElementById("ui-" + v)?.classList.add("selected");
   document.getElementById("lgFilterSection").hidden = v !== "ios";
   applyLGFilter(localStorage.getItem(LG_FILTER_KEY) === "true");
+  syncNothingStyleUI(v);
   
   document.getElementById("md3ePaletteSection").hidden = v !== "md3e";
   const presetsRow = document.getElementById("md3ePresets");
@@ -1006,6 +1058,9 @@ window.addEventListener("storage", (e) => {
   }
   if (e.key === TABBAR_APPEARANCE_KEY) {
     syncTabBarAppearanceUI();
+  }
+  if (e.key === NOTHING_STYLE_KEY || e.key === UI_KEY) {
+    syncNothingStyleUI();
   }
 });
 

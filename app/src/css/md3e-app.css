@@ -398,3 +398,128 @@ html[data-ui="md3e"][data-theme="dark"] {
   color: var(--text-main);
   font-weight: 600;
 }
+
+/* =====================================================
+   MATERIAL 3 EXPRESSIVE (MD3E) SHAPES & MORPHING
+   ===================================================== */
+
+:root[data-ui="md3e"] {
+  --md-shape-xl: 28px;
+  --md-shape-lg: 20px;
+  --md-shape-md: 16px;
+  --md-shape-sm: 12px;
+  --md-shape-xs: 8px;
+}
+
+:root[data-ui="md3e"] .pane {
+  border-radius: var(--md-shape-xl);
+}
+
+:root[data-ui="md3e"] .folder-item,
+:root[data-ui="md3e"] .note-item {
+  border-radius: var(--md-shape-lg);
+  transition:
+    transform var(--md-fast) var(--md-ease),
+    border-radius 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root[data-ui="md3e"] .folder-item.active,
+:root[data-ui="md3e"] .note-item.active {
+  border-radius: var(--md-shape-xl);
+}
+
+:root[data-ui="md3e"] .folder-item:active,
+:root[data-ui="md3e"] .note-item:active {
+  border-radius: var(--md-shape-sm);
+}
+
+/* Expressive FABs (rounded-square squircle -> pill on press) */
+:root[data-ui="md3e"] .mobile-nav-new-note,
+:root[data-ui="md3e"] .exp-uni-folder-new-note,
+:root[data-ui="md3e"] .new-folder-btn {
+  border-radius: 18px !important;
+  transition:
+    border-radius 240ms cubic-bezier(0.2, 0, 0, 1),
+    transform 180ms cubic-bezier(0.2, 0, 0, 1),
+    background-color 180ms ease;
+}
+
+:root[data-ui="md3e"] .mobile-nav-new-note:active,
+:root[data-ui="md3e"] .exp-uni-folder-new-note:active,
+:root[data-ui="md3e"] .new-folder-btn:active {
+  border-radius: 28px !important;
+  transform: scale(0.95);
+}
+
+/* Expressive Filter Chips (pill -> rounded-square when active) */
+:root[data-ui="md3e"] .label-filter-chip {
+  border-radius: 999px;
+  transition:
+    border-radius 220ms cubic-bezier(0.2, 0, 0, 1),
+    background 160ms ease,
+    transform 140ms ease;
+}
+
+:root[data-ui="md3e"] .label-filter-chip.active {
+  border-radius: 10px;
+}
+
+:root[data-ui="md3e"] .label-chip {
+  border-radius: 8px;
+}
+
+/* Expressive Dialogs, Menus, and Sheets */
+:root[data-ui="md3e"] .dropdown-menu,
+:root[data-ui="md3e"] .menu,
+:root[data-ui="md3e"] .dialog-panel,
+:root[data-ui="md3e"] #appDialogOverlay .dialog,
+:root[data-ui="md3e"] .exp-nav-panel {
+  border-radius: var(--md-shape-xl) !important;
+}
+
+/* Expressive Uni Nav & Squircle Indicator */
+:root[data-ui="md3e"] .exp-uni-nav,
+:root[data-ui="md3e"] .exp-uni-nav-bg {
+  border-radius: 28px;
+}
+
+:root[data-ui="md3e"] .exp-uni-nav-indicator-pill {
+  border-radius: 20px;
+  transition: border-radius 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root[data-ui="md3e"] .exp-uni-nav-indicator.is-pressed .exp-uni-nav-indicator-pill,
+:root[data-ui="md3e"] .exp-uni-nav-indicator.is-dragging .exp-uni-nav-indicator-pill {
+  border-radius: 14px;
+}
+
+/* Expressive Squircle Avatars */
+:root[data-ui="md3e"] .account-avatar-pill,
+:root[data-ui="md3e"] .exp-uni-nav-avatar,
+:root[data-ui="md3e"] .exp-account-avatar {
+  border-radius: 28% !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-ui="md3e"] .folder-item,
+  :root[data-ui="md3e"] .note-item,
+  :root[data-ui="md3e"] .mobile-nav-new-note,
+  :root[data-ui="md3e"] .exp-uni-folder-new-note,
+  :root[data-ui="md3e"] .new-folder-btn,
+  :root[data-ui="md3e"] .label-filter-chip,
+  :root[data-ui="md3e"] .exp-uni-nav-indicator-pill {
+    transition: none !important;
+  }
+}
+
+@media (max-width: 768px) {
+  :root[data-ui="md3e"] .pane{
+    border-radius: none;
+  }
+}
+
+@media (max-width: 768px) {
+  :root[data-ui="md3e"] .pane {
+    border-radius: 0;
+  }
+}

@@ -560,6 +560,88 @@ html[data-ui="nothing"] .memoji-modal-card {
     top: 12px;
     right: 12px;
 }
+.photo-crop-card {
+    width: min(400px, 94vw);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px;
+    border-radius: 24px;
+    background: var(--bg-secondary, var(--bg-card));
+    border: 1px solid var(--sep);
+    box-shadow: 0 28px 72px rgba(0, 0, 0, 0.45);
+    animation: modalScaleIn 0.24s cubic-bezier(0.22, 1.12, 0.28, 1);
+}
+.photo-crop-stage {
+    position: relative;
+    width: 240px;
+    height: 240px;
+    margin: 0 auto;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--bg-main);
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.16), 0 10px 28px rgba(0, 0, 0, 0.28);
+    touch-action: none;
+    cursor: grab;
+}
+.photo-crop-stage:active {
+    cursor: grabbing;
+}
+.photo-crop-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+.photo-crop-hint {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin: -4px 0 0;
+}
+.photo-crop-zoom-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.photo-crop-zoom-row span {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-dim);
+    min-width: 38px;
+}
+.photo-crop-zoom-slider {
+    flex: 1;
+    accent-color: var(--accent, #0a84ff);
+}
+.photo-crop-tools {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.photo-crop-tool-btn,
+.photo-crop-filter-btn {
+    border: 1px solid var(--sep);
+    background: rgba(128, 128, 128, 0.12);
+    color: var(--text-main);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+}
+.photo-crop-filter-btn.active {
+    background: var(--accent, #0a84ff);
+    border-color: var(--accent, #0a84ff);
+    color: #fff;
+}
+.photo-crop-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 2px;
+}
 </style>
 
 <div id="memojiModal" class="memoji-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="memojiModalTitle">
@@ -577,6 +659,39 @@ html[data-ui="nothing"] .memoji-modal-card {
         <button id="avatarFullViewClose" class="memoji-modal-close avatar-full-close" type="button" aria-label="Close">&times;</button>
         <img id="avatarFullViewImg" class="avatar-full-img" alt="Profile Avatar Full View" />
         <span id="avatarFullViewLabel" class="avatar-full-label">Profile Photo</span>
+    </div>
+</div>
+
+<div id="photoCropModal" class="memoji-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="photoCropTitle">
+    <div class="photo-crop-card">
+        <div class="memoji-modal-header">
+            <h2 id="photoCropTitle">Customize Photo</h2>
+            <button id="photoCropClose" class="memoji-modal-close" type="button" aria-label="Close">&times;</button>
+        </div>
+        <div id="photoCropStage" class="photo-crop-stage">
+            <canvas id="photoCropCanvas" class="photo-crop-canvas" width="480" height="480"></canvas>
+        </div>
+        <p class="photo-crop-hint">Drag to position · Pinch or slide to zoom</p>
+        <div class="photo-crop-zoom-row">
+            <span>Zoom</span>
+            <input id="photoCropZoom" class="photo-crop-zoom-slider" type="range" min="1" max="3" step="0.02" value="1">
+        </div>
+        <div class="photo-crop-tools">
+            <button id="photoCropRotate" class="photo-crop-tool-btn" type="button">Rotate 90°</button>
+            <button id="photoCropFlip" class="photo-crop-tool-btn" type="button">Flip</button>
+            <button id="photoCropReset" class="photo-crop-tool-btn" type="button">Reset</button>
+        </div>
+        <div id="photoCropFilters" class="photo-crop-tools">
+            <button class="photo-crop-filter-btn active" type="button" data-filter="none">Original</button>
+            <button class="photo-crop-filter-btn" type="button" data-filter="saturate(1.32) contrast(1.06)">Vivid</button>
+            <button class="photo-crop-filter-btn" type="button" data-filter="sepia(0.24) saturate(1.18) brightness(1.03)">Warm</button>
+            <button class="photo-crop-filter-btn" type="button" data-filter="hue-rotate(12deg) saturate(1.1) contrast(1.04)">Cool</button>
+            <button class="photo-crop-filter-btn" type="button" data-filter="grayscale(1) contrast(1.12)">B&amp;W</button>
+        </div>
+        <div class="photo-crop-actions">
+            <button id="photoCropCancel" class="modal-btn" type="button" style="opacity: 0.7;">Cancel</button>
+            <button id="photoCropSave" class="modal-btn" type="button">Save Photo</button>
+        </div>
     </div>
 </div>
 

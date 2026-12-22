@@ -68,7 +68,9 @@ app._applyRemoteNote = async function (incoming) {
 
     try { await this.saveSingleNoteToIndexedDB(incoming); } catch (e) { /* best effort */ }
 
+    app._invalidateFolderCounts?.();
     this.renderNotesList();
+    this.renderFolders?.();
     if (this.activeNoteId === incoming.id) this.renderEditor();
 };
 

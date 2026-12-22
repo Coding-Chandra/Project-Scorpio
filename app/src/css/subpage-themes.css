@@ -48,24 +48,45 @@ html[data-ui="md3e"] .callout-warning {
   border-radius: 26px;
 }
 
-/* Nothing OS theme alignment */
+/* Nothing OS 5.0 Lucent theme alignment */
 html[data-ui="nothing"] {
   --bg-color: #000000;
   --text-primary: #ffffff;
-  --text-secondary: #9c9ca1;
+  --text-secondary: #a1a1a8;
   --link-color: rgb(215, 25, 33);
-  --section-border: rgba(255, 255, 255, 0.16);
-  --callout-bg: #1b1b1b;
+  --section-border: rgba(255, 255, 255, 0.14);
+  --callout-bg: rgba(22, 22, 26, 0.68);
   --accent-green: rgb(215, 25, 33);
 }
 
 html[data-ui="nothing"][data-theme="light"] {
-  --bg-color: #f3f3f3;
+  --bg-color: #f4f4f6;
   --text-primary: #111111;
-  --text-secondary: #66666a;
+  --text-secondary: #5e5e64;
   --link-color: rgb(215, 25, 33);
-  --section-border: rgba(0, 0, 0, 0.12);
+  --section-border: rgba(0, 0, 0, 0.10);
+  --callout-bg: rgba(255, 255, 255, 0.74);
+}
+
+html[data-ui="nothing"][data-perf-no-blur="true"] {
+  --callout-bg: #141417;
+}
+
+html[data-ui="nothing"][data-perf-no-blur="true"][data-theme="light"] {
   --callout-bg: #ffffff;
+}
+
+html[data-ui="nothing"] .callout-core,
+html[data-ui="nothing"] .callout {
+  border-radius: 20px;
+  backdrop-filter: blur(22px) saturate(1.65);
+  -webkit-backdrop-filter: blur(22px) saturate(1.65);
+}
+
+html[data-ui="nothing"][data-perf-no-blur="true"] .callout-core,
+html[data-ui="nothing"][data-perf-no-blur="true"] .callout {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 html[data-ui="nothing"] body {
@@ -112,4 +133,25 @@ html[data-ui="ios"][data-ios-glisse="true"] .callout-core,
 html[data-ui="ios"][data-ios-glisse="true"] .callout {
   background: var(--lg-surface, var(--callout-bg));
   border-color: var(--lg-surface-edge, var(--section-border));
+}
+
+html[data-ui="nothing"][data-nothing-style="classic"] {
+  --callout-bg: #111111;
+}
+html[data-ui="nothing"][data-nothing-style="classic"][data-theme="light"] {
+  --callout-bg: #ffffff;
+}
+html[data-ui="nothing"][data-nothing-style="classic"] .callout-core,
+html[data-ui="nothing"][data-nothing-style="classic"] .callout,
+html[data-ui="nothing"][data-nothing-style="dynamic"] .callout-core,
+html[data-ui="nothing"][data-nothing-style="dynamic"] .callout {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html[data-ui="nothing"][data-nothing-style="dynamic"] {
+  --link-color: rgb(var(--md-seed, 215, 25, 33));
+  --callout-bg: color-mix(in srgb, #18181c 88%, rgb(var(--md-seed, 215, 25, 33)) 12%);
+}
+html[data-ui="nothing"][data-nothing-style="dynamic"][data-theme="light"] {
+  --callout-bg: color-mix(in srgb, #ffffff 88%, rgb(var(--md-seed, 215, 25, 33)) 12%);
 }

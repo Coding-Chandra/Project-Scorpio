@@ -248,7 +248,9 @@
         const y = triggerRect ? triggerRect.bottom
             : (ev && (ev.clientY || ev.touches?.[0]?.clientY)) || 60;
 
-        this.positionMenuByDirection(menu, x, y);
+        menu._triggerEl = trigger || null;
+        this.positionMenuByDirection(menu, x, y, triggerRect ? triggerRect.top : y);
+        void menu.offsetWidth;
         menu.classList.add('open', 'is-open');
         menu.setAttribute('aria-expanded', 'true');
         menu.setAttribute('aria-hidden', 'false');

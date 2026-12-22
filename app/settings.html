@@ -66,6 +66,12 @@
                     root.removeAttribute("data-ios-glisse");
                     root.removeAttribute("data-ios-glisse-readable");
                 }
+                if (ui === "nothing") {
+                    const nStyle = localStorage.getItem("notozApp_nothing_style") || "lucent";
+                    root.setAttribute("data-nothing-style", ["lucent", "classic", "dynamic"].includes(nStyle) ? nStyle : "lucent");
+                } else {
+                    root.removeAttribute("data-nothing-style");
+                }
                 root.style.setProperty("--md-seed", channels.join(","));
                 window.updateLGFilterReference = function () {
                     const glisseUnlocked =
@@ -542,7 +548,7 @@
                     <button class="back-btn" type="button" onclick="closeMobileSettingsPage()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.83 19a 1 1 0 0 1-.78-.37l-4.83-6a 1 1 0 0 1 0-1.27l5-6a 1 1 0 0 1 1.54 1.28L10.29 12l4.32 5.36a 1 1 0 0 1-.78 1.64"></path></svg>Settings</button>
                 </div>
                 <div class="settings-group">
-                    <div class="row">
+                    <div class="row" id="mobile-layout-mode-row">
                         <div>
                             <span class="label">Layout Mode</span>
                             <p class="developer-setting-hint">Auto uses Tablet on touchscreens; choose Tablet or Desktop to override.</p>
@@ -776,6 +782,17 @@
                         <span class="notifThumb"></span>
                     </button>
                 </div>
+                <div id="mobile-nothing-style-entry" class="row developer-subpage-entry label settings-feature-label">
+                    <div>
+                        <span class="">Nothing OS 5.0 Style</span>
+                        <p class="developer-setting-hint">Lucent (frosted glass), Classic (monochrome), or Dynamic (opaque wallpaper tint)</p>
+                    </div>
+                    <select id="mobile-nothing-style-select" class="settings-select" aria-label="Nothing OS 5.0 Style" onchange="setNothingStyle(this.value)">
+                        <option value="lucent">Lucent</option>
+                        <option value="classic">Classic</option>
+                        <option value="dynamic">Dynamic</option>
+                    </select>
+                </div>
                 <div id="mobile-exp-avatars-entry" class="row developer-subpage-entry label settings-feature-label" hidden>
                     <div>
                         <span class="">Custom Avatars (Photo &amp; Notoji)</span>
@@ -952,6 +969,38 @@
                     if (sel) sel.value = styleVal;
                 });
 
+                const deviceInfo = (() => {
+                    try {
+                        if (typeof window.NotozNativeBridge?.getDeviceInfo === "function") {
+                            const parsed = JSON.parse(window.NotozNativeBridge.getDeviceInfo() || "{}");
+                            return { isNativeApp: true, isPhone: parsed.isPhone !== false, isTablet: Boolean(parsed.isTablet) };
+                        }
+                    } catch (_) {}
+                    const isNativeApp = Boolean(
+                        window.Capacitor?.isNativePlatform?.() ||
+                        window.NotozNativeBridge ||
+                        window.AndroidSystemUI
+                    );
+                    const ua = navigator.userAgent || "";
+                    const uaMobile = navigator.userAgentData?.mobile;
+                    const isCoarse = Boolean(window.matchMedia?.("(pointer: coarse)").matches);
+                    const hasTouch = (navigator.maxTouchPoints || 0) > 0;
+                    const minScreen = Math.min(window.screen?.width || 0, window.screen?.height || 0);
+                    const isTabletUA = /iPad|Tablet|PlayBook|Silk/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua));
+                    const isMobileUA = /Android.*Mobile|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+                    const isPhone = isNativeApp
+                        ? (minScreen > 0 ? minScreen < 600 : window.innerWidth < 640)
+                        : (uaMobile === true || isMobileUA || (isCoarse && hasTouch && minScreen > 0 && minScreen < 600 && window.innerWidth < 640));
+                    const isTablet = !isPhone && (isTabletUA || (isNativeApp && minScreen >= 600));
+                    return { isNativeApp, isPhone, isTablet };
+                })();
+
+                const hideLayoutMode = deviceInfo.isNativeApp || deviceInfo.isPhone;
+                ["mobile-layout-mode-row", "desktop-layout-mode-row"].forEach((id) => {
+                    const row = document.getElementById(id);
+                    if (row) row.hidden = hideLayoutMode;
+                });
+
                 const layoutMode = window.NotozSettingsStore
                     ? window.NotozSettingsStore.get("notozApp_layout_mode", "auto")
                     : (localStorage.getItem("notozApp_layout_mode") || "auto");
@@ -959,11 +1008,35 @@
                     const sel = document.getElementById(id);
                     if (sel) sel.value = layoutMode;
                 });
-                const hideUniNavRow = layoutMode === "desktop";
+                const hideUniNavRow = !hideLayoutMode && layoutMode === "desktop";
                 ["mobile-uni-nav-row", "desktop-uni-nav-row"].forEach((id) => {
                     const row = document.getElementById(id);
                     if (row) row.hidden = hideUniNavRow;
                 });
+
+                const nothingStyle = localStorage.getItem("notozApp_nothing_style") || "lucent";
+                const validNothingStyle = ["lucent", "classic", "dynamic"].includes(nothingStyle) ? nothingStyle : "lucent";
+                ["mobile-nothing-style-select", "desktop-nothing-style-select"].forEach((id) => {
+                    const sel = document.getElementById(id);
+                    if (sel) sel.value = validNothingStyle;
+                });
+                const isNothingUi = document.documentElement.getAttribute("data-ui") === "nothing";
+                ["mobile-nothing-style-entry", "desktop-nothing-style-entry"].forEach((id) => {
+                    const row = document.getElementById(id);
+                    if (row) row.hidden = !isNothingUi;
+                });
+                if (isNothingUi) {
+                    document.documentElement.setAttribute("data-nothing-style", validNothingStyle);
+                }
+            }
+
+            function setNothingStyle(style) {
+                const next = ["lucent", "classic", "dynamic"].includes(style) ? style : "lucent";
+                try { localStorage.setItem("notozApp_nothing_style", next); } catch (_) {}
+                if (document.documentElement.getAttribute("data-ui") === "nothing") {
+                    document.documentElement.setAttribute("data-nothing-style", next);
+                }
+                syncCustomSettingsControls();
             }
 
             function setLayoutMode(mode) {
@@ -1592,7 +1665,7 @@
                                 <p>Choose workspace layout mode, mobile bottom navigation, and dictation animations.</p>
                             </div>
                             <div class="settings-group">
-                                <div class="row">
+                                <div class="row" id="desktop-layout-mode-row">
                                     <div>
                                         <span class="label">Layout Mode</span>
                                         <p class="developer-setting-hint">Auto uses Tablet on touchscreens; choose Tablet or Desktop to override.</p>
@@ -1829,6 +1902,17 @@
                                     <span class="notifThumb"></span>
                                 </button>
                             </div>
+                            <div id="desktop-nothing-style-entry" class="row developer-subpage-entry">
+                                <div>
+                                    <span class="label">Nothing OS 5.0 Style</span>
+                                    <p class="developer-setting-hint">Lucent (frosted glass), Classic (monochrome), or Dynamic (opaque wallpaper tint)</p>
+                                </div>
+                                <select id="desktop-nothing-style-select" class="settings-select" aria-label="Nothing OS 5.0 Style" onchange="setNothingStyle(this.value)">
+                                    <option value="lucent">Lucent</option>
+                                    <option value="classic">Classic</option>
+                                    <option value="dynamic">Dynamic</option>
+                                </select>
+                            </div>
                             <div id="desktop-exp-avatars-entry" class="row developer-subpage-entry" hidden>
                                 <div>
                                     <span class="label">Custom Avatars (Photo &amp; Notoji)</span>
@@ -2051,6 +2135,13 @@
                         applyAppearance({ ui: "md3e", seed: data.seed || data.color });
                     } else if (data.type === "SET_UI_THEME") {
                         applyAppearance({ ui: data.theme });
+                    } else if (data.type === "SET_NOTHING_STYLE") {
+                        const style = ["lucent", "classic", "dynamic"].includes(data.style) ? data.style : "lucent";
+                        try { localStorage.setItem("notozApp_nothing_style", style); } catch (_) {}
+                        if (document.documentElement.getAttribute("data-ui") === "nothing") {
+                            document.documentElement.setAttribute("data-nothing-style", style);
+                        }
+                        if (typeof syncCustomSettingsControls === "function") syncCustomSettingsControls();
                     } else if (data.type === "SYSTEM_THEME_CHANGED") {
                         applyAppearance({ mode: data.theme });
                     }

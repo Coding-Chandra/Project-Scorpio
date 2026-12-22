@@ -1283,6 +1283,7 @@
         let morphTimer = 0;
         let onShellTransStart = null;
         let onShellTransEnd = null;
+        let transTarget = null;
         const finishMorph = () => {
             if (morphTimer) {
                 clearTimeout(morphTimer);
@@ -1321,25 +1322,36 @@
                 morphTimer = setTimeout(finishMorph, 820);
             });
             acctObs.observe(el, { attributes: true, attributeFilter: ["class"] });
-        } else if (el.classList.contains("mobile-search-shell")) {
-            onShellTransStart = (e) => {
-                if (e.target !== el || e.propertyName !== "max-width" || !isGlisseActive()) return;
-                el.setAttribute("data-glisse-morphing", "");
-                if (refractsBackdrop()) {
-                    el.style.setProperty("--lg-filter", `url("#${ensureMorphFilter()}") var(--lg-finish, saturate(1.9))`);
-                } else {
-                    el.style.removeProperty("--lg-filter");
-                }
-                if (morphTimer) clearTimeout(morphTimer);
-                morphTimer = setTimeout(finishMorph, 500);
-            };
-            onShellTransEnd = (e) => {
-                if (e.target !== el || e.propertyName !== "max-width") return;
-                finishMorph();
-            };
-            el.addEventListener("transitionstart", onShellTransStart);
-            el.addEventListener("transitionend", onShellTransEnd);
-            el.addEventListener("transitioncancel", onShellTransEnd);
+        } else if (
+            el.classList.contains("mobile-search-shell") ||
+            el.classList.contains("exp-uni-nav-bg") ||
+            el.classList.contains("exp-uni-folder-new-note")
+        ) {
+            const isUniBg = el.classList.contains("exp-uni-nav-bg");
+            transTarget = isUniBg ? el.parentElement : el;
+            const watchProps = isUniBg || el.classList.contains("exp-uni-folder-new-note")
+                ? ["width", "height"]
+                : ["max-width"];
+            if (transTarget) {
+                onShellTransStart = (e) => {
+                    if (e.target !== transTarget || !watchProps.includes(e.propertyName) || !isGlisseActive()) return;
+                    el.setAttribute("data-glisse-morphing", "");
+                    if (refractsBackdrop()) {
+                        el.style.setProperty("--lg-filter", `url("#${ensureMorphFilter()}") var(--lg-finish, saturate(1.9))`);
+                    } else {
+                        el.style.removeProperty("--lg-filter");
+                    }
+                    if (morphTimer) clearTimeout(morphTimer);
+                    morphTimer = setTimeout(finishMorph, 500);
+                };
+                onShellTransEnd = (e) => {
+                    if (e.target !== transTarget || !watchProps.includes(e.propertyName)) return;
+                    finishMorph();
+                };
+                transTarget.addEventListener("transitionstart", onShellTransStart);
+                transTarget.addEventListener("transitionend", onShellTransEnd);
+                transTarget.addEventListener("transitioncancel", onShellTransEnd);
+            }
         }
 
         paintRim(el, false);
@@ -1351,10 +1363,10 @@
             destroy() {
                 ro.disconnect();
                 acctObs?.disconnect();
-                if (onShellTransStart) el.removeEventListener("transitionstart", onShellTransStart);
-                if (onShellTransEnd) {
-                    el.removeEventListener("transitionend", onShellTransEnd);
-                    el.removeEventListener("transitioncancel", onShellTransEnd);
+                if (onShellTransStart && transTarget) transTarget.removeEventListener("transitionstart", onShellTransStart);
+                if (onShellTransEnd && transTarget) {
+                    transTarget.removeEventListener("transitionend", onShellTransEnd);
+                    transTarget.removeEventListener("transitioncancel", onShellTransEnd);
                 }
                 if (roRaf) cancelAnimationFrame(roRaf);
                 if (settleTimer) clearTimeout(settleTimer);
@@ -1993,6 +2005,8 @@
             ".mobile-nav-new-note",
             "#notesViewBtn",
             "#folderViewBtn",
+            ".exp-uni-nav-bg",
+            ".exp-uni-folder-new-note",
             ".exp-uni-nav-indicator-pill",
             ".sidebar-actions",
             "#multiSelectBar",
@@ -2068,6 +2082,7 @@
             ".mobile-nav-new-note",
             "#notesViewBtn",
             "#folderViewBtn",
+            ".exp-uni-folder-new-note",
             ".exp-uni-nav-indicator-pill",
             ".new-folder-btn",
             ".multi-select-done-btn",

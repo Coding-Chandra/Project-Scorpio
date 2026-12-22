@@ -379,7 +379,7 @@ const DecryptQueue = (() => {
         }
 
         // Find note in app.notes
-        const note = app.notes.find(n => n.id === item.noteId);
+        const note = app._getNoteById(item.noteId);
         if (!note) { item.resolve(null); return; }
 
         try {
@@ -861,6 +861,11 @@ const app = {
     activeNoteId: null,
     searchQuery: '',
     pendingFolderId: null,
+    _noteIndex: new Map(),
+    _noteIndexSource: null,
+    _folderCounts: null,
+    _folderCountsSource: null,
+    _folderCountsSourceLength: -1,
     ui: {
         isMobile: false,
         mobileView: 'folders',
@@ -872,7 +877,8 @@ const app = {
         undoRedoManager: null,
         lastSavedState: null,
         debounceTimer: null,
-        debounceDelay: 500
+        debounceDelay: 500,
+        searchDebounceTimer: null
     },
 
     // ========================================================================
@@ -992,11 +998,12 @@ const app = {
         });
 
         const closeMenusOutsideInteraction = (e) => {
-            this.handleDropdownClose('shareDropdown', 'shareBtn', e);
+            this.handleDropdownClose('shareDropdown', ['shareBtn', 'mobileShareBtn'], e);
             this.handleDropdownClose('textStyleDropdown', 'textStyleBtn', e);
             this.handleMenuCloseOnly('noteActionsMenu', e);
             this.handleMenuCloseOnly('noteMoveMenu', e);
             this.handleMenuCloseOnly('folderActionsMenu', e);
+            this.handleMenuCloseOnly('labelPickerMenu', e);
             this.handleDropdownClose('accountDropdown', 'accountBtn', e);
         };
         ['click', 'touchstart', 'touchmove'].forEach((eventName) => {
@@ -1013,6 +1020,7 @@ const app = {
                 this.closeDropdown('noteActionsMenu');
                 this.closeDropdown('folderActionsMenu');
                 this.closeDropdown('noteMoveMenu');
+                this.closeDropdown('labelPickerMenu');
                 this.closeDropdown('accountDropdown');
             }
         });
@@ -1149,11 +1157,44 @@ const app = {
     // (Offline Support: Only when app was previously opened online and data cached locally)
     // ========================================================================
 
+    async _encryptFolderName(name) {
+        const plain = String(name || '').trim();
+        if (!plain || plain.startsWith('enc:')) return plain;
+        try {
+            return await _fastEncrypt(plain);
+        } catch (e) {
+            console.warn('[Folders] Master key unavailable, saving plaintext folder name:', e);
+            return plain;
+        }
+    },
+
+    async _decryptFolderList(folders) {
+        if (!Array.isArray(folders)) return [];
+        const out = [];
+        for (const folder of folders) {
+            if (!folder) continue;
+            const copy = { ...folder };
+            if (typeof copy.name === 'string' && copy.name.startsWith('enc:')) {
+                try {
+                    const dec = await _fastDecrypt(copy.name);
+                    if (dec && !dec.startsWith('enc:')) {
+                        copy.name = dec;
+                    }
+                } catch (e) {
+                    console.warn('[Folders] Failed to decrypt folder name:', copy.id, e);
+                }
+            }
+            out.push(copy);
+        }
+        return out;
+    },
+
     async loadFolders() {
         // Fast Path: Always load cached folders immediately from localStorage
         try {
             const cached = localStorage.getItem('notozApp_folders_' + CURRENT_USER_ID);
-            this.folders = cached ? JSON.parse(cached) : [];
+            const parsed = cached ? JSON.parse(cached) : [];
+            this.folders = await this._decryptFolderList(parsed);
             console.log('[Startup] Loaded cached folders from localStorage:', this.folders.length);
         } catch (e) {
             this.folders = [];
@@ -1179,10 +1220,12 @@ const app = {
                 .order('created_at', { ascending: true });
 
             if (!error && data) {
+                const decrypted = await this._decryptFolderList(data);
                 const oldJson = JSON.stringify(this.folders);
-                const newJson = JSON.stringify(data);
+                const newJson = JSON.stringify(decrypted);
                 if (oldJson !== newJson) {
-                    this.folders = data;
+                    this.folders = decrypted;
+                    window.NotozLabels?.hydrateFromServerRows?.('folder', this.folders);
                     try {
                         localStorage.setItem('notozApp_folders_' + CURRENT_USER_ID, newJson);
                     } catch (_) {}
@@ -1230,6 +1273,7 @@ const app = {
         }
 
         this.notes = data;
+        window.NotozLabels?.hydrateFromServerRows?.('note', this.notes);
 
         // Render immediately with placeholder previews before decryption
         this.renderNotesList();
@@ -1293,7 +1337,57 @@ const app = {
     // ========================================================================
 
     getActiveNote() {
-        return this.activeNoteId ? this.notes.find(n => n.id === this.activeNoteId) : null;
+        return this.activeNoteId ? this._getNoteById(this.activeNoteId) : null;
+    },
+
+    _ensureNoteCaches() {
+        if (this._noteIndexSource !== this.notes || this._noteIndex.size !== this.notes.length) {
+            this._noteIndex.clear();
+            for (const note of this.notes) {
+                this._noteIndex.set(String(note.id), note);
+            }
+            this._noteIndexSource = this.notes;
+        }
+    },
+
+    _getNoteById(noteId) {
+        if (noteId === null || noteId === undefined) return null;
+        this._ensureNoteCaches();
+        const key = String(noteId);
+        let indexed = this._noteIndex.get(key);
+        if (indexed && this.notes.includes(indexed)) return indexed;
+        this._noteIndex.clear();
+        for (const note of this.notes) {
+            this._noteIndex.set(String(note.id), note);
+        }
+        this._noteIndexSource = this.notes;
+        return this._noteIndex.get(key) || null;
+    },
+
+    _invalidateFolderCounts() {
+        this._folderCounts = null;
+        this._folderCountsSource = null;
+        this._folderCountsSourceLength = -1;
+    },
+
+    _getFolderCounts() {
+        if (
+            this._folderCounts &&
+            this._folderCountsSource === this.notes &&
+            this._folderCountsSourceLength === this.notes.length
+        ) {
+            return this._folderCounts;
+        }
+        const counts = new Map();
+        for (const note of this.notes) {
+            if (note.folder_id === null || note.folder_id === undefined) continue;
+            const key = String(note.folder_id);
+            counts.set(key, (counts.get(key) || 0) + 1);
+        }
+        this._folderCounts = counts;
+        this._folderCountsSource = this.notes;
+        this._folderCountsSourceLength = this.notes.length;
+        return counts;
     },
 
     getNotesToDisplay() {
@@ -1303,12 +1397,25 @@ const app = {
             notes = notes.filter(n => n.folder_id === this.activeFolderId);
         }
 
+        const activeLabelFilterId = window.NotozLabels?.getActiveFilterLabelId?.();
+        if (activeLabelFilterId) {
+            notes = notes.filter(n =>
+                window.NotozLabels.getItemLabelIds('note', n.id).includes(activeLabelFilterId)
+            );
+        }
+
         if (this.searchQuery) {
             const q = this.searchQuery.toLowerCase();
-            notes = notes.filter(n =>
-                (n.title?.toLowerCase().includes(q)) ||
-                (n.content && Utils.stripHtml(n.content).toLowerCase().includes(q))
-            );
+            notes = notes.filter((n) => {
+                const labelMatch = window.NotozLabels
+                    ? window.NotozLabels.getItemLabels('note', n.id).some(l => l.name.toLowerCase().includes(q))
+                    : false;
+                return (
+                    (n.title?.toLowerCase().includes(q)) ||
+                    (n.content && Utils.stripHtml(n.content).toLowerCase().includes(q)) ||
+                    labelMatch
+                );
+            });
         }
 
         const sortMode = this.ui.notesSortMode || 'updated-desc';
@@ -1562,7 +1669,7 @@ const app = {
         const noteEl = document.querySelector(`[data-note-id="${noteId}"]`);
         if (!noteEl) return;
 
-        const note = this.notes.find(n => n.id === noteId);
+        const note = this._getNoteById(noteId);
         if (!note) return;
 
         const titleEl = noteEl.querySelector('.note-title');
@@ -1784,8 +1891,10 @@ const app = {
                         return;
                     }
 
+                    const plainName = value.trim();
+                    const encryptedName = await this._encryptFolderName(plainName);
                     const newFolder = {
-                        name: value.trim(),
+                        name: encryptedName,
                         user_id: CURRENT_USER_ID
                     };
 
@@ -1801,6 +1910,7 @@ const app = {
                         return;
                     }
 
+                    data.name = plainName;
                     this.folders.push(data);
                     // Update local cache
                     try {
@@ -1843,10 +1953,11 @@ const app = {
                     }
 
                     const newName = value.trim();
+                    const encryptedName = await this._encryptFolderName(newName);
 
                     const { error } = await supabaseClient
                         .from(FOLDERS_TABLE)
-                        .update({ name: newName })
+                        .update({ name: encryptedName })
                         .eq('id', folderId)
                         .eq('user_id', CURRENT_USER_ID);
 
@@ -1970,11 +2081,14 @@ app.renderNotesList = function (animate = true) {
             ? '<span class="note-offline-dot" title="Not synced yet"></span>'
             : '';
 
+        const noteLabelsHtml = window.NotozLabels?.renderItemChipsHtml?.('note', note.id, 2) || '';
+
         el.innerHTML = `
             ${selectIndicator}
             <div class="note-main">
                 <div class="note-title">${Utils.escapeHtml(displayTitle)}</div>
                 <div class="note-preview">${Utils.escapeHtml(preview)}</div>
+                ${noteLabelsHtml}
                 <div class="note-meta">
                     <span>${Utils.formatListDate(note.updated_at)}</span>
                     <span class="note-meta-right">
@@ -2033,13 +2147,17 @@ app.renderNotesList = function (animate = true) {
 
     if (animate && !AnimationUtils.prefersReducedMotion()) {
         const items = document.querySelectorAll('.note-item');
-        AnimationUtils.staggerAnimate(items, 'listItemSlideIn', 0, 40);
+        AnimationUtils.staggerAnimate(Array.from(items).slice(0, 30), 'listItemSlideIn', 0, 24);
     }
 };
 
 app.renderFolders = function () {
     const container = document.getElementById('folderListContainer');
     container.innerHTML = '';
+    const folderCounts = this._getFolderCounts();
+    window.NotozLabels?.renderFilterBar?.('foldersLabelFilterBar');
+    window.NotozLabels?.renderFilterBar?.('notesLabelFilterBar');
+    const activeLabelFilterId = window.NotozLabels?.getActiveFilterLabelId?.();
 
     const allEl = document.createElement('div');
     allEl.className = `folder-item ${this.activeFolderId === 'all' ? 'active' : ''}`;
@@ -2058,9 +2176,14 @@ app.renderFolders = function () {
     container.appendChild(allEl);
 
     this.folders.forEach(folder => {
+        if (activeLabelFilterId) {
+            const folderLabelIds = window.NotozLabels?.getItemLabelIds?.('folder', folder.id) || [];
+            if (!folderLabelIds.includes(activeLabelFilterId)) return;
+        }
         const el = document.createElement('div');
         el.className = `folder-item ${this.activeFolderId === folder.id ? 'active' : ''}${folder.is_locked ? ' is-locked' : ''}`;
         el.setAttribute('data-folder-id', folder.id);
+        const folderLabelsHtml = window.NotozLabels?.renderItemChipsHtml?.('folder', folder.id, 2) || '';
         el.innerHTML = `
             <div class="folder-main">
                 <svg class="folder-icon" viewBox="0 0 24 24">
@@ -2068,9 +2191,12 @@ app.renderFolders = function () {
                     <path d="M4.5 4.5h5c.5 0 1 .2 1.3.5l1.2 1.2"></path>
                     ${folder.is_locked ? '<path d="M14.5 12v-1.4a2 2 0 0 1 4 0V12"></path><rect x="13.5" y="12" width="6" height="5.5" rx="1"></rect><path d="M16.5 14v1.5"></path>' : ''}
                 </svg>
-                <span>${Utils.escapeHtml(folder.name)}</span>
+                <div class="folder-name-stack">
+                    <span>${Utils.escapeHtml(folder.name)}</span>
+                    ${folderLabelsHtml}
+                </div>
             </div>
-            <div class="folder-count">${this.notes.filter(n => String(n.folder_id) === String(folder.id)).length}</div>
+            <div class="folder-count">${folderCounts.get(String(folder.id)) || 0}</div>
             <button class="folder-more-btn" type="button" title="Folder actions">
                 <svg viewBox="0 0 24 24">
                     <circle cx="12" cy="5" r="1.3" />
@@ -2231,6 +2357,59 @@ app.renderMobileNav = function () {
 
     if (typeof this.bindExperimentalMobileNavTitle === 'function') {
         this.bindExperimentalMobileNavTitle(bar);
+    }
+
+    const backWrap = bar.querySelector('.mobile-nav-left');
+    if (backWrap && !backWrap.dataset.dragBackBound) {
+        backWrap.dataset.dragBackBound = '1';
+        const backTarget = this.ui.mobileView === 'editor' ? 'notes' : 'folders';
+        let startX = 0;
+        let startY = 0;
+        let activeId = null;
+        let dragged = false;
+
+        backWrap.addEventListener('pointerdown', (e) => {
+            if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+            activeId = e.pointerId;
+            startX = e.clientX;
+            startY = e.clientY;
+            dragged = false;
+            try { backWrap.setPointerCapture?.(e.pointerId); } catch (_) {}
+        });
+
+        backWrap.addEventListener('pointermove', (e) => {
+            if (activeId !== e.pointerId) return;
+            const dx = e.clientX - startX;
+            const dy = e.clientY - startY;
+            if (Math.abs(dx) > 6 && Math.abs(dx) >= Math.abs(dy) * 0.8) {
+                const shift = Math.max(-3, Math.min(10, dx * 0.18));
+                backWrap.style.transform = `translate3d(${shift}px, 0, 0)`;
+                if (dx >= 22) dragged = true;
+            }
+        });
+
+        const finishDrag = (e) => {
+            if (activeId !== e.pointerId) return;
+            activeId = null;
+            backWrap.style.transform = '';
+            try { backWrap.releasePointerCapture?.(e.pointerId); } catch (_) {}
+            if (dragged) {
+                backWrap.dataset.suppressBackClick = '1';
+                setTimeout(() => { delete backWrap.dataset.suppressBackClick; }, 260);
+                dragged = false;
+                this.goToMobileView(backTarget);
+            }
+        };
+
+        backWrap.addEventListener('pointerup', finishDrag);
+        backWrap.addEventListener('pointercancel', finishDrag);
+        backWrap.addEventListener('click', (e) => {
+            if (backWrap.dataset.suppressBackClick === '1') {
+                e.preventDefault();
+                e.stopPropagation();
+                delete backWrap.dataset.suppressBackClick;
+            }
+        }, true);
     }
 
 };
@@ -3218,35 +3397,48 @@ app.closeDropdown = function (dropdownId) {
         dropdown.classList.remove('open', 'is-open');
         dropdown.setAttribute('aria-expanded', 'false');
         dropdown.setAttribute('aria-hidden', 'true');
+        dropdown._triggerEl = null;
     }
     if (dropdownId === 'noteActionsMenu') {
         this.closeDropdown('noteMoveMenu');
     }
 };
 
-app.handleDropdownClose = function (dropdownId, triggerId, e) {
+app.handleDropdownClose = function (dropdownId, triggerIds, e) {
     const dropdown = document.getElementById(dropdownId);
-    const trigger = document.getElementById(triggerId);
-    if (!dropdown || !trigger) return;
-    if (!dropdown.contains(e.target) && !trigger.contains(e.target)) {
+    const ids = Array.isArray(triggerIds) ? triggerIds : [triggerIds];
+    const triggers = ids.map(id => document.getElementById(id)).filter(Boolean);
+    if (!dropdown || !triggers.length) return;
+    const hitTrigger = triggers.some(trigger => trigger.contains(e.target));
+    if (!dropdown.contains(e.target) && !hitTrigger) {
         if (dropdownId === 'accountDropdown') {
-            this.closeAccountDropdown(dropdown, trigger);
+            this.closeAccountDropdown(dropdown, triggers[0]);
             return;
         }
         dropdown.classList.remove('open', 'is-open');
         dropdown.setAttribute('aria-expanded', 'false');
         dropdown.setAttribute('aria-hidden', 'true');
-        trigger.setAttribute('aria-expanded', 'false');
+        triggers.forEach(trigger => trigger.setAttribute('aria-expanded', 'false'));
     }
 };
 
 app.handleMenuCloseOnly = function (menuId, e) {
     const menu = document.getElementById(menuId);
     if (!menu) return;
+    if (menu._triggerEl && menu._triggerEl.contains && menu._triggerEl.contains(e.target)) {
+        return;
+    }
+    if (menuId === 'noteActionsMenu' && e.target?.closest?.('.note-more-btn')) {
+        return;
+    }
+    if (menuId === 'folderActionsMenu' && e.target?.closest?.('.folder-more-btn')) {
+        return;
+    }
     if (!menu.contains(e.target)) {
         menu.classList.remove('open', 'is-open');
         menu.setAttribute('aria-expanded', 'false');
         menu.setAttribute('aria-hidden', 'true');
+        menu._triggerEl = null;
     }
 };
 
@@ -3304,6 +3496,8 @@ app.positionMenuByDirection = function (menu, x, y, anchorTop = y) {
     menu.style.maxHeight = `${availableHeight}px`;
     menu.style.overflowY = menuHeight > availableHeight ? 'auto' : '';
     menu.style.setProperty('--origin-x', `${Math.max(0, Math.min(100, ((x - left) / menuWidth) * 100))}%`);
+    menu.style.setProperty('--origin-y', openAbove ? '100%' : '0%');
+    menu.style.transformOrigin = 'var(--origin-x, 50%) var(--origin-y, 0%)';
 };
 
 app.openNoteActionsMenu = function (ev, noteId) {
@@ -3323,59 +3517,299 @@ app.openNoteActionsMenu = function (ev, noteId) {
     if (moveBtn) {
         moveBtn.style.display = '';
     }
-    const pinBtn = menu.querySelector('#pinBtn');
+    const pinBtn = menu.querySelector('#editorPinBtn') || menu.querySelector('#pinBtn');
     if (note && pinBtn) {
-        pinBtn.innerHTML = `${note.pinned ? 'Unpin Note' : 'Pin Note'}`;
+        const labelSpan = pinBtn.querySelector('.note-menu-label');
+        if (labelSpan) {
+            labelSpan.textContent = note.pinned ? 'Unpin' : 'Pin';
+        } else {
+            pinBtn.textContent = note.pinned ? 'Unpin' : 'Pin';
+        }
+    }
+    const lockBtn = menu.querySelector('#lockNoteMenuBtn');
+    if (lockBtn) {
+        const lockedFolder = (this.folders || []).find(f => f.is_locked || /^locked$/i.test(String(f.name || '').trim()));
+        const lfSupported = Boolean(window.LockedFolder && window.LockedFolder.isEnabled?.() && lockedFolder);
+        const alreadyLocked = Boolean(lockedFolder && note && String(note.folder_id) === String(lockedFolder.id));
+        lockBtn.hidden = !(lfSupported && note && !alreadyLocked);
     }
 
-    const x = ev.clientX || (ev.touches?.[0]?.clientX) || 20;
-    const y = ev.clientY || (ev.touches?.[0]?.clientY) || 20;
+    const trigger = ev?.currentTarget || ev?.target;
+    const triggerRect = trigger?.getBoundingClientRect?.();
+    const x = triggerRect ? triggerRect.left + triggerRect.width / 2
+        : (ev.clientX || (ev.touches?.[0]?.clientX) || 20);
+    const y = triggerRect ? triggerRect.bottom
+        : (ev.clientY || (ev.touches?.[0]?.clientY) || 20);
 
-    this.positionMenuByDirection(menu, x, y);
+    menu._triggerEl = trigger || null;
+    this.positionMenuByDirection(menu, x, y, triggerRect ? triggerRect.top : y);
+    void menu.offsetWidth;
+    menu.classList.add('open', 'is-open');
+    menu.setAttribute('aria-expanded', 'true');
+    menu.setAttribute('aria-hidden', 'false');
+};
+
+app.openLabelPickerForActiveNote = function (ev) {
+    const note = this.getActiveNote();
+    this.closeDropdown('noteActionsMenu');
+    if (!note || !window.NotozLabels) return;
+    window.NotozLabels.openPicker(ev, 'note', note.id);
+};
+
+app.openLabelPickerForPendingFolder = function (ev) {
+    const folderId = this.pendingFolderId;
+    this.closeDropdown('folderActionsMenu');
+    if (!folderId || folderId === 'all' || !window.NotozLabels) return;
+    window.NotozLabels.openPicker(ev, 'folder', folderId);
+};
+
+app.requestRenameActiveNoteFromMenu = async function () {
+    const note = this.getActiveNote();
+    this.closeDropdown('noteActionsMenu');
+    if (!note) return;
+    const res = await AppDialog.open({
+        title: 'Rename Note',
+        message: 'Enter a new title for this note:',
+        showInput: true,
+        defaultValue: note.title || '',
+        confirmText: 'Rename',
+    });
+    if (!res || !res.confirmed) return;
+    const nextTitle = (res.value || '').trim();
+    if (!nextTitle || nextTitle === note.title) return;
+    note.title = nextTitle;
+    note.updated_at = new Date().toISOString();
+    note._decrypted = true;
+    await this.saveNote?.(note);
+    this.renderNotesList();
+    this.renderEditor();
+};
+
+app.duplicateActiveNoteFromMenu = async function () {
+    const note = this.getActiveNote();
+    this.closeDropdown('noteActionsMenu');
+    if (!note) return;
+    const baseTitle = (note.title || 'Untitled').trim();
+    const newId = typeof crypto?.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `note-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const now = new Date().toISOString();
+    const copy = {
+        ...note,
+        id: newId,
+        title: `${baseTitle} (Copy)`,
+        pinned: false,
+        created_at: now,
+        updated_at: now,
+        offline: true,
+        synced: false,
+        _decrypted: true,
+    };
+    this.notes.unshift(copy);
+    this._invalidateFolderCounts?.();
+    await this.saveNote?.(copy);
+    this.renderFolders();
+    this.renderNotesList();
+    window.showToast?.('Note duplicated');
+};
+
+app.lockActiveNoteFromMenu = async function () {
+    const note = this.getActiveNote();
+    this.closeDropdown('noteActionsMenu');
+    if (!note || !window.LockedFolder) return;
+    const lockedFolder = (this.folders || []).find(f => f.is_locked || /^locked$/i.test(String(f.name || '').trim()));
+    if (!lockedFolder) {
+        window.showNotification?.('Locked Folder Unavailable', 'Enable Locked Folder in Settings first.', 'warning');
+        return;
+    }
+    try {
+        const moved = await this.moveNote(note.id, lockedFolder.id);
+        if (moved && localStorage.getItem('locked_folder_notifications_disabled') !== 'true') {
+            const noteTitle = (note.title || 'Untitled').trim() || 'Untitled';
+            window.showNotification?.('Note Locked', `"${noteTitle}" moved to Locked Folder.`, 'success');
+        }
+    } catch (err) {
+        console.warn('[Lock Note] error:', err);
+        window.showNotification?.('Lock Failed', 'Could not move note to Locked Folder.', 'error');
+    }
+};
+
+app.exportActiveNoteFromMenu = function () {
+    const note = this.getActiveNote();
+    this.closeDropdown('noteActionsMenu');
+    if (!note) return;
+    if (typeof this.exportTXT === 'function') {
+        this.exportTXT();
+        return;
+    }
+    const text = `${note.title || 'Untitled'}\n\n${Utils.stripHtml(note.content || '')}`;
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${(note.title || 'note').replace(/[^\w.-]+/g, '_')}.txt`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+app._getMovableFolders = function () {
+    return (this.folders || []).filter(
+        folder => !folder.is_locked && !/^locked$/i.test(String(folder.name || '').trim())
+    );
+};
+
+app._openMoveFolderMenu = function (ev, isCurrentFn, onSelectFn, toggleKey) {
+    ev?.stopPropagation?.();
+    const menu = document.getElementById('noteMoveMenu');
+    const row = document.getElementById('noteMoveMenuRow');
+    if (!menu || !row) return;
+
+    const trigger = ev?.currentTarget || ev?.target;
+    if (menu.classList.contains('open') && ((toggleKey && menu.dataset.moveContext === toggleKey) || (trigger && menu._triggerEl === trigger))) {
+        this.closeDropdown('noteMoveMenu');
+        return;
+    }
+
+    const movableFolders = this._getMovableFolders();
+    row.innerHTML = '';
+    if (!movableFolders.length) {
+        const empty = document.createElement('span');
+        empty.className = 'btn';
+        empty.textContent = 'No folders available';
+        row.appendChild(empty);
+    } else {
+        movableFolders.forEach((folder) => {
+            const isCurrent = Boolean(isCurrentFn(folder));
+            const button = document.createElement('button');
+            button.className = 'btn';
+            button.type = 'button';
+            button.textContent = isCurrent ? `${folder.name} (Current)` : folder.name;
+            button.disabled = isCurrent;
+            button.addEventListener('click', () => onSelectFn(folder));
+            row.appendChild(button);
+        });
+    }
+
+    const triggerRect = trigger?.getBoundingClientRect?.();
+    const x = triggerRect ? triggerRect.left + triggerRect.width / 2
+        : (ev?.clientX || (ev?.touches?.[0]?.clientX) || 20);
+    const y = triggerRect ? triggerRect.bottom
+        : (ev?.clientY || (ev?.touches?.[0]?.clientY) || 20);
+    menu._triggerEl = trigger || null;
+    menu.dataset.moveContext = toggleKey || '';
+    this.positionMenuByDirection(menu, x, y, triggerRect ? triggerRect.top : y);
+    void menu.offsetWidth;
     menu.classList.add('open', 'is-open');
     menu.setAttribute('aria-expanded', 'true');
     menu.setAttribute('aria-hidden', 'false');
 };
 
 app.openMoveNoteMenu = function (ev) {
-    ev.stopPropagation();
-
     const note = this.getActiveNote();
-    const menu = document.getElementById('noteMoveMenu');
-    const row = document.getElementById('noteMoveMenuRow');
-    if (!note || !menu || !row) return;
+    if (!note) return;
+    this._openMoveFolderMenu(
+        ev,
+        folder => String(folder.id) === String(note.folder_id),
+        folder => this.moveNote(note.id, folder.id),
+        `note:${note.id}`
+    );
+};
 
-    row.innerHTML = '';
-    if (!this.folders.length) {
-        const empty = document.createElement('span');
-        empty.className = 'btn';
-        empty.textContent = 'No folders available';
-        row.appendChild(empty);
-    } else {
-        this.folders.forEach((folder) => {
-            const button = document.createElement('button');
-            button.className = 'btn';
-            button.type = 'button';
-            button.textContent = String(folder.id) === String(note.folder_id)
-                ? `${folder.name} (Current)`
-                : folder.name;
-            button.disabled = String(folder.id) === String(note.folder_id);
-            button.addEventListener('click', () => this.moveNote(note.id, folder.id));
-            row.appendChild(button);
-        });
+app.openMoveSelectedNotesMenu = function (ev) {
+    ev?.stopPropagation?.();
+    const ids = Array.from(this.ui.selectedNoteIds || []);
+    if (!ids.length) {
+        window.showNotification?.('No Notes Selected', 'Select at least one note to move.', 'warning');
+        return;
     }
 
-    const x = ev.clientX || (ev.touches?.[0]?.clientX) || 20;
-    const y = ev.clientY || (ev.touches?.[0]?.clientY) || 20;
-    this.positionMenuByDirection(menu, x, y);
-    menu.classList.add('open', 'is-open');
-    menu.setAttribute('aria-expanded', 'true');
-    menu.setAttribute('aria-hidden', 'false');
+    const selectedNotes = this.notes.filter(n => ids.includes(n.id));
+    this._openMoveFolderMenu(
+        ev,
+        folder => selectedNotes.length > 0 && selectedNotes.every(n => String(n.folder_id) === String(folder.id)),
+        folder => this.moveSelectedNotes(folder.id),
+        'multi-select'
+    );
+};
+
+app.moveSelectedNotes = async function (folderId) {
+    this.closeDropdown('noteMoveMenu');
+    const targetFolder = (this.folders || []).find(f => String(f.id) === String(folderId));
+    if (!targetFolder || targetFolder.is_locked || /^locked$/i.test(String(targetFolder.name || '').trim())) {
+        return false;
+    }
+
+    const ids = Array.from(this.ui.selectedNoteIds || []);
+    const notesToMove = this.notes.filter(n => ids.includes(n.id) && String(n.folder_id) !== String(folderId));
+    if (!notesToMove.length) {
+        return false;
+    }
+
+    const previousState = notesToMove.map(n => ({ note: n, folder_id: n.folder_id, updated_at: n.updated_at }));
+    const updatedAt = new Date().toISOString();
+    notesToMove.forEach((n) => {
+        n.folder_id = folderId;
+        n.updated_at = updatedAt;
+    });
+
+    const rollback = () => {
+        previousState.forEach(({ note, folder_id, updated_at }) => {
+            note.folder_id = folder_id;
+            note.updated_at = updated_at;
+        });
+    };
+
+    if (!isOnline()) {
+        try {
+            for (const note of notesToMove) {
+                await saveNoteOffline({ ...note, user_id: CURRENT_USER_ID });
+            }
+        } catch (error) {
+            rollback();
+            console.error('[Offline] Failed to move selected notes:', error);
+            window.showNotification?.('Move Failed', 'Could not move selected notes offline.', 'error');
+            return false;
+        }
+    } else {
+        const movedIds = notesToMove.map(n => n.id);
+        const { error } = await supabaseClient
+            .from(NOTES_TABLE)
+            .update({ folder_id: folderId, updated_at: updatedAt })
+            .in('id', movedIds)
+            .eq('user_id', CURRENT_USER_ID);
+
+        if (error) {
+            rollback();
+            console.error('Error moving selected notes:', error);
+            window.showNotification?.('Move Failed', 'Could not move selected notes.', 'error');
+            return false;
+        }
+
+        this.mirrorNotesToIndexedDB(notesToMove);
+    }
+
+    this._invalidateFolderCounts();
+    if (this.ui.multiSelect) {
+        this.toggleMultiSelect();
+    } else {
+        this.renderNotesList();
+        this.updateMultiSelectUI();
+    }
+    this.renderFolders();
+    this.renderEditor();
+    this.updateNotesCount();
+
+    window.showNotification?.(
+        'Notes Moved',
+        `Moved ${notesToMove.length} note${notesToMove.length === 1 ? '' : 's'} to ${targetFolder.name}.`,
+        'success'
+    );
+    return true;
 };
 
 app.moveNote = async function (noteId, folderId) {
-    const note = this.notes.find((item) => item.id === noteId);
-    if (!note || String(note.folder_id) === String(folderId)) return;
+    const note = this._getNoteById(noteId);
+    if (!note || String(note.folder_id) === String(folderId)) return false;
 
     this.closeDropdown('noteActionsMenu');
     this.closeDropdown('noteMoveMenu');
@@ -3392,7 +3826,7 @@ app.moveNote = async function (noteId, folderId) {
             note.folder_id = previousFolderId;
             console.error('[Offline] Failed to move note:', error);
             alert('Failed to move note.');
-            return;
+            return false;
         }
     } else {
         const { error } = await supabaseClient
@@ -3405,16 +3839,18 @@ app.moveNote = async function (noteId, folderId) {
             note.folder_id = previousFolderId;
             console.error('Error moving note:', error);
             alert('Failed to move note. See console.');
-            return;
+            return false;
         }
 
         this.mirrorNotesToIndexedDB([note]);
     }
 
+    this._invalidateFolderCounts();
     this.renderFolders();
     this.renderNotesList();
     this.renderEditor();
     this.updateNotesCount();
+    return true;
 };
 
 app.requestDeleteActiveNoteFromMenu = function () {
@@ -3444,10 +3880,16 @@ app.openFolderActionsMenu = function (ev, folderId) {
     const deleteAction = menu.querySelector('[data-folder-action="delete"]');
     if (deleteAction) deleteAction.hidden = !!folder?.is_locked;
 
-    const x = ev.clientX || (ev.touches?.[0]?.clientX) || 20;
-    const y = ev.clientY || (ev.touches?.[0]?.clientY) || 20;
+    const trigger = ev?.currentTarget || ev?.target;
+    const triggerRect = trigger?.getBoundingClientRect?.();
+    const x = triggerRect ? triggerRect.left + triggerRect.width / 2
+        : (ev.clientX || (ev.touches?.[0]?.clientX) || 20);
+    const y = triggerRect ? triggerRect.bottom
+        : (ev.clientY || (ev.touches?.[0]?.clientY) || 20);
 
-    this.positionMenuByDirection(menu, x, y);
+    menu._triggerEl = trigger || null;
+    this.positionMenuByDirection(menu, x, y, triggerRect ? triggerRect.top : y);
+    void menu.offsetWidth;
     menu.classList.add('open', 'is-open');
     menu.setAttribute('aria-expanded', 'true');
     menu.setAttribute('aria-hidden', 'false');
@@ -3560,14 +4002,60 @@ app.updateThemeToggleIcon = function () {
 // (With Responsive Layout Handling, Mobile View State Management, and Smooth Pane Transition Animations)
 // ========================================================================
 
+app.getDeviceInfo = function () {
+    try {
+        if (typeof window.NotozNativeBridge?.getDeviceInfo === 'function') {
+            const parsed = JSON.parse(window.NotozNativeBridge.getDeviceInfo() || '{}');
+            return {
+                isNativeApp: true,
+                platform: parsed.platform || 'android',
+                isTablet: Boolean(parsed.isTablet),
+                isPhone: parsed.isPhone !== false,
+                smallestScreenWidthDp: parsed.smallestScreenWidthDp || 0,
+                manufacturer: parsed.manufacturer || '',
+                model: parsed.model || '',
+                sdkInt: parsed.sdkInt || 0
+            };
+        }
+    } catch (_) {}
+
+    const isNativeApp = Boolean(
+        window.Capacitor?.isNativePlatform?.() ||
+        window.NotozNativeBridge ||
+        window.AndroidSystemUI
+    );
+    const ua = navigator.userAgent || '';
+    const uaMobile = navigator.userAgentData?.mobile;
+    const isCoarse = Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+    const hasTouch = (navigator.maxTouchPoints || 0) > 0;
+    const minScreen = Math.min(window.screen?.width || 0, window.screen?.height || 0);
+    const isTabletUA = /iPad|Tablet|PlayBook|Silk/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua));
+    const isMobileUA = /Android.*Mobile|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+    const isPhone = isNativeApp
+        ? (minScreen > 0 ? minScreen < 600 : window.innerWidth < 640)
+        : (uaMobile === true || isMobileUA || (isCoarse && hasTouch && minScreen > 0 && minScreen < 600 && window.innerWidth < 640));
+    const isTablet = !isPhone && (isTabletUA || (isNativeApp && minScreen >= 600) || (isCoarse && hasTouch && minScreen >= 600));
+    return {
+        isNativeApp,
+        platform: isNativeApp ? 'android' : 'web',
+        isTablet,
+        isPhone,
+        isCoarse,
+        hasTouch
+    };
+};
+
 app.resolveAppLayoutMode = function () {
     let pref = 'auto';
     try {
         pref = localStorage.getItem('notozApp_layout_mode') || 'auto';
     } catch (_) {}
 
+    const dev = app.getDeviceInfo();
     let layout = 'desktop';
-    if (pref === 'tablet') {
+    if (dev.isNativeApp || dev.isPhone) {
+        layout = dev.isTablet && window.innerWidth >= 640 ? 'tablet' : 'mobile';
+    } else if (pref === 'tablet') {
         layout = window.innerWidth < 640 ? 'mobile' : 'tablet';
     } else if (pref === 'desktop') {
         layout = 'desktop';
@@ -3575,7 +4063,7 @@ app.resolveAppLayoutMode = function () {
         const isCoarse = Boolean(window.matchMedia?.('(pointer: coarse)').matches);
         if (window.innerWidth < 640) {
             layout = 'mobile';
-        } else if (isCoarse || window.innerWidth <= 1024) {
+        } else if (dev.isTablet || isCoarse || window.innerWidth <= 1024) {
             layout = 'tablet';
         } else {
             layout = 'desktop';
@@ -3583,7 +4071,10 @@ app.resolveAppLayoutMode = function () {
     }
 
     document.documentElement.setAttribute('data-layout', layout);
-    if (this.ui) this.ui.layoutMode = layout;
+    if (this.ui) {
+        this.ui.layoutMode = layout;
+        this.ui.deviceInfo = dev;
+    }
     return layout;
 };
 
@@ -3786,22 +4277,25 @@ app.updateNotesCount = function () {
     if (this.activeFolderId === 'all') {
         count = this.notes.length;
     } else {
-        count = this.notes.filter(n => n.folder_id === this.activeFolderId).length;
+        count = this._getFolderCounts().get(String(this.activeFolderId)) || 0;
     }
     countEl.innerText = `${count} Note${count !== 1 ? 's' : ''}`;
 };
 
 app.handleSearch = function (val) {
-    this.searchQuery = val;
-    this.renderNotesList(false);
+    clearTimeout(this.ui.searchDebounceTimer);
+    this.ui.searchDebounceTimer = setTimeout(() => {
+        this.searchQuery = val;
+        this.renderNotesList(false);
 
-    const results = document.querySelectorAll('.note-item');
-    if (!AnimationUtils.prefersReducedMotion()) {
-        results.forEach((el, index) => {
-            el.style.animationDelay = `${Math.min(index * 14, 112)}ms`;
-            el.classList.add('search-result-enter');
-        });
-    }
+        const results = document.querySelectorAll('.note-item');
+        if (!AnimationUtils.prefersReducedMotion()) {
+            results.forEach((el, index) => {
+                el.style.animationDelay = `${Math.min(index * 14, 112)}ms`;
+                el.classList.add('search-result-enter');
+            });
+        }
+    }, 120);
 };
 
 async function updateAccountUI() {
@@ -5212,10 +5706,6 @@ app.decryptVisibleNotesOnly = async function () {
         await DecryptQueue.priorityFull(this.activeNoteId);
     }
 
-    if (typeof this.bindExperimentalMobileNavTitle === 'function') {
-        this.bindExperimentalMobileNavTitle(bar);
-    }
-
 };
 
 // ============================================================================
@@ -6296,6 +6786,22 @@ window.BackHandler = BackHandler;
             }
         });
 
+        const logoutBtn = document.createElement('button');
+        logoutBtn.type = 'button';
+        logoutBtn.className = 'exp-account-settings-btn exp-account-logout-btn';
+        logoutBtn.innerHTML = `
+            <span>Log Out</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        `;
+        logoutBtn.addEventListener('click', () => {
+            closeExpNavSheet();
+            if (typeof app.handleLogout === 'function') {
+                app.handleLogout();
+            } else {
+                document.getElementById('logoutBtn')?.click();
+            }
+        });
+
         const versionEl = document.createElement('div');
         
         versionEl.className = 'exp-account-version';
@@ -6309,7 +6815,7 @@ window.BackHandler = BackHandler;
 
         versionEl.append(logo, `Notoz`);
 
-        footer.append(settingsBtn, versionEl);
+        footer.append(settingsBtn, logoutBtn, versionEl);
         bodyEl.append(hero, stats, footer);
 
         sheet.hidden = false;
@@ -6728,6 +7234,107 @@ window.BackHandler = BackHandler;
     if (app.ui?.isMobile) {
         app.renderMobileNav?.();
     }
+
+    // Mobile keyboard layout sync (eliminates Search<->Keyboard gap & Editor caret mis-scroll)
+    (function bindMobileKeyboardLayout() {
+        let baseHeight = Math.max(window.innerHeight || 0, window.visualViewport?.height || 0);
+        let nativeKbOpen = false;
+        let nativeKbHeight = 0;
+
+        const isEditableFocused = () => {
+            const el = document.activeElement;
+            if (!el) return false;
+            return el.matches('input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]), textarea, [contenteditable="true"]');
+        };
+
+        const scrollEditorCaretIntoView = () => {
+            if (!app.ui?.isMobile || app.ui?.mobileView !== 'editor') return;
+            const scroller = document.querySelector('#editor-pane .editor-inputs');
+            const sel = window.getSelection?.();
+            if (!scroller || !sel || !sel.rangeCount) return;
+            const active = document.activeElement;
+            if (!active || (!active.isContentEditable && active.id !== 'noteTitleInput')) return;
+            let rect = null;
+            if (active.isContentEditable) {
+                const range = sel.getRangeAt(0).cloneRange();
+                range.collapse(true);
+                rect = range.getBoundingClientRect();
+                if (!rect || (rect.top === 0 && rect.bottom === 0)) {
+                    const nodeEl = range.startContainer?.nodeType === 1 ? range.startContainer : range.startContainer?.parentElement;
+                    rect = nodeEl?.getBoundingClientRect?.() || null;
+                }
+            } else {
+                rect = active.getBoundingClientRect();
+            }
+            if (!rect || (!rect.top && !rect.bottom)) return;
+            const navBottom = (document.getElementById('mobileNavBar')?.getBoundingClientRect?.().bottom || 74) + 10;
+            const toolbarTop = (document.querySelector('#editor-pane .toolbar')?.getBoundingClientRect?.().top || (window.innerHeight - 76)) - 12;
+            if (rect.top < navBottom) {
+                scroller.scrollTop -= (navBottom - rect.top);
+            } else if (rect.bottom > toolbarTop) {
+                scroller.scrollTop += (rect.bottom - toolbarTop);
+            }
+        };
+
+        const updateKeyboardState = () => {
+            const isMob = Boolean(app.ui?.isMobile || window.innerWidth <= 1024);
+            if (!isMob) {
+                document.body.classList.remove('keyboard-open');
+                document.documentElement.style.setProperty('--kb-offset', '0px');
+                return;
+            }
+            const vv = window.visualViewport;
+            const vvBottom = vv ? (vv.height + vv.offsetTop) : window.innerHeight;
+            const vvGap = Math.max(0, Math.round(window.innerHeight - vvBottom));
+            const curH = vv ? vv.height : window.innerHeight;
+            if (!isEditableFocused() && curH > baseHeight) {
+                baseHeight = curH;
+            }
+            const heightDrop = Math.max(0, baseHeight - curH);
+            const kbOpen = nativeKbOpen || (isEditableFocused() && (heightDrop > 110 || vvGap > 80)) || (isEditableFocused() && window.innerWidth <= 768 && document.activeElement?.id === 'searchInput');
+            document.body.classList.toggle('keyboard-open', kbOpen);
+            // If WebView uses adjustResize (vvGap ~ 0) offset is 0; if resizes-visual, use vvGap
+            const effectiveOffset = vvGap > 40 ? vvGap : (nativeKbOpen && heightDrop < 80 ? nativeKbHeight : 0);
+            document.documentElement.style.setProperty('--kb-offset', `${effectiveOffset}px`);
+            if (kbOpen) {
+                requestAnimationFrame(() => setTimeout(scrollEditorCaretIntoView, 60));
+            }
+        };
+
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', updateKeyboardState);
+            window.visualViewport.addEventListener('scroll', updateKeyboardState);
+        }
+        window.addEventListener('resize', updateKeyboardState);
+        document.addEventListener('focusin', () => setTimeout(updateKeyboardState, 40));
+        document.addEventListener('focusout', () => setTimeout(updateKeyboardState, 120));
+
+        const kbPlugin = window.Capacitor?.Plugins?.Keyboard;
+        if (kbPlugin?.addListener) {
+            try {
+                kbPlugin.addListener('keyboardWillShow', (info) => {
+                    nativeKbOpen = true;
+                    nativeKbHeight = info?.keyboardHeight || 0;
+                    updateKeyboardState();
+                });
+                kbPlugin.addListener('keyboardDidShow', (info) => {
+                    nativeKbOpen = true;
+                    nativeKbHeight = info?.keyboardHeight || nativeKbHeight;
+                    updateKeyboardState();
+                });
+                kbPlugin.addListener('keyboardWillHide', () => {
+                    nativeKbOpen = false;
+                    nativeKbHeight = 0;
+                    updateKeyboardState();
+                });
+                kbPlugin.addListener('keyboardDidHide', () => {
+                    nativeKbOpen = false;
+                    nativeKbHeight = 0;
+                    updateKeyboardState();
+                });
+            } catch (_) {}
+        }
+    })();
 
     window.addEventListener('storage', (e) => {
         if (e.key === FOLDER_SWITCHER_KEY || e.key === QUICK_JUMP_KEY || e.key === UNI_NAV_KEY || e.key === PERF_NO_ANIM_KEY || e.key === PERF_NO_BLUR_KEY || e.key === PERF_NO_SHADOW_KEY) {

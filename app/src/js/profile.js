@@ -167,24 +167,11 @@ function setupAvatarEventListeners() {
 
     const photoInput = document.getElementById('profilePhotoInput');
     if (photoInput) {
-        photoInput.addEventListener('change', async (e) => {
+        photoInput.addEventListener('change', (e) => {
             const file = e.target.files?.[0];
             photoInput.value = '';
             if (!file || !window.NotozAvatarStore) return;
-            try {
-                const photoDataUri = await window.NotozAvatarStore.processPhotoFile(file, 256);
-                currentAvatarMode = 'photo';
-                currentAvatarRecord = await window.NotozAvatarStore.save(currentUser?.id, {
-                    mode: 'photo',
-                    photoDataUri
-                });
-                syncAvatarUIState();
-                await saveAvatarPreferences();
-                showNotification('Photo Saved', 'Your profile photo was saved locally.', 'success');
-            } catch (err) {
-                console.error('[Avatar] Photo processing failed:', err);
-                showNotification('Photo Error', err.message || 'Could not process photo.', 'error');
-            }
+            openPhotoCustomizer(file);
         });
     }
 
@@ -227,6 +214,7 @@ function setupAvatarEventListeners() {
         }
     });
 
+    setupPhotoCustomizerModal();
     setupDraggableAvatarModeToggle();
 
     window.addEventListener('storage', (e) => {
@@ -2573,3 +2561,251 @@ document.getElementById('custom-modal-overlay').addEventListener('click', (e) =>
         window.closeCustomModal();
     }
 });
+
+/* =====================================================
+   PROFILE PHOTO CUSTOMIZER (Pan, Zoom, Rotate, Flip, Filters)
+   ===================================================== */
+const photoCropState = {
+    img: null,
+    objectUrl: null,
+    zoom: 1,
+    panX: 0,
+    panY: 0,
+    rotateDeg: 0,
+    flipX: false,
+    filter: 'none',
+    dragging: false,
+    lastX: 0,
+    lastY: 0,
+    pinchDist: 0,
+    pinchZoom: 1,
+};
+
+function drawPhotoCropCanvas(targetCanvas, outSize) {
+    const img = photoCropState.img;
+    if (!targetCanvas || !img) return;
+    const size = outSize || targetCanvas.width;
+    const ctx = targetCanvas.getContext('2d');
+    ctx.clearRect(0, 0, size, size);
+
+    const iw = img.naturalWidth;
+    const ih = img.naturalHeight;
+    const swapped = Math.abs(photoCropState.rotateDeg % 180) === 90;
+    const effW = swapped ? ih : iw;
+    const effH = swapped ? iw : ih;
+    const baseScale = Math.max(size / effW, size / effH);
+    const scale = baseScale * photoCropState.zoom;
+
+    const maxPanX = Math.max(0, (effW * scale - size) / 2);
+    const maxPanY = Math.max(0, (effH * scale - size) / 2);
+    const ratio = outSize ? outSize / 480 : 1;
+    photoCropState.panX = Math.max(-maxPanX / ratio, Math.min(maxPanX / ratio, photoCropState.panX));
+    photoCropState.panY = Math.max(-maxPanY / ratio, Math.min(maxPanY / ratio, photoCropState.panY));
+
+    ctx.save();
+    ctx.filter = photoCropState.filter || 'none';
+    ctx.translate(size / 2 + photoCropState.panX * ratio, size / 2 + photoCropState.panY * ratio);
+    ctx.rotate((photoCropState.rotateDeg * Math.PI) / 180);
+    ctx.scale(photoCropState.flipX ? -scale : scale, scale);
+    ctx.drawImage(img, -iw / 2, -ih / 2, iw, ih);
+    ctx.restore();
+}
+
+function closePhotoCustomizer() {
+    const modal = document.getElementById('photoCropModal');
+    modal?.classList.remove('open');
+    if (photoCropState.objectUrl) {
+        URL.revokeObjectURL(photoCropState.objectUrl);
+        photoCropState.objectUrl = null;
+    }
+    photoCropState.img = null;
+}
+
+function openPhotoCustomizer(file) {
+    const modal = document.getElementById('photoCropModal');
+    const canvas = document.getElementById('photoCropCanvas');
+    const zoomInput = document.getElementById('photoCropZoom');
+    if (!modal || !canvas) return;
+
+    if (photoCropState.objectUrl) {
+        URL.revokeObjectURL(photoCropState.objectUrl);
+    }
+    const url = URL.createObjectURL(file);
+    photoCropState.objectUrl = url;
+
+    const img = new Image();
+    img.onload = () => {
+        photoCropState.img = img;
+        photoCropState.zoom = 1;
+        photoCropState.panX = 0;
+        photoCropState.panY = 0;
+        photoCropState.rotateDeg = 0;
+        photoCropState.flipX = false;
+        photoCropState.filter = 'none';
+        if (zoomInput) zoomInput.value = '1';
+        document.querySelectorAll('#photoCropFilters .photo-crop-filter-btn').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.filter === 'none');
+        });
+        drawPhotoCropCanvas(canvas);
+        modal.classList.add('open');
+    };
+    img.onerror = () => {
+        URL.revokeObjectURL(url);
+        photoCropState.objectUrl = null;
+        showNotification('Photo Error', 'Could not decode selected image.', 'error');
+    };
+    img.src = url;
+}
+
+function setupPhotoCustomizerModal() {
+    const modal = document.getElementById('photoCropModal');
+    const stage = document.getElementById('photoCropStage');
+    const canvas = document.getElementById('photoCropCanvas');
+    const zoomInput = document.getElementById('photoCropZoom');
+    const rotateBtn = document.getElementById('photoCropRotate');
+    const flipBtn = document.getElementById('photoCropFlip');
+    const resetBtn = document.getElementById('photoCropReset');
+    const closeBtn = document.getElementById('photoCropClose');
+    const cancelBtn = document.getElementById('photoCropCancel');
+    const saveBtn = document.getElementById('photoCropSave');
+    const filtersRow = document.getElementById('photoCropFilters');
+    if (!modal || !stage || !canvas) return;
+
+    const redraw = () => drawPhotoCropCanvas(canvas);
+
+    zoomInput?.addEventListener('input', () => {
+        photoCropState.zoom = parseFloat(zoomInput.value) || 1;
+        redraw();
+    });
+
+    rotateBtn?.addEventListener('click', () => {
+        photoCropState.rotateDeg = (photoCropState.rotateDeg + 90) % 360;
+        redraw();
+    });
+
+    flipBtn?.addEventListener('click', () => {
+        photoCropState.flipX = !photoCropState.flipX;
+        redraw();
+    });
+
+    resetBtn?.addEventListener('click', () => {
+        photoCropState.zoom = 1;
+        photoCropState.panX = 0;
+        photoCropState.panY = 0;
+        photoCropState.rotateDeg = 0;
+        photoCropState.flipX = false;
+        photoCropState.filter = 'none';
+        if (zoomInput) zoomInput.value = '1';
+        filtersRow?.querySelectorAll('.photo-crop-filter-btn').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.filter === 'none');
+        });
+        redraw();
+    });
+
+    filtersRow?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.photo-crop-filter-btn');
+        if (!btn) return;
+        photoCropState.filter = btn.dataset.filter || 'none';
+        filtersRow.querySelectorAll('.photo-crop-filter-btn').forEach((b) => {
+            b.classList.toggle('active', b === btn);
+        });
+        redraw();
+    });
+
+    stage.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch') return;
+        photoCropState.dragging = true;
+        photoCropState.lastX = e.clientX;
+        photoCropState.lastY = e.clientY;
+        stage.setPointerCapture?.(e.pointerId);
+    });
+    stage.addEventListener('pointermove', (e) => {
+        if (!photoCropState.dragging) return;
+        const scaleRatio = canvas.width / stage.clientWidth;
+        photoCropState.panX += (e.clientX - photoCropState.lastX) * scaleRatio;
+        photoCropState.panY += (e.clientY - photoCropState.lastY) * scaleRatio;
+        photoCropState.lastX = e.clientX;
+        photoCropState.lastY = e.clientY;
+        redraw();
+    });
+    const stopDrag = () => { photoCropState.dragging = false; };
+    stage.addEventListener('pointerup', stopDrag);
+    stage.addEventListener('pointercancel', stopDrag);
+
+    stage.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+            photoCropState.dragging = true;
+            photoCropState.lastX = e.touches[0].clientX;
+            photoCropState.lastY = e.touches[0].clientY;
+        } else if (e.touches.length === 2) {
+            photoCropState.dragging = false;
+            photoCropState.pinchDist = Math.hypot(
+                e.touches[0].clientX - e.touches[1].clientX,
+                e.touches[0].clientY - e.touches[1].clientY
+            );
+            photoCropState.pinchZoom = photoCropState.zoom;
+        }
+    }, { passive: true });
+    stage.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 1 && photoCropState.dragging) {
+            const scaleRatio = canvas.width / stage.clientWidth;
+            photoCropState.panX += (e.touches[0].clientX - photoCropState.lastX) * scaleRatio;
+            photoCropState.panY += (e.touches[0].clientY - photoCropState.lastY) * scaleRatio;
+            photoCropState.lastX = e.touches[0].clientX;
+            photoCropState.lastY = e.touches[0].clientY;
+            redraw();
+        } else if (e.touches.length === 2 && photoCropState.pinchDist > 0) {
+            const dist = Math.hypot(
+                e.touches[0].clientX - e.touches[1].clientX,
+                e.touches[0].clientY - e.touches[1].clientY
+            );
+            const nextZoom = Math.max(1, Math.min(3, photoCropState.pinchZoom * (dist / photoCropState.pinchDist)));
+            photoCropState.zoom = nextZoom;
+            if (zoomInput) zoomInput.value = String(nextZoom.toFixed(2));
+            redraw();
+        }
+    }, { passive: true });
+    stage.addEventListener('touchend', () => {
+        photoCropState.dragging = false;
+        photoCropState.pinchDist = 0;
+    });
+
+    closeBtn?.addEventListener('click', closePhotoCustomizer);
+    cancelBtn?.addEventListener('click', closePhotoCustomizer);
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closePhotoCustomizer();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal.classList.contains('open')) {
+            closePhotoCustomizer();
+        }
+    });
+
+    saveBtn?.addEventListener('click', async () => {
+        if (!photoCropState.img || !window.NotozAvatarStore) return;
+        try {
+            const outCanvas = document.createElement('canvas');
+            outCanvas.width = 256;
+            outCanvas.height = 256;
+            drawPhotoCropCanvas(outCanvas, 256);
+
+            let photoDataUri = outCanvas.toDataURL('image/webp', 0.88);
+            if (!photoDataUri.startsWith('data:image/webp')) {
+                photoDataUri = outCanvas.toDataURL('image/jpeg', 0.88);
+            }
+
+            currentAvatarMode = 'photo';
+            currentAvatarRecord = await window.NotozAvatarStore.save(currentUser?.id, {
+                mode: 'photo',
+                photoDataUri
+            });
+            syncAvatarUIState();
+            await saveAvatarPreferences();
+            closePhotoCustomizer();
+            showNotification('Photo Saved', 'Your profile photo was saved locally.', 'success');
+        } catch (err) {
+            console.error('[Avatar] Photo save failed:', err);
+            showNotification('Photo Error', err.message || 'Could not save photo.', 'error');
+        }
+    });
+}

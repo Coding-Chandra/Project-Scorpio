@@ -1,5 +1,17 @@
 [
   {
+    "version": "2.8.6",
+    "date": "2026-12-23",
+    "highlights": [
+      "HERO: Labels for Folders & Notes — color-coded labels, instant filter bar with usage counts, clickable chip filtering, bulk-label in Multi-Select, inline rename/clear, and optional Supabase user-metadata label sync",
+      "Nothing OS 5.0 Theme Overhaul: Added Lucent (frosted translucent glass + restrained wallpaper tint), Classic (monochrome, zero blur, no wallpaper), and Dynamic (opaque wallpaper tint) styles in theme.html & Settings with Geist + Ndot typography",
+      "Real Material 3 Expressive (MD3E) shapes & morphing for cards, FABs, filter chips, Uni Nav, and squircle avatars, plus edge-to-edge zero pane radius on mobile for MD3E & Nothing OS",
+      "Mobile Keyboard & Nav Polish: Eliminated Search-to-Keyboard gap and Editor caret mis-scrolling under mobile keyboards, restored Liquid Glass refraction on Uni Nav bar & New Folder pill (with smooth collapse/expand morphing), enlarged Uni Nav icons, added Log Out to Uni Nav Profile, and added subtle drag-to-back on mobile nav",
+      "Profile, Encryption & Productivity: Interactive Profile Picture customizer (pan, zoom, rotate, flip, tone filters), end-to-end encrypted folder names, bulk Move between folders, cleaned Multi-Select icon pills, note-lock notifications, origin-animated menus, and hardened O(1) cross-device sync caches",
+      "Auto-hid Layout Mode on mobile native app & phone browsers via native/browser device detection"
+    ]
+  },
+  {
     "version": "2.7.40",
     "date": "2026-12-20",
     "highlights": [

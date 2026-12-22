@@ -22,12 +22,13 @@
 ----------------------------------------------------- */
 
 :root[data-ui="nothing"] {
-  /* Accent */
+  /* Accent & Lucent Adaptive Tint (restrained, never pastel-washed) */
   --accent-color: #D71921;
   --accent: #D71921;
-  --blue: #67965e;
+  --nothing-lucent-accent: color-mix(in srgb, var(--accent-color) 85%, rgb(var(--md-seed, 215, 25, 33)) 15%);
+  --blue: var(--nothing-lucent-accent);
 
-  /* Spacing — Nothing launcher scale (8px base) */
+  /* Spacing — Nothing OS 5.0 scale */
   --space-0: 2px;
   --space-1: 4px;
   --space-2: 8px;
@@ -35,18 +36,19 @@
   --space-4: 16px;
   --space-5: 24px;
 
-  /* Radius (sharp, mechanical) */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  /* Radius (Nothing OS 5.0 Lucent geometry) */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --nothing-blur: blur(26px) saturate(1.7);
 
-  /* Motion */
-  --motion-fast: 80ms;
-  --motion-medium: 160ms;
-  --motion-slow: 260ms;
-  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+  /* Physics-driven spring motion */
+  --motion-fast: 110ms;
+  --motion-medium: 220ms;
+  --motion-slow: 320ms;
+  --motion-ease: cubic-bezier(0.22, 1.28, 0.36, 1);
 
   /* Typography */
   --font-family: 'NType 82 Regular';
@@ -69,36 +71,53 @@
   color-scheme: dark;
 
   --bg-main: #000000;
-  --bg-card: #00000070;
-  --bg-elevated: #141414;
+  --bg-card: rgba(18, 18, 22, 0.56);
+  --bg-elevated: rgba(38, 38, 44, 0.78);
 
-  --bg-card-t: rgba(0, 0, 0, 0.4);
+  --bg-card-t: rgba(24, 24, 28, 0.62);
+  --nothing-rim: inset 0 1px 0 rgba(255, 255, 255, 0.14);
 
   --text-main: #FFFFFF;
-  --text-dim: rgba(255,255,255,0.60);
+  --text-dim: rgba(255,255,255,0.62);
   --text-secondary: rgba(255,255,255,0.85);
 
-  --border-color: rgba(255,255,255,0.18);
+  --border-color: rgba(255,255,255,0.14);
 }
 
 /* -----------------------------------------------------
-   3. LIGHT MODE (Nothing Light)
+   3. LIGHT MODE (Nothing OS 5.0 Lucent Light)
 ----------------------------------------------------- */
 
 :root[data-ui="nothing"][data-theme="light"] {
   color-scheme: light;
 
-  --bg-main: #FFFFFF;
-  --bg-card: #FFFFFFCC;
-  --bg-elevated: #F2F2F2;
+  --bg-main: #F4F4F6;
+  --bg-card: rgba(255, 255, 255, 0.64);
+  --bg-elevated: rgba(242, 242, 246, 0.88);
 
-  --bg-card-t: rgba(255, 255, 255, 0.6);
+  --bg-card-t: rgba(255, 255, 255, 0.72);
+  --nothing-rim: inset 0 1px 0 rgba(255, 255, 255, 0.95);
 
   --text-main: #000000;
   --text-dim: rgba(0,0,0,0.55);
-  --text-secondary: rgba(0,0,0,0.70);
+  --text-secondary: rgba(0,0,0,0.72);
 
-  --border-color: rgba(0,0,0,0.16);
+  --border-color: rgba(0,0,0,0.10);
+}
+
+/* Readability / Performance Blur-Off Fallback (flat monochrome surfaces) */
+:root[data-ui="nothing"][data-perf-no-blur="true"][data-theme="dark"] {
+  --bg-card: #0E0E10;
+  --bg-card-t: #141417;
+  --bg-elevated: #1E1E22;
+  --nothing-blur: none;
+}
+
+:root[data-ui="nothing"][data-perf-no-blur="true"][data-theme="light"] {
+  --bg-card: #FFFFFF;
+  --bg-card-t: #F8F8FA;
+  --bg-elevated: #EBEBF0;
+  --nothing-blur: none;
 }
 
 /* -----------------------------------------------------
@@ -129,11 +148,11 @@
 :root[data-ui="nothing"] .glass-panel-strong {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-xl);
   padding: var(--space-2);
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  box-shadow: var(--nothing-rim) !important;
+  backdrop-filter: var(--nothing-blur) !important;
+  -webkit-backdrop-filter: var(--nothing-blur) !important;
   padding-top: 0px;
   padding-bottom: 0px;
 }
@@ -141,32 +160,30 @@
 :root[data-ui="nothing"] #mobileNavBar,
 :root[data-ui="nothing"] .toolbar,
 :root[data-ui="nothing"] .dropdown-menu,
-:root[data-ui="nothing"] .selection-toolbar{
-  backdrop-filter: blur(var(--blur-xl)) saturate(1.75);
-  -webkit-backdrop-filter: blur(var(--blur-xl)) saturate(1.75);
+:root[data-ui="nothing"] .selection-toolbar,
+:root[data-ui="nothing"] .exp-uni-nav-bg,
+:root[data-ui="nothing"] .exp-uni-folder-new-note,
+:root[data-ui="nothing"] .exp-nav-panel {
+  backdrop-filter: var(--nothing-blur);
+  -webkit-backdrop-filter: var(--nothing-blur);
   background: var(--bg-card-t);
+  box-shadow: var(--nothing-rim), 0 12px 32px rgba(0, 0, 0, 0.22);
 }
 
 :root[data-ui="nothing"] .mobile-nav-left,
 :root[data-ui="nothing"] .mobile-nav-right,
 :root[data-ui="nothing"] .mobile-nav-title {
-  backdrop-filter: blur(var(--blur-xl)) saturate(1.75);
-  -webkit-backdrop-filter: blur(var(--blur-xl)) saturate(1.75);
+  backdrop-filter: var(--nothing-blur);
+  -webkit-backdrop-filter: var(--nothing-blur);
   background: var(--bg-card-t);
+  box-shadow: var(--nothing-rim);
 }
 
 :root[data-ui="nothing"] .btn {
   font-family: var(--font-family-ui);
-  border-bottom: #55555570 1px solid;
-  border-radius: 0px;
-  padding: 10px;
-}
-:root[data-ui="nothing"] .btn:first-child{
-  border-radius: 16px 16px 0px 0px;
-}
-:root[data-ui="nothing"] .btn:last-child{
   border-bottom: none;
-  border-radius: 0px 0px 16px 16px;
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
 }
 /* -----------------------------------------------------
    6. DOT-MATRIX SYNC / LOADING
@@ -224,13 +241,15 @@
 :root[data-ui="nothing"] .note-item {
   position: relative;
   padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-sm);
-  transition: background-color var(--motion-fast) var(--motion-ease);
+  border-radius: var(--radius-lg);
+  border: 1px solid transparent;
+  transition: background-color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease);
 }
 
 :root[data-ui="nothing"] .folder-item:hover,
 :root[data-ui="nothing"] .note-item:hover {
   background: var(--bg-elevated);
+  border-color: var(--border-color);
 }
 
 /* Active — dot matrix strip */
@@ -420,6 +439,7 @@ border-top: none;
 ----------------------------------------------------- */
 
 :root[data-ui="nothing"] .dialog,
+:root[data-ui="nothing"] .dialog-panel,
 :root[data-ui="nothing"] .menu,
 :root[data-ui="nothing"] .dropdown,
 :root[data-ui="nothing"] .dropdown-menu,
@@ -427,8 +447,10 @@ border-top: none;
   background: var(--bg-card-t);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-xl);
-  padding: 0px;
-  box-shadow: none;
+  padding: 6px;
+  backdrop-filter: var(--nothing-blur);
+  -webkit-backdrop-filter: var(--nothing-blur);
+  box-shadow: var(--nothing-rim), 0 18px 42px rgba(0, 0, 0, 0.28);
   letter-spacing: var(--letter-tight);
 }
 
@@ -461,4 +483,142 @@ border-top: none;
   right: 0;
   height: 2px;
   background: var(--accent-color);
+}
+
+@media (max-width: 768px) {
+  :root[data-ui="nothing"] .pane {
+    border-radius: 0;
+  }
+}
+
+/* -----------------------------------------------------
+   12. NOTHING OS 5.0 LUCENT COMPACT NAV & SPRING POLISH
+   ----------------------------------------------------- */
+:root[data-ui="nothing"] .exp-uni-nav {
+  height: 56px;
+}
+
+:root[data-ui="nothing"] .exp-uni-nav-btn,
+:root[data-ui="nothing"] .folder-item,
+:root[data-ui="nothing"] .note-item,
+:root[data-ui="nothing"] .btn,
+:root[data-ui="nothing"] .label-filter-chip {
+  transition:
+    transform var(--motion-fast) var(--motion-ease),
+    background-color var(--motion-medium) ease,
+    border-color var(--motion-medium) ease;
+}
+
+:root[data-ui="nothing"] .folder-item:active,
+:root[data-ui="nothing"] .note-item:active,
+:root[data-ui="nothing"] .btn:active {
+  transform: scale(0.975);
+}
+
+:root[data-ui="nothing"] .label-filter-chip.active,
+:root[data-ui="nothing"] .notifToggle[data-checked="true"],
+:root[data-ui="nothing"] .exp-uni-nav-btn.active {
+  color: var(--nothing-lucent-accent);
+}
+
+:root[data-ui="nothing"] .sidebar-header h2,
+:root[data-ui="nothing"] .mobile-nav-title {
+  font-family: var(--font-family2), var(--font-family);
+  letter-spacing: 0.03em;
+}
+
+:root[data-ui="nothing"] .note-preview,
+:root[data-ui="nothing"] .label-chip,
+:root[data-ui="nothing"] .label-filter-chip,
+:root[data-ui="nothing"] .multi-select-label {
+  font-family: var(--font-family-ui);
+}
+
+/* -----------------------------------------------------
+   13. NOTHING OS 5.0 SUB-STYLES: CLASSIC & DYNAMIC
+   (Default is Lucent frosted glass above)
+   ----------------------------------------------------- */
+
+/* Classic Monochrome: solid #000 / #FFF blocks, sharp corners, zero blur, no wallpaper */
+:root[data-ui="nothing"][data-nothing-style="classic"] {
+  --nothing-lucent-accent: #D71921;
+  --nothing-blur: none;
+  --nothing-rim: none;
+  --wallpaper-image: none !important;
+  --wallpaper-active: 0 !important;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+}
+
+:root[data-ui="nothing"][data-nothing-style="classic"] body {
+  background-image: none !important;
+  background-color: var(--bg-main) !important;
+}
+
+:root[data-ui="nothing"][data-nothing-style="classic"][data-theme="dark"] {
+  --bg-main: #000000;
+  --bg-card: #000000;
+  --bg-card-t: #0A0A0A;
+  --bg-elevated: #141414;
+  --border-color: rgba(255, 255, 255, 0.22);
+}
+
+:root[data-ui="nothing"][data-nothing-style="classic"][data-theme="light"] {
+  --bg-main: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --bg-card-t: #F6F6F6;
+  --bg-elevated: #ECECEC;
+  --border-color: rgba(0, 0, 0, 0.18);
+}
+
+:root[data-ui="nothing"][data-nothing-style="classic"] .pane,
+:root[data-ui="nothing"][data-nothing-style="classic"] .dialog,
+:root[data-ui="nothing"][data-nothing-style="classic"] .dialog-panel,
+:root[data-ui="nothing"][data-nothing-style="classic"] .menu,
+:root[data-ui="nothing"][data-nothing-style="classic"] .dropdown-menu,
+:root[data-ui="nothing"][data-nothing-style="classic"] .exp-uni-nav-bg,
+:root[data-ui="nothing"][data-nothing-style="classic"] .exp-uni-folder-new-note,
+:root[data-ui="nothing"][data-nothing-style="classic"] #mobileNavBar,
+:root[data-ui="nothing"][data-nothing-style="classic"] .toolbar {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+
+/* Dynamic (Material You-style): opaque wallpaper-derived cards & saturated accent */
+:root[data-ui="nothing"][data-nothing-style="dynamic"] {
+  --nothing-lucent-accent: rgb(var(--md-seed, 215, 25, 33));
+  --accent-color: var(--nothing-lucent-accent);
+  --accent: var(--nothing-lucent-accent);
+  --nothing-blur: none;
+  --nothing-rim: none;
+}
+
+:root[data-ui="nothing"][data-nothing-style="dynamic"][data-theme="dark"] {
+  --bg-main: color-mix(in srgb, #0A0A0C 94%, rgb(var(--md-seed, 215, 25, 33)) 6%);
+  --bg-card: color-mix(in srgb, #141418 88%, rgb(var(--md-seed, 215, 25, 33)) 12%);
+  --bg-card-t: color-mix(in srgb, #18181E 86%, rgb(var(--md-seed, 215, 25, 33)) 14%);
+  --bg-elevated: color-mix(in srgb, #22222A 82%, rgb(var(--md-seed, 215, 25, 33)) 18%);
+  --border-color: color-mix(in srgb, rgba(255, 255, 255, 0.16) 75%, rgb(var(--md-seed, 215, 25, 33)) 25%);
+}
+
+:root[data-ui="nothing"][data-nothing-style="dynamic"][data-theme="light"] {
+  --bg-main: color-mix(in srgb, #F6F6F8 94%, rgb(var(--md-seed, 215, 25, 33)) 6%);
+  --bg-card: color-mix(in srgb, #FFFFFF 88%, rgb(var(--md-seed, 215, 25, 33)) 12%);
+  --bg-card-t: color-mix(in srgb, #FFFFFF 84%, rgb(var(--md-seed, 215, 25, 33)) 16%);
+  --bg-elevated: color-mix(in srgb, #EBEBF0 80%, rgb(var(--md-seed, 215, 25, 33)) 20%);
+  --border-color: color-mix(in srgb, rgba(0, 0, 0, 0.12) 75%, rgb(var(--md-seed, 215, 25, 33)) 25%);
+}
+
+:root[data-ui="nothing"][data-nothing-style="dynamic"] .pane,
+:root[data-ui="nothing"][data-nothing-style="dynamic"] .dialog,
+:root[data-ui="nothing"][data-nothing-style="dynamic"] .dialog-panel,
+:root[data-ui="nothing"][data-nothing-style="dynamic"] .menu,
+:root[data-ui="nothing"][data-nothing-style="dynamic"] .dropdown-menu,
+:root[data-ui="nothing"][data-nothing-style="dynamic"] .exp-uni-nav-bg,
+:root[data-ui="nothing"][data-nothing-style="dynamic"] .exp-uni-folder-new-note {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }

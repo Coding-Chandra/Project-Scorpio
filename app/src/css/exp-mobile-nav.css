@@ -419,7 +419,7 @@ html:root[data-ui="ios"][data-ios-glisse="true"][data-theme="light"] .exp-uni-fo
 }
 
 [data-theme="light"] .exp-uni-nav-btn.active {
-  color: #8f6200;
+  color: #c78a00;
 }
 
 html[data-ui="md3e"][data-theme="light"] .exp-uni-nav-bg {
@@ -484,11 +484,11 @@ html[data-ui="nothing"][data-theme="light"] body.exp-uni-nav-collapsed .exp-uni-
 }
 
 [data-theme="light"] .exp-uni-nav-indicator-pill {
-  background: rgba(255, 214, 10, 0.26);
+  background: rgba(255, 214, 10, 0.16);
 }
 
 html[data-ui="md3e"][data-theme="light"] .exp-uni-nav-indicator-pill {
-  background: color-mix(in srgb, rgb(var(--md-seed, 103, 80, 164)) 24%, #ffffff 76%);
+  background: color-mix(in srgb, rgb(var(--md-seed, 103, 80, 164)) 16%, #ffffff 84%);
 }
 
 html[data-ui="nothing"][data-theme="light"] .exp-uni-nav-indicator-pill {
@@ -570,27 +570,27 @@ html:root[data-ui="ios"][data-ios-glisse="true"][data-theme="light"] .exp-uni-na
 }
 
 .exp-uni-nav-btn svg {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   flex-shrink: 0;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.9;
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .exp-uni-nav-avatar {
-  width: 22px;
-  height: 22px;
-  max-height: 22px !important;
+  width: 25px;
+  height: 25px;
+  max-height: 25px !important;
   border-radius: 999px;
   flex-shrink: 0;
   overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1;
   background: color-mix(in srgb, currentColor 16%, transparent);
@@ -715,6 +715,17 @@ html[data-ui="nothing"][data-theme="light"] .exp-uni-folder-new-note {
       width 0.36s var(--exp-spring),
       bottom 0.36s var(--exp-spring),
       opacity 0.22s ease;
+  }
+
+  body.exp-uni-nav-active.keyboard-open .exp-uni-nav,
+  body.exp-uni-nav-active.keyboard-open .exp-uni-folder-new-note {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transform: translate3d(0, 120%, 0) !important;
+  }
+
+  body.exp-uni-nav-active.keyboard-open #notes-list-pane .list-header {
+    bottom: calc(8px + var(--kb-offset, 0px)) !important;
   }
 
   body.exp-uni-nav-active #notes-list-pane .notes-scroll-area {
@@ -990,6 +1001,16 @@ body.exp-uni-nav-active #mtExitToast {
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.exp-account-logout-btn {
+  color: #ff453a;
+  border-color: rgba(255, 69, 58, 0.24);
+  background: rgba(255, 69, 58, 0.08);
+}
+
+.exp-account-logout-btn svg {
+  stroke: #ff453a;
 }
 
 .exp-account-version {

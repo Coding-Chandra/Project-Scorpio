@@ -539,7 +539,11 @@
                     setStatus('Opened Image Source sheet');
                 });
                 addBtn('Locked Folder PIN', () => {
-                    window.LFUI?.askPin?.({ title: 'QA PIN Test', subtitle: 'Testing Locked Folder PIN keypad' });
+                    if (window.LockedFolderUI?.askPin) {
+                        window.LockedFolderUI.askPin({ title: 'QA PIN Test', subtitle: 'Testing Locked Folder PIN keypad' });
+                    } else {
+                        window.LockedFolder?.promptUnlock?.();
+                    }
                     setStatus('Opened Locked Folder PIN');
                 });
                 addBtn('Test Toast', () => {
