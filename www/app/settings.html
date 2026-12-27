@@ -748,6 +748,42 @@
                         <span class="notifThumb"></span>
                     </button>
                 </div>
+                <div id="mobile-perf-exp-static-blur-entry" class="row developer-subpage-entry label settings-feature-label" hidden>
+                    <div>
+                        <span class="">Pre-blurred wallpaper layer (Exp)</span>
+                        <p class="developer-setting-hint">Blur static wallpaper once on a fixed layer and skip full-pane blur + SVG button glass</p>
+                    </div>
+                    <button id="mobile-perf-exp-static-blur-toggle" type="button" class="notifToggle" role="switch" aria-label="Pre-blurred wallpaper layer" aria-checked="false" data-checked="false" onclick="togglePerfExpStaticBlur(event)">
+                        <span class="notifThumb"></span>
+                    </button>
+                </div>
+                <div id="mobile-perf-exp-transition-blur-pause-entry" class="row developer-subpage-entry label settings-feature-label" hidden>
+                    <div>
+                        <span class="">Pause blur during transitions (Exp)</span>
+                        <p class="developer-setting-hint">Temporarily disable pane blur on both incoming and leaving views during slide/expand animations</p>
+                    </div>
+                    <button id="mobile-perf-exp-transition-blur-pause-toggle" type="button" class="notifToggle" role="switch" aria-label="Pause blur during transitions" aria-checked="false" data-checked="false" onclick="togglePerfExpTransitionBlurPause(event)">
+                        <span class="notifThumb"></span>
+                    </button>
+                </div>
+                <div id="mobile-perf-exp-lazy-render-entry" class="row developer-subpage-entry label settings-feature-label" hidden>
+                    <div>
+                        <span class="">Lazy pane rendering &amp; culling (Exp)</span>
+                        <p class="developer-setting-hint">Skip redundant list/editor rebuilds on tap, suppress mid-transition stagger, and cull off-screen cards</p>
+                    </div>
+                    <button id="mobile-perf-exp-lazy-render-toggle" type="button" class="notifToggle" role="switch" aria-label="Lazy pane rendering and culling" aria-checked="false" data-checked="false" onclick="togglePerfExpLazyRender(event)">
+                        <span class="notifThumb"></span>
+                    </button>
+                </div>
+                <div id="mobile-perf-exp-gboard-fix-entry" class="row developer-subpage-entry label settings-feature-label" hidden>
+                    <div>
+                        <span class="">Fix Gboard rounded-corner seam (Exp)</span>
+                        <p class="developer-setting-hint">Hide bottom fade scrim while typing, disable pane resize lag, and pin wallpaper to full height</p>
+                    </div>
+                    <button id="mobile-perf-exp-gboard-fix-toggle" type="button" class="notifToggle" role="switch" aria-label="Fix Gboard rounded-corner seam" aria-checked="false" data-checked="false" onclick="togglePerfExpGboardFix(event)">
+                        <span class="notifThumb"></span>
+                    </button>
+                </div>
             </section>
             <section id="mobile-developer-experimental-page" aria-labelledby="mobile-developer-experimental-title" hidden>
                 <div class="header-main animate-slide-in">
@@ -1160,6 +1196,10 @@
                 const noAnim = window.isPerfNoAnimationsEnabled ? window.isPerfNoAnimationsEnabled() : (localStorage.getItem("notozApp_perf_no_animations") === "true");
                 const reduceBlur = window.isPerfReduceBlurEnabled ? window.isPerfReduceBlurEnabled() : (localStorage.getItem("notozApp_perf_reduce_blur") === "true");
                 const reduceShadows = window.isPerfReduceShadowsEnabled ? window.isPerfReduceShadowsEnabled() : (localStorage.getItem("notozApp_perf_reduce_shadows") === "true");
+                const expStaticBlur = window.isPerfExpStaticBlurEnabled ? window.isPerfExpStaticBlurEnabled() : (localStorage.getItem("notozApp_perf_exp_static_blur") === "true");
+                const expTransitionBlurPause = window.isPerfExpTransitionBlurPauseEnabled ? window.isPerfExpTransitionBlurPauseEnabled() : (localStorage.getItem("notozApp_perf_exp_transition_blur_pause") === "true");
+                const expLazyRender = window.isPerfExpLazyRenderEnabled ? window.isPerfExpLazyRenderEnabled() : (localStorage.getItem("notozApp_perf_exp_lazy_render") === "true");
+                const expGboardFix = window.isPerfExpGboardFixEnabled ? window.isPerfExpGboardFixEnabled() : (localStorage.getItem("notozApp_perf_exp_gboard_fix") === "true");
                 [
                     ["mobile-perf-no-animations-toggle", noAnim],
                     ["desktop-perf-no-animations-toggle", noAnim],
@@ -1167,6 +1207,14 @@
                     ["desktop-perf-reduce-blur-toggle", reduceBlur],
                     ["mobile-perf-reduce-shadows-toggle", reduceShadows],
                     ["desktop-perf-reduce-shadows-toggle", reduceShadows],
+                    ["mobile-perf-exp-static-blur-toggle", expStaticBlur],
+                    ["desktop-perf-exp-static-blur-toggle", expStaticBlur],
+                    ["mobile-perf-exp-transition-blur-pause-toggle", expTransitionBlurPause],
+                    ["desktop-perf-exp-transition-blur-pause-toggle", expTransitionBlurPause],
+                    ["mobile-perf-exp-lazy-render-toggle", expLazyRender],
+                    ["desktop-perf-exp-lazy-render-toggle", expLazyRender],
+                    ["mobile-perf-exp-gboard-fix-toggle", expGboardFix],
+                    ["desktop-perf-exp-gboard-fix-toggle", expGboardFix],
                 ].forEach(([id, val]) => {
                     const toggle = document.getElementById(id);
                     if (!toggle) return;
@@ -1197,6 +1245,14 @@
                         "desktop-perf-reduce-blur-entry",
                         "mobile-perf-reduce-shadows-entry",
                         "desktop-perf-reduce-shadows-entry",
+                        "mobile-perf-exp-static-blur-entry",
+                        "desktop-perf-exp-static-blur-entry",
+                        "mobile-perf-exp-transition-blur-pause-entry",
+                        "desktop-perf-exp-transition-blur-pause-entry",
+                        "mobile-perf-exp-lazy-render-entry",
+                        "desktop-perf-exp-lazy-render-entry",
+                        "mobile-perf-exp-gboard-fix-entry",
+                        "desktop-perf-exp-gboard-fix-entry",
                         "mobile-hfr-hud-entry",
                         "desktop-hfr-hud-entry",
                         "mobile-glisse-ios-entry",
@@ -1313,6 +1369,38 @@
                 event?.stopPropagation();
                 const current = window.isPerfReduceShadowsEnabled ? window.isPerfReduceShadowsEnabled() : (localStorage.getItem("notozApp_perf_reduce_shadows") === "true");
                 window.setPerfReduceShadowsEnabled?.(!current);
+                syncPerfOptionsUI();
+                window.syncThemeToFrames?.();
+            };
+
+            window.togglePerfExpStaticBlur = function (event) {
+                event?.stopPropagation();
+                const current = window.isPerfExpStaticBlurEnabled ? window.isPerfExpStaticBlurEnabled() : (localStorage.getItem("notozApp_perf_exp_static_blur") === "true");
+                window.setPerfExpStaticBlurEnabled?.(!current);
+                syncPerfOptionsUI();
+                window.syncThemeToFrames?.();
+            };
+
+            window.togglePerfExpTransitionBlurPause = function (event) {
+                event?.stopPropagation();
+                const current = window.isPerfExpTransitionBlurPauseEnabled ? window.isPerfExpTransitionBlurPauseEnabled() : (localStorage.getItem("notozApp_perf_exp_transition_blur_pause") === "true");
+                window.setPerfExpTransitionBlurPauseEnabled?.(!current);
+                syncPerfOptionsUI();
+                window.syncThemeToFrames?.();
+            };
+
+            window.togglePerfExpLazyRender = function (event) {
+                event?.stopPropagation();
+                const current = window.isPerfExpLazyRenderEnabled ? window.isPerfExpLazyRenderEnabled() : (localStorage.getItem("notozApp_perf_exp_lazy_render") === "true");
+                window.setPerfExpLazyRenderEnabled?.(!current);
+                syncPerfOptionsUI();
+                window.syncThemeToFrames?.();
+            };
+
+            window.togglePerfExpGboardFix = function (event) {
+                event?.stopPropagation();
+                const current = window.isPerfExpGboardFixEnabled ? window.isPerfExpGboardFixEnabled() : (localStorage.getItem("notozApp_perf_exp_gboard_fix") === "true");
+                window.setPerfExpGboardFixEnabled?.(!current);
                 syncPerfOptionsUI();
                 window.syncThemeToFrames?.();
             };
@@ -1867,6 +1955,42 @@
                                     <p class="developer-setting-hint">Remove heavy box and text shadows to reduce compositor overdraw</p>
                                 </div>
                                 <button id="desktop-perf-reduce-shadows-toggle" type="button" class="notifToggle" role="switch" aria-label="Simplify shadows and glow layers" aria-checked="false" data-checked="false" onclick="togglePerfReduceShadows(event)">
+                                    <span class="notifThumb"></span>
+                                </button>
+                            </div>
+                            <div id="desktop-perf-exp-static-blur-entry" class="row developer-subpage-entry" hidden>
+                                <div>
+                                    <span class="label">Pre-blurred wallpaper layer (Exp)</span>
+                                    <p class="developer-setting-hint">Blur static wallpaper once on a fixed layer and skip full-pane blur + SVG button glass</p>
+                                </div>
+                                <button id="desktop-perf-exp-static-blur-toggle" type="button" class="notifToggle" role="switch" aria-label="Pre-blurred wallpaper layer" aria-checked="false" data-checked="false" onclick="togglePerfExpStaticBlur(event)">
+                                    <span class="notifThumb"></span>
+                                </button>
+                            </div>
+                            <div id="desktop-perf-exp-transition-blur-pause-entry" class="row developer-subpage-entry" hidden>
+                                <div>
+                                    <span class="label">Pause blur during transitions (Exp)</span>
+                                    <p class="developer-setting-hint">Temporarily disable pane blur on both incoming and leaving views during slide/expand animations</p>
+                                </div>
+                                <button id="desktop-perf-exp-transition-blur-pause-toggle" type="button" class="notifToggle" role="switch" aria-label="Pause blur during transitions" aria-checked="false" data-checked="false" onclick="togglePerfExpTransitionBlurPause(event)">
+                                    <span class="notifThumb"></span>
+                                </button>
+                            </div>
+                            <div id="desktop-perf-exp-lazy-render-entry" class="row developer-subpage-entry" hidden>
+                                <div>
+                                    <span class="label">Lazy pane rendering &amp; culling (Exp)</span>
+                                    <p class="developer-setting-hint">Skip redundant list/editor rebuilds on tap, suppress mid-transition stagger, and cull off-screen cards</p>
+                                </div>
+                                <button id="desktop-perf-exp-lazy-render-toggle" type="button" class="notifToggle" role="switch" aria-label="Lazy pane rendering and culling" aria-checked="false" data-checked="false" onclick="togglePerfExpLazyRender(event)">
+                                    <span class="notifThumb"></span>
+                                </button>
+                            </div>
+                            <div id="desktop-perf-exp-gboard-fix-entry" class="row developer-subpage-entry" hidden>
+                                <div>
+                                    <span class="label">Fix Gboard rounded-corner seam (Exp)</span>
+                                    <p class="developer-setting-hint">Hide bottom fade scrim while typing, disable pane resize lag, and pin wallpaper to full height</p>
+                                </div>
+                                <button id="desktop-perf-exp-gboard-fix-toggle" type="button" class="notifToggle" role="switch" aria-label="Fix Gboard rounded-corner seam" aria-checked="false" data-checked="false" onclick="togglePerfExpGboardFix(event)">
                                     <span class="notifThumb"></span>
                                 </button>
                             </div>

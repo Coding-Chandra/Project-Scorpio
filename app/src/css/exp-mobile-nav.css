@@ -1054,3 +1054,111 @@ html[data-perf-no-shadow="true"] *::after {
   box-shadow: none !important;
   text-shadow: none !important;
 }
+
+/* ============================================================================
+   Experimental Performance Controls (Settings -> Dev Tools -> Performance)
+   ============================================================================ */
+
+/* Shared fixed 100lvh wallpaper layer for Static Blur & Gboard Fix
+   (prevents wallpaper re-crop/shift on adjustResize and avoids double paint) */
+html:root[data-perf-exp-static-blur="true"]:not([data-ui="md3e"]):not([data-nothing-style="classic"]) body,
+html:root[data-perf-exp-gboard-fix="true"]:not([data-ui="md3e"]):not([data-nothing-style="classic"]) body {
+  background-image: none !important;
+  background-color: var(--bg-main, #000000);
+}
+
+html:root[data-theme="light"][data-perf-exp-static-blur="true"]:not([data-ui="md3e"]):not([data-nothing-style="classic"]) body,
+html:root[data-theme="light"][data-perf-exp-gboard-fix="true"]:not([data-ui="md3e"]):not([data-nothing-style="classic"]) body {
+  background-color: var(--bg-main, #f4f4f6);
+}
+
+html:root[data-perf-exp-static-blur="true"]:not([data-ui="md3e"]):not([data-nothing-style="classic"]) body::before,
+html:root[data-perf-exp-gboard-fix="true"]:not([data-ui="md3e"]):not([data-nothing-style="classic"]) body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  height: 100lvh;
+  background-image: var(--wallpaper-image);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  z-index: 0;
+  transform: translateZ(0);
+}
+
+html:root[data-perf-exp-static-blur="true"]:not([data-ui="md3e"]):not([data-nothing-style="classic"]) #app,
+html:root[data-perf-exp-gboard-fix="true"]:not([data-ui="md3e"]):not([data-nothing-style="classic"]) #app {
+  position: relative;
+  z-index: 1;
+}
+
+/* 1. Pre-blurred wallpaper layer (Exp): blur wallpaper once, skip full-pane blur & SVG btn-glass */
+html:root[data-perf-exp-static-blur="true"]:not([data-ui="md3e"]):not([data-nothing-style="classic"]):not([data-perf-no-blur="true"]):not([data-perf-reduce-blur="true"]) body::before {
+  inset: -28px;
+  height: calc(100lvh + 56px);
+  filter: blur(18px) saturate(1.35);
+}
+
+html:root[data-ui][data-perf-exp-static-blur="true"] #sidebar,
+html:root[data-ui][data-perf-exp-static-blur="true"] #sidebar.glass-panel,
+html:root[data-ui][data-perf-exp-static-blur="true"] #notes-list-pane,
+html:root[data-ui][data-perf-exp-static-blur="true"] #notes-list-pane.glass-panel,
+html:root[data-ui][data-perf-exp-static-blur="true"] #editor-pane,
+html:root[data-ui][data-perf-exp-static-blur="true"] #editor-pane.glass-panel-strong,
+html:root[data-ui][data-perf-exp-static-blur="true"] .editor-glass-layer {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html:root[data-ui][data-perf-exp-static-blur="true"] .editor-glass-layer {
+  background: transparent !important;
+}
+
+html:root[data-ui][data-perf-exp-static-blur="true"]:not([data-perf-no-blur="true"]):not([data-perf-reduce-blur="true"]) .note-select-indicator,
+html:root[data-ui][data-perf-exp-static-blur="true"]:not([data-perf-no-blur="true"]):not([data-perf-reduce-blur="true"]) .toolbar button {
+  backdrop-filter: blur(var(--blur-s, 3px)) saturate(1.4) !important;
+  -webkit-backdrop-filter: blur(var(--blur-s, 3px)) saturate(1.4) !important;
+}
+
+/* 2. Pause blur during transitions (Exp): beats theme !important rules on BOTH panes */
+html:root[data-ui][data-perf-exp-transition-blur-pause="true"].mt-animating #sidebar,
+html:root[data-ui][data-perf-exp-transition-blur-pause="true"].mt-animating #notes-list-pane,
+html:root[data-ui][data-perf-exp-transition-blur-pause="true"].mt-animating #editor-pane,
+html:root[data-ui][data-perf-exp-transition-blur-pause="true"].mt-animating .editor-glass-layer,
+html:root[data-ui][data-perf-exp-transition-blur-pause="true"] .mt-layer,
+html:root[data-ui][data-perf-exp-transition-blur-pause="true"] .mt-layer *,
+html:root[data-ui][data-perf-exp-transition-blur-pause="true"] .mt-leaving,
+html:root[data-ui][data-perf-exp-transition-blur-pause="true"] .mt-leaving * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* 3. Lazy pane rendering & culling (Exp): skip layout/paint for off-screen cards */
+@media (max-width: 1024px) {
+  html:root[data-perf-exp-lazy-render="true"] .note-item {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 128px;
+  }
+
+  html:root[data-perf-exp-lazy-render="true"] .folder-item {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 84px;
+  }
+}
+
+/* 4. Fix Gboard rounded-corner seam (Exp) */
+html.capacitor-native[data-perf-exp-gboard-fix="true"].keyboard-visible::after,
+html.capacitor-native[data-perf-exp-gboard-fix="true"]:has(body.keyboard-visible)::after,
+html.capacitor-native[data-perf-exp-gboard-fix="true"]:has(body.keyboard-open)::after,
+html.capacitor-native[data-perf-exp-gboard-fix="true"]:has(#editor-pane:focus-within)::after,
+html.capacitor-native[data-perf-exp-gboard-fix="true"]:has(#notes-list-pane .list-header:focus-within)::after {
+  opacity: 0 !important;
+  display: none !important;
+}
+
+html.capacitor-native.viewport-ready[data-perf-exp-gboard-fix="true"] #app,
+html.capacitor-native.viewport-ready[data-perf-exp-gboard-fix="true"] .pane {
+  transition: none !important;
+}
+

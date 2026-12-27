@@ -2114,17 +2114,23 @@ app.renderNotesList = function (animate = true) {
         } else {
             el.onclick = (ev) => {
                 if (ev.target.closest('.note-more-btn')) return;
+                const lazyRender = document.documentElement.getAttribute('data-perf-exp-lazy-render') === 'true';
                 this.activeNoteId = note.id;
-                this.renderNotesList();
+                if (lazyRender) {
+                    container.querySelectorAll('.note-item.active').forEach((n) => n.classList.remove('active'));
+                    el.classList.add('active');
+                } else {
+                    this.renderNotesList();
+                }
                 this.renderEditor();
 
                 const editorPane = document.getElementById('editor-pane');
-                if (editorPane && window.AppAnimations) {
+                if (editorPane && window.AppAnimations && !(lazyRender && this.ui.isMobile)) {
                     AppAnimations.animateEditorOpen(editorPane);
                 }
 
                 if (this.ui.isMobile) {
-                    this.goToMobileView('editor');
+                    this.goToMobileView('editor', lazyRender ? el : undefined);
                 }
             };
         }
@@ -2145,7 +2151,8 @@ app.renderNotesList = function (animate = true) {
         container.appendChild(el);
     });
 
-    if (animate && !AnimationUtils.prefersReducedMotion()) {
+    const lazyRender = document.documentElement.getAttribute('data-perf-exp-lazy-render') === 'true';
+    if (animate && !AnimationUtils.prefersReducedMotion() && !(lazyRender && this.ui.isMobile)) {
         const items = document.querySelectorAll('.note-item');
         AnimationUtils.staggerAnimate(Array.from(items).slice(0, 30), 'listItemSlideIn', 0, 24);
     }
@@ -4190,10 +4197,27 @@ app.doneEditingMobile = function () {
 };
 
 function setActiveFolder(id) {
+    const lazyRender = document.documentElement.getAttribute('data-perf-exp-lazy-render') === 'true';
     app.activeFolderId = id;
     app.activeNoteId = null;
     document.getElementById('activeFolderName').innerText =
         id === 'all' ? 'All Notes' : app.folders.find(f => f.id === id)?.name || 'Notes';
+    if (lazyRender && app.ui.isMobile) {
+        const fContainer = document.getElementById('folderListContainer');
+        if (fContainer) {
+            fContainer.querySelectorAll('.folder-item.active').forEach((f) => f.classList.remove('active'));
+            const target = id === 'all'
+                ? fContainer.querySelector('.folder-item:not([data-folder-id])')
+                : fContainer.querySelector(`.folder-item[data-folder-id="${window.CSS?.escape ? CSS.escape(String(id)) : String(id)}"]`);
+            if (target) target.classList.add('active');
+        }
+        window.NotozLabels?.renderFilterBar?.('notesLabelFilterBar');
+        app.renderNotesList(false);
+        app.updateNotesCount?.();
+        app.renderMobileNav();
+        app.goToMobileView('notes');
+        return;
+    }
     app.renderFolders();
     app.renderNotesList();
     app.renderEditor();

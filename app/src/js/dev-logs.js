@@ -11,6 +11,10 @@
     const PERF_NO_ANIM_KEY = "notozApp_perf_no_animations";
     const PERF_REDUCE_BLUR_KEY = "notozApp_perf_reduce_blur";
     const PERF_REDUCE_SHADOWS_KEY = "notozApp_perf_reduce_shadows";
+    const PERF_EXP_STATIC_BLUR_KEY = "notozApp_perf_exp_static_blur";
+    const PERF_EXP_TRANSITION_BLUR_PAUSE_KEY = "notozApp_perf_exp_transition_blur_pause";
+    const PERF_EXP_LAZY_RENDER_KEY = "notozApp_perf_exp_lazy_render";
+    const PERF_EXP_GBOARD_FIX_KEY = "notozApp_perf_exp_gboard_fix";
     const MAX_LOGS = 500;
     const MAX_MESSAGE_LENGTH = 1600;
     const originalConsole = {};
@@ -174,6 +178,10 @@
             [PERF_NO_ANIM_KEY, "data-perf-no-animations"],
             [PERF_REDUCE_BLUR_KEY, "data-perf-reduce-blur"],
             [PERF_REDUCE_SHADOWS_KEY, "data-perf-reduce-shadows"],
+            [PERF_EXP_STATIC_BLUR_KEY, "data-perf-exp-static-blur"],
+            [PERF_EXP_TRANSITION_BLUR_PAUSE_KEY, "data-perf-exp-transition-blur-pause"],
+            [PERF_EXP_LAZY_RENDER_KEY, "data-perf-exp-lazy-render"],
+            [PERF_EXP_GBOARD_FIX_KEY, "data-perf-exp-gboard-fix"],
         ];
         map.forEach(([storageKey, attr]) => {
             if (isPerfOptionEnabled(storageKey)) root.setAttribute(attr, "true");
@@ -203,6 +211,10 @@
                 noAnimations: isPerfOptionEnabled(PERF_NO_ANIM_KEY),
                 reduceBlur: isPerfOptionEnabled(PERF_REDUCE_BLUR_KEY),
                 reduceShadows: isPerfOptionEnabled(PERF_REDUCE_SHADOWS_KEY),
+                expStaticBlur: isPerfOptionEnabled(PERF_EXP_STATIC_BLUR_KEY),
+                expTransitionBlurPause: isPerfOptionEnabled(PERF_EXP_TRANSITION_BLUR_PAUSE_KEY),
+                expLazyRender: isPerfOptionEnabled(PERF_EXP_LAZY_RENDER_KEY),
+                expGboardFix: isPerfOptionEnabled(PERF_EXP_GBOARD_FIX_KEY),
             },
         }));
         return true;
@@ -219,11 +231,27 @@
     window.setPerfReduceBlurEnabled = (v) => setPerfOptionEnabled(PERF_REDUCE_BLUR_KEY, v);
     window.isPerfReduceShadowsEnabled = () => isPerfOptionEnabled(PERF_REDUCE_SHADOWS_KEY);
     window.setPerfReduceShadowsEnabled = (v) => setPerfOptionEnabled(PERF_REDUCE_SHADOWS_KEY, v);
+    window.isPerfExpStaticBlurEnabled = () => isPerfOptionEnabled(PERF_EXP_STATIC_BLUR_KEY);
+    window.setPerfExpStaticBlurEnabled = (v) => setPerfOptionEnabled(PERF_EXP_STATIC_BLUR_KEY, v);
+    window.isPerfExpTransitionBlurPauseEnabled = () => isPerfOptionEnabled(PERF_EXP_TRANSITION_BLUR_PAUSE_KEY);
+    window.setPerfExpTransitionBlurPauseEnabled = (v) => setPerfOptionEnabled(PERF_EXP_TRANSITION_BLUR_PAUSE_KEY, v);
+    window.isPerfExpLazyRenderEnabled = () => isPerfOptionEnabled(PERF_EXP_LAZY_RENDER_KEY);
+    window.setPerfExpLazyRenderEnabled = (v) => setPerfOptionEnabled(PERF_EXP_LAZY_RENDER_KEY, v);
+    window.isPerfExpGboardFixEnabled = () => isPerfOptionEnabled(PERF_EXP_GBOARD_FIX_KEY);
+    window.setPerfExpGboardFixEnabled = (v) => setPerfOptionEnabled(PERF_EXP_GBOARD_FIX_KEY, v);
     window.syncPerformanceAttrs = syncPerformanceAttrs;
 
     syncPerformanceAttrs();
     window.addEventListener("storage", (e) => {
-        if ([PERF_NO_ANIM_KEY, PERF_REDUCE_BLUR_KEY, PERF_REDUCE_SHADOWS_KEY].includes(e.key)) {
+        if ([
+            PERF_NO_ANIM_KEY,
+            PERF_REDUCE_BLUR_KEY,
+            PERF_REDUCE_SHADOWS_KEY,
+            PERF_EXP_STATIC_BLUR_KEY,
+            PERF_EXP_TRANSITION_BLUR_PAUSE_KEY,
+            PERF_EXP_LAZY_RENDER_KEY,
+            PERF_EXP_GBOARD_FIX_KEY,
+        ].includes(e.key)) {
             syncPerformanceAttrs();
         }
     });

@@ -325,6 +325,21 @@
                 panel.appendChild(row);
             }
         });
+        const expRows = [
+            isMobile ? "mobile-perf-exp-static-blur-entry" : "desktop-perf-exp-static-blur-entry",
+            isMobile ? "mobile-perf-exp-transition-blur-pause-entry" : "desktop-perf-exp-transition-blur-pause-entry",
+            isMobile ? "mobile-perf-exp-lazy-render-entry" : "desktop-perf-exp-lazy-render-entry",
+            isMobile ? "mobile-perf-exp-gboard-fix-entry" : "desktop-perf-exp-gboard-fix-entry",
+        ].map((id) => document.getElementById(id)).filter(Boolean);
+        if (expRows.length) {
+            const heading = element("p", "developer-setting-hint", "Experimental (FPS & Keyboard)");
+            heading.style.cssText = "margin:14px 14px 4px;font-weight:600;font-size:12px;letter-spacing:0.04em;text-transform:uppercase;opacity:0.72;";
+            panel.appendChild(heading);
+            expRows.forEach((row) => {
+                row.hidden = false;
+                panel.appendChild(row);
+            });
+        }
         return { category: "performance" };
     }
 

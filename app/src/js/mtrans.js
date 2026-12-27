@@ -632,6 +632,7 @@
     ensurePositioned(inPane);
     inPane.classList.add('mt-layer');
     outPane.classList.add('mt-layer', 'mt-leaving');
+    document.documentElement.classList.add('mt-animating');
 
     // Keep the outgoing pane on screen as a "ghost" layer during the animation
     pinGhost(outPane, outNatural, opening ? '5' : '6');
@@ -658,6 +659,7 @@
       if (navFx) navFx.remove();
       inPane.classList.remove('mt-layer');
       outPane.classList.remove('mt-layer', 'mt-leaving');
+      document.documentElement.classList.remove('mt-animating');
 
       PANE_PROPS.forEach(p => { outPane.style[p] = ''; inPane.style[p] = ''; });
 
@@ -873,6 +875,7 @@
     dest.style.opacity = '0';
     top.classList.add('mt-layer');
     dest.classList.add('mt-layer');
+    document.documentElement.classList.add('mt-animating');
     clearItemStagger(dest);
 
     const destBox = boxOf(dest);
@@ -1054,6 +1057,7 @@
       GESTURE_PROPS.forEach(pr => { el.style[pr] = ''; });
       el.classList.remove('mt-layer', 'mt-leaving');
     });
+    document.documentElement.classList.remove('mt-animating');
     if (gs.dim) gs.dim.remove();
     if (gs.shadow) gs.shadow.remove();
 

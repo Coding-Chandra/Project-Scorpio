@@ -75,6 +75,10 @@
                 ["notozApp_perf_no_animations", "data-perf-no-animations"],
                 ["notozApp_perf_reduce_blur", "data-perf-reduce-blur"],
                 ["notozApp_perf_reduce_shadows", "data-perf-reduce-shadows"],
+                ["notozApp_perf_exp_static_blur", "data-perf-exp-static-blur"],
+                ["notozApp_perf_exp_transition_blur_pause", "data-perf-exp-transition-blur-pause"],
+                ["notozApp_perf_exp_lazy_render", "data-perf-exp-lazy-render"],
+                ["notozApp_perf_exp_gboard_fix", "data-perf-exp-gboard-fix"],
             ];
             for (const [k, attr] of flags) {
                 if (localStorage.getItem(k) === "true") root.setAttribute(attr, "true");
