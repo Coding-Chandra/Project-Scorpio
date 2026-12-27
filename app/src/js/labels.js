@@ -428,7 +428,7 @@
                 <div class="label-creator-row">
                     <div class="label-creator-input-wrap">
                         <span class="label-dot" id="newLabelColorDot" style="--label-color:${escapeHtml(state.selectedColor)}"></span>
-                        <input type="text" id="newLabelInput" class="label-creator-input" placeholder="New label..." maxlength="24" autocomplete="off" spellcheck="false">
+                        <input type="text" id="newLabelInput" class="label-creator-input" placeholder="New label..." maxlength="24" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" inputmode="text" enterkeyhint="done">
                     </div>
                     <button type="button" id="createLabelBtn" class="label-creator-add">Add</button>
                 </div>
@@ -474,9 +474,27 @@
                 const lid = btn.getAttribute('data-rename-label');
                 const existing = state.labels.find(l => l.id === lid);
                 if (!existing) return;
-                const nextName = typeof AppDialog?.prompt === 'function'
-                    ? await AppDialog.prompt('Rename label', 'Label name', existing.name)
-                    : window.prompt('Rename label', existing.name);
+                if (typeof AppDialog?.open === 'function') {
+                    const nextName = await new Promise((resolve) => {
+                        AppDialog.open({
+                            title: 'Rename label',
+                            message: 'Enter a new label name:',
+                            showInput: true,
+                            defaultValue: existing.name,
+                            placeholder: 'Label name',
+                            confirmLabel: 'Rename',
+                            trigger: btn,
+                            onConfirm: (val) => resolve(val),
+                            onCancel: () => resolve(null),
+                        });
+                    });
+                    if (nextName && nextName.trim()) {
+                        renameLabel(lid, nextName);
+                        renderPickerBody();
+                    }
+                    return;
+                }
+                const nextName = window.prompt('Rename label', existing.name);
                 if (nextName && nextName.trim()) {
                     renameLabel(lid, nextName);
                     renderPickerBody();
@@ -502,8 +520,27 @@
             });
         });
 
+        const inputWrap = body.querySelector('.label-creator-input-wrap');
         const input = body.querySelector('#newLabelInput');
         const addBtn = body.querySelector('#createLabelBtn');
+
+        ['click', 'touchstart', 'pointerdown'].forEach((evtName) => {
+            inputWrap?.addEventListener(evtName, (e) => {
+                e.stopPropagation();
+                if (evtName === 'click' && e.target !== input) {
+                    input?.focus();
+                }
+            }, evtName !== 'click' ? { passive: true } : false);
+            input?.addEventListener(evtName, (e) => {
+                e.stopPropagation();
+            }, evtName !== 'click' ? { passive: true } : false);
+        });
+
+        input?.addEventListener('focus', () => {
+            setTimeout(keepPickerAboveKeyboard, 80);
+            setTimeout(keepPickerAboveKeyboard, 260);
+        });
+
         const submitNew = (e) => {
             e?.stopPropagation?.();
             const created = createLabel(input?.value, state.selectedColor);
@@ -526,11 +563,33 @@
         };
         addBtn?.addEventListener('click', submitNew);
         input?.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
+            if (e.key === 'Enter' || e.keyCode === 13) {
                 e.preventDefault();
                 submitNew(e);
             }
         });
+    }
+
+    function keepPickerAboveKeyboard() {
+        const menu = document.getElementById('labelPickerMenu');
+        if (!menu || !menu.classList.contains('open')) return;
+        const vv = window.visualViewport;
+        const top = vv?.offsetTop || 0;
+        const height = vv?.height || window.innerHeight;
+        const margin = 10;
+        const rect = menu.getBoundingClientRect();
+        const maxBottom = top + height - margin;
+        if (rect.bottom > maxBottom || rect.top < top + margin) {
+            const avail = Math.max(120, height - margin * 2);
+            menu.style.maxHeight = `${avail}px`;
+            menu.style.overflowY = menu.scrollHeight > avail ? 'auto' : '';
+            const nextTop = Math.max(top + margin, maxBottom - Math.min(rect.height, avail));
+            menu.style.top = `${Math.round(nextTop)}px`;
+        }
+    }
+
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', keepPickerAboveKeyboard);
     }
 
     function openBulkPicker(ev, noteIds) {

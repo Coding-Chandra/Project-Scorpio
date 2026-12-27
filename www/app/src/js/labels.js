@@ -1,18 +1,684 @@
-(function(){"use strict";const w=[{id:"blue",hex:"#0A84FF",name:"Blue"},{id:"purple",hex:"#BF5AF2",name:"Purple"},{id:"pink",hex:"#FF375F",name:"Pink"},{id:"red",hex:"#FF453A",name:"Red"},{id:"orange",hex:"#FF9F0A",name:"Orange"},{id:"yellow",hex:"#FFD60A",name:"Yellow"},{id:"green",hex:"#30D158",name:"Green"},{id:"teal",hex:"#64D2FF",name:"Teal"}],s={labels:[],assignments:{notes:{},folders:{}},activeFilterLabelId:null,pickerTarget:null,selectedColor:w[0].hex,loadedUserId:null};function $(){return typeof CURRENT_USER_ID<"u"&&CURRENT_USER_ID?String(CURRENT_USER_ID):"anon"}function x(){return`notozApp_labels_${$()}`}function R(){return`notozApp_itemLabels_${$()}`}function g(){const t=$();if(s.loadedUserId!==t){s.loadedUserId=t;try{const n=localStorage.getItem(x()),e=n?JSON.parse(n):[];s.labels=Array.isArray(e)?e.filter(a=>a&&a.id&&a.name):[]}catch{s.labels=[]}try{const n=localStorage.getItem(R()),e=n?JSON.parse(n):{};s.assignments={notes:e?.notes&&typeof e.notes=="object"?e.notes:{},folders:e?.folders&&typeof e.folders=="object"?e.folders:{}}}catch{s.assignments={notes:{},folders:{}}}t!=="anon"&&typeof supabaseClient<"u"&&supabaseClient?.auth?.getUser&&supabaseClient.auth.getUser().then(({data:n})=>{const e=n?.user?.user_metadata?.notoz_labels;if(Array.isArray(e)&&e.length&&$()===t){const a=new Set(s.labels.map(l=>l.id));let r=!1;e.forEach(l=>{l&&l.id&&l.name&&!a.has(l.id)&&(s.labels.push(l),a.add(l.id),r=!0)}),r&&(h(),y())}}).catch(()=>{})}}function h(){try{localStorage.setItem(x(),JSON.stringify(s.labels)),localStorage.setItem(R(),JSON.stringify(s.assignments))}catch(t){console.warn("[Labels] Failed to persist:",t)}}function u(t){return typeof Utils<"u"&&typeof Utils.escapeHtml=="function"?Utils.escapeHtml(t):String(t||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}function k(t){return g(),t==="folder"?s.assignments.folders:s.assignments.notes}function B(){return g(),s.labels}function E(t,n){if(!n)return[];const a=k(t)[String(n)];if(!Array.isArray(a))return[];const r=new Set(s.labels.map(l=>l.id));return a.filter(l=>r.has(l))}function P(t,n){const e=E(t,n);if(!e.length)return[];const a=new Map(s.labels.map(r=>[r.id,r]));return e.map(r=>a.get(r)).filter(Boolean)}function D(t){g();let n=0;return Object.values(s.assignments.notes||{}).forEach(e=>{Array.isArray(e)&&e.includes(t)&&(n+=1)}),Object.values(s.assignments.folders||{}).forEach(e=>{Array.isArray(e)&&e.includes(t)&&(n+=1)}),n}function O(t,n){g();const e=String(n||"").trim().slice(0,24);if(!e)return!1;const a=s.labels.find(l=>l.id===t);return!a||s.labels.some(l=>l.id!==t&&l.name.toLowerCase()===e.toLowerCase())?!1:(a.name=e,h(),C(),y(),!0)}function z(t){if(t){if(g(),t.mode==="bulk"&&Array.isArray(t.ids)){const n=k("note");t.ids.forEach(e=>{delete n[String(e)],v("note",e,[])})}else if(t.id){const n=k(t.type);delete n[String(t.id)],v(t.type,t.id,[])}h(),y()}}function C(){try{if(typeof isOnline=="function"&&!isOnline()||typeof supabaseClient>"u"||!supabaseClient?.auth?.updateUser)return;supabaseClient.auth.updateUser({data:{notoz_labels:s.labels}}).catch(()=>{})}catch{}}function U(t,n){g();const e=String(t||"").trim().slice(0,24);if(!e)return null;const a=s.labels.find(l=>l.name.toLowerCase()===e.toLowerCase());if(a)return a;const r={id:`lbl_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,6)}`,name:e,color:n||s.selectedColor||w[0].hex};return s.labels.push(r),h(),C(),r}function N(t){g(),s.labels=s.labels.filter(n=>n.id!==t),["notes","folders"].forEach(n=>{const e=s.assignments[n];Object.keys(e).forEach(a=>{e[a]=(e[a]||[]).filter(r=>r!==t),e[a].length||delete e[a]})}),s.activeFilterLabelId===t&&(s.activeFilterLabelId=null),h(),C(),y()}async function v(t,n,e){try{if(typeof isOnline=="function"&&!isOnline()||typeof supabaseClient>"u"||typeof CURRENT_USER_ID>"u"||typeof app>"u")return;const r=((t==="folder"?app.folders:app.notes)||[]).find(d=>String(d.id)===String(n));if(!r||!Object.prototype.hasOwnProperty.call(r,"labels"))return;r.labels=[...e];const l=t==="folder"?typeof FOLDERS_TABLE<"u"?FOLDERS_TABLE:"folders":typeof NOTES_TABLE<"u"?NOTES_TABLE:"notes";await supabaseClient.from(l).update({labels:r.labels}).eq("id",n).eq("user_id",CURRENT_USER_ID)}catch(a){console.warn("[Labels] Optional Supabase sync skipped:",a)}}function J(t,n){if(!Array.isArray(n)||!n.length||!Object.prototype.hasOwnProperty.call(n[0],"labels"))return;g();const e=k(t);let a=!1;n.forEach(r=>{if(Array.isArray(r.labels)){const l=r.labels.filter(Boolean).map(String);l.length?e[String(r.id)]=l:delete e[String(r.id)],a=!0}}),a&&h()}function T(t,n,e){g();const a=String(n),r=k(t),l=Array.isArray(r[a])?[...r[a]]:[],d=l.indexOf(e);d>=0?l.splice(d,1):l.push(e),l.length?r[a]=l:delete r[a],h(),v(t,n,l),y()}function M(t){g(),s.activeFilterLabelId=s.activeFilterLabelId===t?null:t,y()}function q(){return g(),s.activeFilterLabelId}function W(t,n,e=2){const a=P(t,n);if(!a.length)return"";const r=a.slice(0,e),l=a.length-r.length,d=r.map(L=>`<button type="button" class="label-chip" style="--label-color:${u(L.color)}" title="Filter by ${u(L.name)}" onclick="event.stopPropagation(); window.NotozLabels?.setFilterLabel('${u(L.id)}')"><span class="label-dot"></span><span class="label-text">${u(L.name)}</span></button>`).join(""),p=l>0?`<span class="label-chip label-chip-more">+${l}</span>`:"";return`<div class="${t}-labels-row label-chips-row">${d}${p}</div>`}function _(t){const n=document.getElementById(t);if(!n)return;const e=B();if(!e.length){n.hidden=!0,n.innerHTML="";return}n.hidden=!1;const a=q(),r=`<button type="button" class="label-filter-chip ${a?"":"active"}" data-label-filter="">All</button>`,l=e.map(d=>{const p=a===d.id,L=D(d.id);return`<button type="button" class="label-filter-chip ${p?"active":""}" style="--label-color:${u(d.color)}" data-label-filter="${u(d.id)}"><span class="label-dot"></span><span>${u(d.name)}</span>`+(L>0?`<span class="label-filter-count">${L}</span>`:"")+"</button>"}).join("");n.innerHTML=r+l,n.querySelectorAll(".label-filter-chip").forEach(d=>{d.addEventListener("click",()=>{const p=d.getAttribute("data-label-filter");p?M(p):(s.activeFilterLabelId=null,y())})})}function A(){const t=document.getElementById("labelPickerMenu"),n=document.getElementById("labelPickerBody");if(!t||!n||!s.pickerTarget)return;const e=s.pickerTarget,a=e.mode==="bulk"&&Array.isArray(e.ids),r=B();let l=!1;const d=i=>{if(!a){const c=E(e.type,e.id).includes(i);return c&&(l=!0),c?"all":"none"}let o=0;return e.ids.forEach(c=>{E("note",c).includes(i)&&(o+=1)}),o>0&&(l=!0),o===e.ids.length&&o>0?"all":o>0?"some":"none"},p=r.length?r.map(i=>{const o=d(i.id),c=D(i.id),f=o==="all"?"\u2713":o==="some"?"\u2013":"";return`<div class="label-picker-item-row"><button type="button" class="btn label-picker-item ${o!=="none"?"is-assigned":""}" style="--label-color:${u(i.color)}" data-toggle-label="${u(i.id)}"><span class="label-dot"></span><span class="label-picker-name">${u(i.name)}</span>`+(c>0?`<span class="label-picker-count">${c}</span>`:"")+`<span class="label-picker-check">${f}</span></button><button type="button" class="label-rename-btn" title="Rename label" aria-label="Rename ${u(i.name)}" data-rename-label="${u(i.id)}">\u270E</button><button type="button" class="label-delete-btn" title="Delete label" aria-label="Delete ${u(i.name)}" data-delete-label="${u(i.id)}">\xD7</button></div>`}).join(""):'<div class="label-picker-empty">No labels yet. Create one below.</div>',L=w.map(i=>`<button type="button" class="label-color-swatch ${s.selectedColor===i.hex?"selected":""}" style="background:${i.hex}" title="${i.name}" aria-label="${i.name}" data-color="${i.hex}"></button>`).join(""),X=a?`${e.ids.length} Selected Notes`:e.type==="folder"?"Folder Labels":"Note Labels";n.innerHTML=`
+/* =====================================================
+   LABELS MODULE (HERO FEATURE)
+   File: labels.js
+   Clean, low-clutter Labels for Folders & Notes.
+   - Persists locally per user (notozApp_labels_<uid>,
+     notozApp_itemLabels_<uid>) so it works offline & online
+     without requiring a Supabase schema change first.
+   - Auto-detects if Supabase `notes`/`folders` rows include
+     a `labels` jsonb column and syncs automatically when present.
+   ===================================================== */
+
+(function () {
+    'use strict';
+
+    const PALETTE = [
+        { id: 'blue', hex: '#0A84FF', name: 'Blue' },
+        { id: 'purple', hex: '#BF5AF2', name: 'Purple' },
+        { id: 'pink', hex: '#FF375F', name: 'Pink' },
+        { id: 'red', hex: '#FF453A', name: 'Red' },
+        { id: 'orange', hex: '#FF9F0A', name: 'Orange' },
+        { id: 'yellow', hex: '#FFD60A', name: 'Yellow' },
+        { id: 'green', hex: '#30D158', name: 'Green' },
+        { id: 'teal', hex: '#64D2FF', name: 'Teal' },
+    ];
+
+    const state = {
+        labels: [],
+        assignments: { notes: {}, folders: {} },
+        activeFilterLabelId: null,
+        pickerTarget: null, // { type: 'note'|'folder', id: string }
+        selectedColor: PALETTE[0].hex,
+        loadedUserId: null,
+    };
+
+    function getUserId() {
+        if (typeof CURRENT_USER_ID !== 'undefined' && CURRENT_USER_ID) return String(CURRENT_USER_ID);
+        return 'anon';
+    }
+
+    function labelsStorageKey() {
+        return `notozApp_labels_${getUserId()}`;
+    }
+
+    function assignmentsStorageKey() {
+        return `notozApp_itemLabels_${getUserId()}`;
+    }
+
+    function ensureLoaded() {
+        const uid = getUserId();
+        if (state.loadedUserId === uid) return;
+        state.loadedUserId = uid;
+
+        try {
+            const rawLabels = localStorage.getItem(labelsStorageKey());
+            const parsedLabels = rawLabels ? JSON.parse(rawLabels) : [];
+            state.labels = Array.isArray(parsedLabels) ? parsedLabels.filter(l => l && l.id && l.name) : [];
+        } catch (_) {
+            state.labels = [];
+        }
+
+        try {
+            const rawMap = localStorage.getItem(assignmentsStorageKey());
+            const parsedMap = rawMap ? JSON.parse(rawMap) : {};
+            state.assignments = {
+                notes: parsedMap?.notes && typeof parsedMap.notes === 'object' ? parsedMap.notes : {},
+                folders: parsedMap?.folders && typeof parsedMap.folders === 'object' ? parsedMap.folders : {},
+            };
+        } catch (_) {
+            state.assignments = { notes: {}, folders: {} };
+        }
+
+        if (uid !== 'anon' && typeof supabaseClient !== 'undefined' && supabaseClient?.auth?.getUser) {
+            supabaseClient.auth.getUser().then(({ data }) => {
+                const remote = data?.user?.user_metadata?.notoz_labels;
+                if (Array.isArray(remote) && remote.length && getUserId() === uid) {
+                    const existingIds = new Set(state.labels.map(l => l.id));
+                    let merged = false;
+                    remote.forEach((lbl) => {
+                        if (lbl && lbl.id && lbl.name && !existingIds.has(lbl.id)) {
+                            state.labels.push(lbl);
+                            existingIds.add(lbl.id);
+                            merged = true;
+                        }
+                    });
+                    if (merged) {
+                        persist();
+                        refreshAllUI();
+                    }
+                }
+            }).catch(() => {});
+        }
+    }
+
+    function persist() {
+        try {
+            localStorage.setItem(labelsStorageKey(), JSON.stringify(state.labels));
+            localStorage.setItem(assignmentsStorageKey(), JSON.stringify(state.assignments));
+        } catch (err) {
+            console.warn('[Labels] Failed to persist:', err);
+        }
+    }
+
+    function escapeHtml(text) {
+        if (typeof Utils !== 'undefined' && typeof Utils.escapeHtml === 'function') {
+            return Utils.escapeHtml(text);
+        }
+        return String(text || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function getMapBucket(type) {
+        ensureLoaded();
+        return type === 'folder' ? state.assignments.folders : state.assignments.notes;
+    }
+
+    function getAllLabels() {
+        ensureLoaded();
+        return state.labels;
+    }
+
+    function getItemLabelIds(type, id) {
+        if (!id) return [];
+        const bucket = getMapBucket(type);
+        const list = bucket[String(id)];
+        if (!Array.isArray(list)) return [];
+        const validIds = new Set(state.labels.map(l => l.id));
+        return list.filter(lid => validIds.has(lid));
+    }
+
+    function getItemLabels(type, id) {
+        const ids = getItemLabelIds(type, id);
+        if (!ids.length) return [];
+        const byId = new Map(state.labels.map(l => [l.id, l]));
+        return ids.map(lid => byId.get(lid)).filter(Boolean);
+    }
+
+    function getLabelCount(labelId) {
+        ensureLoaded();
+        let count = 0;
+        Object.values(state.assignments.notes || {}).forEach((ids) => {
+            if (Array.isArray(ids) && ids.includes(labelId)) count += 1;
+        });
+        Object.values(state.assignments.folders || {}).forEach((ids) => {
+            if (Array.isArray(ids) && ids.includes(labelId)) count += 1;
+        });
+        return count;
+    }
+
+    function renameLabel(labelId, newName) {
+        ensureLoaded();
+        const trimmed = String(newName || '').trim().slice(0, 24);
+        if (!trimmed) return false;
+        const target = state.labels.find(l => l.id === labelId);
+        if (!target) return false;
+        const duplicate = state.labels.some(l => l.id !== labelId && l.name.toLowerCase() === trimmed.toLowerCase());
+        if (duplicate) return false;
+        target.name = trimmed;
+        persist();
+        syncLabelDefinitionsToAuthMetadata();
+        refreshAllUI();
+        return true;
+    }
+
+    function clearTargetLabels(target) {
+        if (!target) return;
+        ensureLoaded();
+        if (target.mode === 'bulk' && Array.isArray(target.ids)) {
+            const bucket = getMapBucket('note');
+            target.ids.forEach((nid) => {
+                delete bucket[String(nid)];
+                syncItemLabelsToSupabaseIfSupported('note', nid, []);
+            });
+        } else if (target.id) {
+            const bucket = getMapBucket(target.type);
+            delete bucket[String(target.id)];
+            syncItemLabelsToSupabaseIfSupported(target.type, target.id, []);
+        }
+        persist();
+        refreshAllUI();
+    }
+
+    function syncLabelDefinitionsToAuthMetadata() {
+        try {
+            if (typeof isOnline === 'function' && !isOnline()) return;
+            if (typeof supabaseClient === 'undefined' || !supabaseClient?.auth?.updateUser) return;
+            supabaseClient.auth.updateUser({ data: { notoz_labels: state.labels } }).catch(() => {});
+        } catch (_) {}
+    }
+
+    function createLabel(name, colorHex) {
+        ensureLoaded();
+        const trimmed = String(name || '').trim().slice(0, 24);
+        if (!trimmed) return null;
+
+        const existing = state.labels.find(l => l.name.toLowerCase() === trimmed.toLowerCase());
+        if (existing) return existing;
+
+        const label = {
+            id: `lbl_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+            name: trimmed,
+            color: colorHex || state.selectedColor || PALETTE[0].hex,
+        };
+        state.labels.push(label);
+        persist();
+        syncLabelDefinitionsToAuthMetadata();
+        return label;
+    }
+
+    function deleteLabel(labelId) {
+        ensureLoaded();
+        state.labels = state.labels.filter(l => l.id !== labelId);
+        ['notes', 'folders'].forEach((bucketName) => {
+            const bucket = state.assignments[bucketName];
+            Object.keys(bucket).forEach((itemId) => {
+                bucket[itemId] = (bucket[itemId] || []).filter(id => id !== labelId);
+                if (!bucket[itemId].length) delete bucket[itemId];
+            });
+        });
+        if (state.activeFilterLabelId === labelId) {
+            state.activeFilterLabelId = null;
+        }
+        persist();
+        syncLabelDefinitionsToAuthMetadata();
+        refreshAllUI();
+    }
+
+    async function syncItemLabelsToSupabaseIfSupported(type, id, labelIds) {
+        try {
+            if (typeof isOnline === 'function' && !isOnline()) return;
+            if (typeof supabaseClient === 'undefined' || typeof CURRENT_USER_ID === 'undefined') return;
+            if (typeof app === 'undefined') return;
+
+            const list = type === 'folder' ? app.folders : app.notes;
+            const item = (list || []).find(entry => String(entry.id) === String(id));
+            if (!item || !Object.prototype.hasOwnProperty.call(item, 'labels')) return;
+
+            item.labels = [...labelIds];
+            const table = type === 'folder'
+                ? (typeof FOLDERS_TABLE !== 'undefined' ? FOLDERS_TABLE : 'folders')
+                : (typeof NOTES_TABLE !== 'undefined' ? NOTES_TABLE : 'notes');
+
+            await supabaseClient
+                .from(table)
+                .update({ labels: item.labels })
+                .eq('id', id)
+                .eq('user_id', CURRENT_USER_ID);
+        } catch (err) {
+            console.warn('[Labels] Optional Supabase sync skipped:', err);
+        }
+    }
+
+    function hydrateFromServerRows(type, rows) {
+        if (!Array.isArray(rows) || !rows.length) return;
+        if (!Object.prototype.hasOwnProperty.call(rows[0], 'labels')) return;
+        ensureLoaded();
+        const bucket = getMapBucket(type);
+        let changed = false;
+        rows.forEach((row) => {
+            if (Array.isArray(row.labels)) {
+                const normalized = row.labels.filter(Boolean).map(String);
+                if (normalized.length) {
+                    bucket[String(row.id)] = normalized;
+                } else {
+                    delete bucket[String(row.id)];
+                }
+                changed = true;
+            }
+        });
+        if (changed) persist();
+    }
+
+    function toggleItemLabel(type, id, labelId) {
+        ensureLoaded();
+        const key = String(id);
+        const bucket = getMapBucket(type);
+        const current = Array.isArray(bucket[key]) ? [...bucket[key]] : [];
+        const idx = current.indexOf(labelId);
+        if (idx >= 0) {
+            current.splice(idx, 1);
+        } else {
+            current.push(labelId);
+        }
+        if (current.length) {
+            bucket[key] = current;
+        } else {
+            delete bucket[key];
+        }
+        persist();
+        syncItemLabelsToSupabaseIfSupported(type, id, current);
+        refreshAllUI();
+    }
+
+    function setFilterLabel(labelId) {
+        ensureLoaded();
+        state.activeFilterLabelId = state.activeFilterLabelId === labelId ? null : labelId;
+        refreshAllUI();
+    }
+
+    function getActiveFilterLabelId() {
+        ensureLoaded();
+        return state.activeFilterLabelId;
+    }
+
+    function renderItemChipsHtml(type, id, maxVisible = 2) {
+        const labels = getItemLabels(type, id);
+        if (!labels.length) return '';
+
+        const visible = labels.slice(0, maxVisible);
+        const extra = labels.length - visible.length;
+        const chips = visible.map(lbl => (
+            `<button type="button" class="label-chip" style="--label-color:${escapeHtml(lbl.color)}" title="Filter by ${escapeHtml(lbl.name)}" onclick="event.stopPropagation(); window.NotozLabels?.setFilterLabel('${escapeHtml(lbl.id)}')">` +
+                `<span class="label-dot"></span>` +
+                `<span class="label-text">${escapeHtml(lbl.name)}</span>` +
+            `</button>`
+        )).join('');
+        const overflow = extra > 0 ? `<span class="label-chip label-chip-more">+${extra}</span>` : '';
+        return `<div class="${type}-labels-row label-chips-row">${chips}${overflow}</div>`;
+    }
+
+    function renderFilterBar(containerId) {
+        const bar = document.getElementById(containerId);
+        if (!bar) return;
+
+        const labels = getAllLabels();
+        if (!labels.length) {
+            bar.hidden = true;
+            bar.innerHTML = '';
+            return;
+        }
+
+        bar.hidden = false;
+        const activeId = getActiveFilterLabelId();
+        const allBtn = `<button type="button" class="label-filter-chip ${!activeId ? 'active' : ''}" data-label-filter="">All</button>`;
+        const labelBtns = labels.map((lbl) => {
+            const isActive = activeId === lbl.id;
+            const cnt = getLabelCount(lbl.id);
+            return (
+                `<button type="button" class="label-filter-chip ${isActive ? 'active' : ''}" ` +
+                `style="--label-color:${escapeHtml(lbl.color)}" data-label-filter="${escapeHtml(lbl.id)}">` +
+                    `<span class="label-dot"></span>` +
+                    `<span>${escapeHtml(lbl.name)}</span>` +
+                    (cnt > 0 ? `<span class="label-filter-count">${cnt}</span>` : '') +
+                `</button>`
+            );
+        }).join('');
+
+        bar.innerHTML = allBtn + labelBtns;
+        bar.querySelectorAll('.label-filter-chip').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const lid = btn.getAttribute('data-label-filter');
+                if (!lid) {
+                    state.activeFilterLabelId = null;
+                    refreshAllUI();
+                } else {
+                    setFilterLabel(lid);
+                }
+            });
+        });
+    }
+
+    function renderPickerBody() {
+        const menu = document.getElementById('labelPickerMenu');
+        const body = document.getElementById('labelPickerBody');
+        if (!menu || !body || !state.pickerTarget) return;
+
+        const target = state.pickerTarget;
+        const isBulk = target.mode === 'bulk' && Array.isArray(target.ids);
+        const labels = getAllLabels();
+
+        let hasAnyAssigned = false;
+        const getBulkState = (labelId) => {
+            if (!isBulk) {
+                const assigned = getItemLabelIds(target.type, target.id).includes(labelId);
+                if (assigned) hasAnyAssigned = true;
+                return assigned ? 'all' : 'none';
+            }
+            let hits = 0;
+            target.ids.forEach((nid) => {
+                if (getItemLabelIds('note', nid).includes(labelId)) hits += 1;
+            });
+            if (hits > 0) hasAnyAssigned = true;
+            if (hits === target.ids.length && hits > 0) return 'all';
+            if (hits > 0) return 'some';
+            return 'none';
+        };
+
+        const listHtml = labels.length
+            ? labels.map((lbl) => {
+                const st = getBulkState(lbl.id);
+                const cnt = getLabelCount(lbl.id);
+                const mark = st === 'all' ? '✓' : (st === 'some' ? '–' : '');
+                return (
+                    `<div class="label-picker-item-row">` +
+                        `<button type="button" class="btn label-picker-item ${st !== 'none' ? 'is-assigned' : ''}" ` +
+                            `style="--label-color:${escapeHtml(lbl.color)}" data-toggle-label="${escapeHtml(lbl.id)}">` +
+                            `<span class="label-dot"></span>` +
+                            `<span class="label-picker-name">${escapeHtml(lbl.name)}</span>` +
+                            (cnt > 0 ? `<span class="label-picker-count">${cnt}</span>` : '') +
+                            `<span class="label-picker-check">${mark}</span>` +
+                        `</button>` +
+                        `<button type="button" class="label-rename-btn" title="Rename label" aria-label="Rename ${escapeHtml(lbl.name)}" data-rename-label="${escapeHtml(lbl.id)}">✎</button>` +
+                        `<button type="button" class="label-delete-btn" title="Delete label" aria-label="Delete ${escapeHtml(lbl.name)}" data-delete-label="${escapeHtml(lbl.id)}">×</button>` +
+                    `</div>`
+                );
+            }).join('')
+            : `<div class="label-picker-empty">No labels yet. Create one below.</div>`;
+
+        const paletteHtml = PALETTE.map((c) => (
+            `<button type="button" class="label-color-swatch ${state.selectedColor === c.hex ? 'selected' : ''}" ` +
+            `style="background:${c.hex}" title="${c.name}" aria-label="${c.name}" data-color="${c.hex}"></button>`
+        )).join('');
+
+        const headerTitle = isBulk
+            ? `${target.ids.length} Selected Notes`
+            : (target.type === 'folder' ? 'Folder Labels' : 'Note Labels');
+
+        body.innerHTML = `
             <div class="label-picker-header-row">
-                <div class="label-picker-header">${u(X)}</div>
-                ${l?'<button type="button" class="label-picker-clear" id="clearTargetLabelsBtn">Clear</button>':""}
+                <div class="label-picker-header">${escapeHtml(headerTitle)}</div>
+                ${hasAnyAssigned ? '<button type="button" class="label-picker-clear" id="clearTargetLabelsBtn">Clear</button>' : ''}
             </div>
-            <div class="label-picker-list">${p}</div>
+            <div class="label-picker-list">${listHtml}</div>
             <div class="dropdown-sep"></div>
             <div class="label-creator">
                 <div class="label-creator-row">
                     <div class="label-creator-input-wrap">
-                        <span class="label-dot" id="newLabelColorDot" style="--label-color:${u(s.selectedColor)}"></span>
-                        <input type="text" id="newLabelInput" class="label-creator-input" placeholder="New label..." maxlength="24" autocomplete="off" spellcheck="false">
+                        <span class="label-dot" id="newLabelColorDot" style="--label-color:${escapeHtml(state.selectedColor)}"></span>
+                        <input type="text" id="newLabelInput" class="label-creator-input" placeholder="New label..." maxlength="24" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" inputmode="text" enterkeyhint="done">
                     </div>
                     <button type="button" id="createLabelBtn" class="label-creator-add">Add</button>
                 </div>
-                <div class="label-color-palette">${L}</div>
+                <div class="label-color-palette">${paletteHtml}</div>
             </div>
-        `,n.querySelector("#clearTargetLabelsBtn")?.addEventListener("click",i=>{i.stopPropagation(),z(e),A()}),n.querySelectorAll("[data-toggle-label]").forEach(i=>{i.addEventListener("click",o=>{o.stopPropagation();const c=i.getAttribute("data-toggle-label");if(a){const f=e.ids.every(m=>E("note",m).includes(c)),b=k("note");e.ids.forEach(m=>{const F=String(m),S=Array.isArray(b[F])?[...b[F]]:[],I=S.indexOf(c);f&&I>=0?S.splice(I,1):!f&&I<0&&S.push(c),S.length?b[F]=S:delete b[F],v("note",m,S)}),h(),y()}else T(e.type,e.id,c);A()})}),n.querySelectorAll("[data-rename-label]").forEach(i=>{i.addEventListener("click",async o=>{o.stopPropagation();const c=i.getAttribute("data-rename-label"),f=s.labels.find(m=>m.id===c);if(!f)return;const b=typeof AppDialog?.prompt=="function"?await AppDialog.prompt("Rename label","Label name",f.name):window.prompt("Rename label",f.name);b&&b.trim()&&(O(c,b),A())})}),n.querySelectorAll("[data-delete-label]").forEach(i=>{i.addEventListener("click",o=>{o.stopPropagation(),N(i.getAttribute("data-delete-label")),A()})}),n.querySelectorAll("[data-color]").forEach(i=>{i.addEventListener("click",o=>{o.stopPropagation(),s.selectedColor=i.getAttribute("data-color"),n.querySelectorAll("[data-color]").forEach(f=>f.classList.toggle("selected",f===i));const c=n.querySelector("#newLabelColorDot");c&&c.style.setProperty("--label-color",s.selectedColor)})});const j=n.querySelector("#newLabelInput"),G=n.querySelector("#createLabelBtn"),H=i=>{i?.stopPropagation?.();const o=U(j?.value,s.selectedColor);if(o){if(a){const c=k("note");e.ids.forEach(f=>{const b=String(f),m=Array.isArray(c[b])?[...c[b]]:[];m.includes(o.id)||m.push(o.id),c[b]=m,v("note",f,m)}),h(),y()}else T(e.type,e.id,o.id);A()}};G?.addEventListener("click",H),j?.addEventListener("keydown",i=>{i.key==="Enter"&&(i.preventDefault(),H(i))})}function Y(t,n){t?.stopPropagation?.();const e=Array.isArray(n)?n.map(String).filter(Boolean):[];if(!e.length)return;const a=document.getElementById("labelPickerMenu");if(!a)return;const r=t?.currentTarget||t?.target;if(a.classList.contains("open")&&s.pickerTarget?.mode==="bulk"&&a._triggerEl===r){app.closeDropdown("labelPickerMenu");return}s.pickerTarget={mode:"bulk",type:"note",ids:e},A();const l=r?.getBoundingClientRect?.(),d=l?l.left+l.width/2:window.innerWidth/2,p=l?l.top:window.innerHeight-100;a._triggerEl=r||null,app.positionMenuByDirection(a,d,p,l?l.top:p),a.offsetWidth,a.classList.add("open","is-open"),a.setAttribute("aria-expanded","true"),a.setAttribute("aria-hidden","false")}function K(t,n,e){t?.stopPropagation?.();const a=document.getElementById("labelPickerMenu");if(!a||!e)return;const r=t?.currentTarget||t?.target;if(a.classList.contains("open")&&s.pickerTarget?.type===n&&String(s.pickerTarget?.id)===String(e)&&a._triggerEl===r){app.closeDropdown("labelPickerMenu");return}s.pickerTarget={type:n,id:String(e)},A();const l=r?.getBoundingClientRect?.(),d=l?l.left+l.width/2:t?.clientX||t?.touches?.[0]?.clientX||window.innerWidth/2,p=l?l.bottom:t?.clientY||t?.touches?.[0]?.clientY||120;a._triggerEl=r||null,app.positionMenuByDirection(a,d,p,l?l.top:p),a.offsetWidth,a.classList.add("open","is-open"),a.setAttribute("aria-expanded","true"),a.setAttribute("aria-hidden","false")}function y(){_("notesLabelFilterBar"),_("foldersLabelFilterBar"),typeof app<"u"&&(app.renderFolders?.(),app.renderNotesList?.(!1),app.updateNotesCount?.())}window.NotozLabels={PALETTE:w,getAllLabels:B,getItemLabels:P,getItemLabelIds:E,createLabel:U,renameLabel:O,deleteLabel:N,toggleItemLabel:T,setFilterLabel:M,getActiveFilterLabelId:q,renderItemChipsHtml:W,renderFilterBar:_,openPicker:K,openBulkPicker:Y,hydrateFromServerRows:J,refreshAllUI:y}})();
+        `;
+
+        body.querySelector('#clearTargetLabelsBtn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            clearTargetLabels(target);
+            renderPickerBody();
+        });
+
+        body.querySelectorAll('[data-toggle-label]').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const lid = btn.getAttribute('data-toggle-label');
+                if (isBulk) {
+                    const allHave = target.ids.every(nid => getItemLabelIds('note', nid).includes(lid));
+                    const bucket = getMapBucket('note');
+                    target.ids.forEach((nid) => {
+                        const key = String(nid);
+                        const cur = Array.isArray(bucket[key]) ? [...bucket[key]] : [];
+                        const idx = cur.indexOf(lid);
+                        if (allHave && idx >= 0) cur.splice(idx, 1);
+                        else if (!allHave && idx < 0) cur.push(lid);
+                        if (cur.length) bucket[key] = cur;
+                        else delete bucket[key];
+                        syncItemLabelsToSupabaseIfSupported('note', nid, cur);
+                    });
+                    persist();
+                    refreshAllUI();
+                } else {
+                    toggleItemLabel(target.type, target.id, lid);
+                }
+                renderPickerBody();
+            });
+        });
+
+        body.querySelectorAll('[data-rename-label]').forEach((btn) => {
+            btn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                const lid = btn.getAttribute('data-rename-label');
+                const existing = state.labels.find(l => l.id === lid);
+                if (!existing) return;
+                if (typeof AppDialog?.open === 'function') {
+                    const nextName = await new Promise((resolve) => {
+                        AppDialog.open({
+                            title: 'Rename label',
+                            message: 'Enter a new label name:',
+                            showInput: true,
+                            defaultValue: existing.name,
+                            placeholder: 'Label name',
+                            confirmLabel: 'Rename',
+                            trigger: btn,
+                            onConfirm: (val) => resolve(val),
+                            onCancel: () => resolve(null),
+                        });
+                    });
+                    if (nextName && nextName.trim()) {
+                        renameLabel(lid, nextName);
+                        renderPickerBody();
+                    }
+                    return;
+                }
+                const nextName = window.prompt('Rename label', existing.name);
+                if (nextName && nextName.trim()) {
+                    renameLabel(lid, nextName);
+                    renderPickerBody();
+                }
+            });
+        });
+
+        body.querySelectorAll('[data-delete-label]').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                deleteLabel(btn.getAttribute('data-delete-label'));
+                renderPickerBody();
+            });
+        });
+
+        body.querySelectorAll('[data-color]').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                state.selectedColor = btn.getAttribute('data-color');
+                body.querySelectorAll('[data-color]').forEach(s => s.classList.toggle('selected', s === btn));
+                const dot = body.querySelector('#newLabelColorDot');
+                if (dot) dot.style.setProperty('--label-color', state.selectedColor);
+            });
+        });
+
+        const inputWrap = body.querySelector('.label-creator-input-wrap');
+        const input = body.querySelector('#newLabelInput');
+        const addBtn = body.querySelector('#createLabelBtn');
+
+        ['click', 'touchstart', 'pointerdown'].forEach((evtName) => {
+            inputWrap?.addEventListener(evtName, (e) => {
+                e.stopPropagation();
+                if (evtName === 'click' && e.target !== input) {
+                    input?.focus();
+                }
+            }, evtName !== 'click' ? { passive: true } : false);
+            input?.addEventListener(evtName, (e) => {
+                e.stopPropagation();
+            }, evtName !== 'click' ? { passive: true } : false);
+        });
+
+        input?.addEventListener('focus', () => {
+            setTimeout(keepPickerAboveKeyboard, 80);
+            setTimeout(keepPickerAboveKeyboard, 260);
+        });
+
+        const submitNew = (e) => {
+            e?.stopPropagation?.();
+            const created = createLabel(input?.value, state.selectedColor);
+            if (!created) return;
+            if (isBulk) {
+                const bucket = getMapBucket('note');
+                target.ids.forEach((nid) => {
+                    const key = String(nid);
+                    const cur = Array.isArray(bucket[key]) ? [...bucket[key]] : [];
+                    if (!cur.includes(created.id)) cur.push(created.id);
+                    bucket[key] = cur;
+                    syncItemLabelsToSupabaseIfSupported('note', nid, cur);
+                });
+                persist();
+                refreshAllUI();
+            } else {
+                toggleItemLabel(target.type, target.id, created.id);
+            }
+            renderPickerBody();
+        };
+        addBtn?.addEventListener('click', submitNew);
+        input?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.keyCode === 13) {
+                e.preventDefault();
+                submitNew(e);
+            }
+        });
+    }
+
+    function keepPickerAboveKeyboard() {
+        const menu = document.getElementById('labelPickerMenu');
+        if (!menu || !menu.classList.contains('open')) return;
+        const vv = window.visualViewport;
+        const top = vv?.offsetTop || 0;
+        const height = vv?.height || window.innerHeight;
+        const margin = 10;
+        const rect = menu.getBoundingClientRect();
+        const maxBottom = top + height - margin;
+        if (rect.bottom > maxBottom || rect.top < top + margin) {
+            const avail = Math.max(120, height - margin * 2);
+            menu.style.maxHeight = `${avail}px`;
+            menu.style.overflowY = menu.scrollHeight > avail ? 'auto' : '';
+            const nextTop = Math.max(top + margin, maxBottom - Math.min(rect.height, avail));
+            menu.style.top = `${Math.round(nextTop)}px`;
+        }
+    }
+
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', keepPickerAboveKeyboard);
+    }
+
+    function openBulkPicker(ev, noteIds) {
+        ev?.stopPropagation?.();
+        const ids = Array.isArray(noteIds) ? noteIds.map(String).filter(Boolean) : [];
+        if (!ids.length) return;
+        const menu = document.getElementById('labelPickerMenu');
+        if (!menu) return;
+        const trigger = ev?.currentTarget || ev?.target;
+        if (
+            menu.classList.contains('open') &&
+            state.pickerTarget?.mode === 'bulk' &&
+            menu._triggerEl === trigger
+        ) {
+            app.closeDropdown('labelPickerMenu');
+            return;
+        }
+        state.pickerTarget = { mode: 'bulk', type: 'note', ids };
+        renderPickerBody();
+        const triggerRect = trigger?.getBoundingClientRect?.();
+        const x = triggerRect ? triggerRect.left + triggerRect.width / 2 : window.innerWidth / 2;
+        const y = triggerRect ? triggerRect.top : window.innerHeight - 100;
+        menu._triggerEl = trigger || null;
+        app.positionMenuByDirection(menu, x, y, triggerRect ? triggerRect.top : y);
+        void menu.offsetWidth;
+        menu.classList.add('open', 'is-open');
+        menu.setAttribute('aria-expanded', 'true');
+        menu.setAttribute('aria-hidden', 'false');
+    }
+
+    function openPicker(ev, type, id) {
+        ev?.stopPropagation?.();
+        const menu = document.getElementById('labelPickerMenu');
+        if (!menu || !id) return;
+
+        const trigger = ev?.currentTarget || ev?.target;
+        if (
+            menu.classList.contains('open') &&
+            state.pickerTarget?.type === type &&
+            String(state.pickerTarget?.id) === String(id) &&
+            menu._triggerEl === trigger
+        ) {
+            app.closeDropdown('labelPickerMenu');
+            return;
+        }
+
+        state.pickerTarget = { type, id: String(id) };
+        renderPickerBody();
+
+        const triggerRect = trigger?.getBoundingClientRect?.();
+        const x = triggerRect ? triggerRect.left + triggerRect.width / 2
+            : (ev?.clientX || ev?.touches?.[0]?.clientX || window.innerWidth / 2);
+        const y = triggerRect ? triggerRect.bottom
+            : (ev?.clientY || ev?.touches?.[0]?.clientY || 120);
+
+        menu._triggerEl = trigger || null;
+        app.positionMenuByDirection(menu, x, y, triggerRect ? triggerRect.top : y);
+        void menu.offsetWidth;
+        menu.classList.add('open', 'is-open');
+        menu.setAttribute('aria-expanded', 'true');
+        menu.setAttribute('aria-hidden', 'false');
+    }
+
+    function refreshAllUI() {
+        renderFilterBar('notesLabelFilterBar');
+        renderFilterBar('foldersLabelFilterBar');
+        if (typeof app !== 'undefined') {
+            app.renderFolders?.();
+            app.renderNotesList?.(false);
+            app.updateNotesCount?.();
+        }
+    }
+
+    window.NotozLabels = {
+        PALETTE,
+        getAllLabels,
+        getItemLabels,
+        getItemLabelIds,
+        createLabel,
+        renameLabel,
+        deleteLabel,
+        toggleItemLabel,
+        setFilterLabel,
+        getActiveFilterLabelId,
+        renderItemChipsHtml,
+        renderFilterBar,
+        openPicker,
+        openBulkPicker,
+        hydrateFromServerRows,
+        refreshAllUI,
+    };
+})();

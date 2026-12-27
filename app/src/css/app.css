@@ -1552,6 +1552,7 @@
             position: absolute;
             inset: 0;
             border-radius: inherit;
+            pointer-events: none;
             opacity: 0;
             transform: scale(.18,.10);
             transform-origin: var(--origin-x) var(--origin-y);
@@ -1662,6 +1663,8 @@
             color: #f5f5f7;
         }
         .dropdown-menu .row {
+            position: relative;
+            z-index: 1;
             display: flex;
             flex-direction: column;
         }
@@ -2487,7 +2490,7 @@
             display: none;
             align-items: center;
             justify-content: center;
-            z-index: 300;
+            z-index: 10065;
             backdrop-filter: blur(var(--blur-xs));
             -webkit-backdrop-filter: blur(var(--blur-xs));
         }
@@ -4885,6 +4888,7 @@ body.dark .image-action-sheet-cancel {
 .label-picker-menu {
     min-width: 244px;
     max-width: 286px;
+    z-index: 10050;
 }
 .label-picker-header-row {
     display: flex;
@@ -5002,6 +5006,9 @@ body.dark .image-action-sheet-cancel {
     background: rgba(128, 128, 128, 0.08);
     border-radius: 9px;
     padding: 0 8px;
+    cursor: text;
+    position: relative;
+    z-index: 2;
 }
 .label-creator-input-wrap:focus-within {
     border-color: var(--blue);
@@ -5038,6 +5045,12 @@ body.dark .image-action-sheet-cancel {
     padding: 6px 8px;
     font-size: 12.5px;
     outline: none;
+    pointer-events: auto;
+    user-select: text;
+    -webkit-user-select: text;
+    touch-action: manipulation;
+    position: relative;
+    z-index: 2;
 }
 .label-creator-input:focus {
     border-color: var(--blue);
@@ -5052,6 +5065,16 @@ body.dark .image-action-sheet-cancel {
     font-weight: 600;
     cursor: pointer;
     flex-shrink: 0;
+}
+@media (max-width: 768px) {
+    .label-creator-input {
+        font-size: 16px;
+        min-height: 36px;
+    }
+    .label-creator-add {
+        min-height: 36px;
+        padding: 6px 12px;
+    }
 }
 .label-color-palette {
     display: flex;
