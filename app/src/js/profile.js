@@ -264,7 +264,7 @@ function setupAvatarEventListeners() {
                 });
                 syncAvatarUIState();
                 await saveAvatarPreferences();
-                showNotification('Notoji Saved', 'Your Notoji avatar is active.', 'success');
+                showNotification('Notoji Saved', 'Your Notoji avatar is active (stored in local storage on this device only).', 'success');
             }
         }
     });
@@ -2802,7 +2802,7 @@ function setupPhotoCustomizerModal() {
             syncAvatarUIState();
             await saveAvatarPreferences();
             closePhotoCustomizer();
-            showNotification('Photo Saved', 'Your profile photo was saved locally.', 'success');
+            showNotification('Photo Saved', 'Your profile photo was saved in local storage on this device only.', 'success');
         } catch (err) {
             console.error('[Avatar] Photo save failed:', err);
             showNotification('Photo Error', err.message || 'Could not save photo.', 'error');

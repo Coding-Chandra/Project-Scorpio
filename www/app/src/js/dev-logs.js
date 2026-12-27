@@ -162,11 +162,101 @@
         }
     }
 
+    const AUTO_LOW_MID_KEYS = new Set([
+        PERF_EXP_STATIC_BLUR_KEY,
+        PERF_EXP_TRANSITION_BLUR_PAUSE_KEY,
+        PERF_EXP_LAZY_RENDER_KEY,
+    ]);
+    let cachedDeviceTier = null;
+
+    function detectDeviceTier() {
+        if (cachedDeviceTier) return cachedDeviceTier;
+        let isNativeApp = false;
+        let isTablet = false;
+        let isPhone = false;
+        try {
+            if (typeof window.NotozNativeBridge?.getDeviceInfo === "function") {
+                const parsed = JSON.parse(window.NotozNativeBridge.getDeviceInfo() || "{}");
+                isNativeApp = true;
+                isTablet = Boolean(parsed.isTablet);
+                isPhone = parsed.isPhone !== false;
+            }
+        } catch (_) {}
+        if (!isNativeApp) {
+            isNativeApp = Boolean(
+                window.Capacitor?.isNativePlatform?.() ||
+                window.NotozNativeBridge ||
+                window.AndroidSystemUI,
+            );
+            const ua = navigator.userAgent || "";
+            const uaMobile = navigator.userAgentData?.mobile;
+            const isCoarse = Boolean(window.matchMedia?.("(pointer: coarse)").matches);
+            const hasTouch = (navigator.maxTouchPoints || 0) > 0;
+            const minScreen = Math.min(window.screen?.width || 0, window.screen?.height || 0);
+            isTablet = /iPad|Tablet|PlayBook|Silk/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua));
+            const isMobileUA = /Android.*Mobile|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+            isPhone = isNativeApp
+                ? (minScreen > 0 ? minScreen < 600 : window.innerWidth < 640)
+                : (!isTablet && (uaMobile === true || isMobileUA || (isCoarse && hasTouch && minScreen > 0 && minScreen < 640)));
+        }
+
+        const isMobile = isPhone && !isTablet;
+        const mem = Number(navigator.deviceMemory || 0);
+        const cores = Number(navigator.hardwareConcurrency || 0);
+        let gpu = "";
+        let lowMidGpu = false;
+        if (isMobile) {
+            try {
+                const canvas = document.createElement("canvas");
+                const gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+                if (gl) {
+                    const ext = gl.getExtension("WEBGL_debug_renderer_info");
+                    if (ext) {
+                        gpu = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || "");
+                        lowMidGpu = /Adreno\s*\(TM\)\s*(?:[1-5]\d\d|6[0-5]\d|7[0-2]\d)|Mali-(?:G[3-6]\d|G7[0-7]|G61\d|T\d+)|PowerVR|Xclipse\s*5|SwiftShader|llvmpipe/i.test(gpu);
+                    }
+                }
+            } catch (_) {}
+        }
+
+        let reason = "desktop/tablet";
+        let isMidOrLowEnd = false;
+        if (isMobile) {
+            if (mem > 0 && mem <= 6) {
+                isMidOrLowEnd = true;
+                reason = `memory ${mem}GB`;
+            } else if (cores > 0 && cores <= 6) {
+                isMidOrLowEnd = true;
+                reason = `${cores} CPU cores`;
+            } else if (lowMidGpu) {
+                isMidOrLowEnd = true;
+                reason = gpu;
+            } else {
+                reason = "high-end mobile";
+            }
+        }
+
+        cachedDeviceTier = { isMobile, isTablet, isNativeApp, isMidOrLowEnd, mem, cores, gpu, reason };
+        return cachedDeviceTier;
+    }
+
     function isPerfOptionEnabled(key) {
         try {
-            return localStorage.getItem(key) === "true";
+            const raw = localStorage.getItem(key);
+            if (raw === "true") return true;
+            if (raw === "false") return false;
+            return AUTO_LOW_MID_KEYS.has(key) ? detectDeviceTier().isMidOrLowEnd : false;
         } catch (error) {
             reportStorageError(error);
+            return false;
+        }
+    }
+
+    function isPerfOptionManualOverride(key) {
+        try {
+            const raw = localStorage.getItem(key);
+            return raw === "true" || raw === "false";
+        } catch (_) {
             return false;
         }
     }
@@ -174,6 +264,8 @@
     function syncPerformanceAttrs() {
         const root = document.documentElement;
         if (!root) return;
+        const tier = detectDeviceTier();
+        root.setAttribute("data-device-tier", tier.isMidOrLowEnd ? "mid-low-mobile" : (tier.isMobile ? "high-mobile" : "desktop"));
         const map = [
             [PERF_NO_ANIM_KEY, "data-perf-no-animations"],
             [PERF_REDUCE_BLUR_KEY, "data-perf-reduce-blur"],
@@ -239,6 +331,7 @@
     window.setPerfExpLazyRenderEnabled = (v) => setPerfOptionEnabled(PERF_EXP_LAZY_RENDER_KEY, v);
     window.isPerfExpGboardFixEnabled = () => isPerfOptionEnabled(PERF_EXP_GBOARD_FIX_KEY);
     window.setPerfExpGboardFixEnabled = (v) => setPerfOptionEnabled(PERF_EXP_GBOARD_FIX_KEY, v);
+    window.getNotozDeviceTier = detectDeviceTier;
     window.syncPerformanceAttrs = syncPerformanceAttrs;
 
     syncPerformanceAttrs();

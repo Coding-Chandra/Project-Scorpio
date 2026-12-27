@@ -1,5 +1,13 @@
 [
   {
+    "version": "2.8.10",
+    "date": "2026-12-27",
+    "highlights": [
+      "Performance boost for Nothing OS, MD3E, and iOS: automatically enables pre-blurred static wallpaper, transition blur pause, and lazy pane rendering/culling on mid- to low-end mobile devices (still manually overridable in Dev Tools -> Performance)",
+      "Profile Photo & Notoji avatars are now enabled for everyone! Note: custom Photo & Notoji avatars are stored in local storage on this device only and do not sync across devices"
+    ]
+  },
+  {
     "version": "2.8.9",
     "date": "2026-12-27",
     "highlights": [

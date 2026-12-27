@@ -68,6 +68,10 @@
     }
 
     function syncPerformanceAttributes() {
+        if (typeof window.syncPerformanceAttrs === "function") {
+            window.syncPerformanceAttrs();
+            return;
+        }
         const root = document.documentElement;
         if (!root) return;
         try {
@@ -81,8 +85,9 @@
                 ["notozApp_perf_exp_gboard_fix", "data-perf-exp-gboard-fix"],
             ];
             for (const [k, attr] of flags) {
-                if (localStorage.getItem(k) === "true") root.setAttribute(attr, "true");
-                else root.removeAttribute(attr);
+                const raw = localStorage.getItem(k);
+                if (raw === "true") root.setAttribute(attr, "true");
+                else if (raw === "false") root.removeAttribute(attr);
             }
         } catch {}
     }

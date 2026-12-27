@@ -497,14 +497,8 @@ const NotozAvatarStore = {
     _channel: null,
 
     isExperimentalEnabled() {
-        try {
-            return (
-                localStorage.getItem(this.DEV_MODE_KEY) === 'true' &&
-                localStorage.getItem(this.EXP_FLAG_KEY) === 'true'
-            );
-        } catch {
-            return false;
-        }
+        // Photo & Notoji avatars are enabled for everyone (stored locally on-device only).
+        return true;
     },
 
     open() {

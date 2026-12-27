@@ -55,8 +55,8 @@
                 <div class="avatar-mode-toggle">
                     <button type="button" class="avatar-mode-btn" id="initialsMode" onclick="window.toggleAvatarMode('initials')">Initials</button>
                     <button type="button" class="avatar-mode-btn" id="emojiMode" onclick="window.toggleAvatarMode('emoji')">Emoji</button>
-                    <button type="button" class="avatar-mode-btn" id="photoMode" onclick="window.toggleAvatarMode('photo')" hidden>Photo</button>
-                    <button type="button" class="avatar-mode-btn" id="avatarMode" onclick="window.toggleAvatarMode('memoji')" hidden>Notoji</button>
+                    <button type="button" class="avatar-mode-btn" id="photoMode" onclick="window.toggleAvatarMode('photo')">Photo</button>
+                    <button type="button" class="avatar-mode-btn" id="avatarMode" onclick="window.toggleAvatarMode('memoji')">Notoji</button>
                 </div>
             </div>
 
@@ -65,6 +65,7 @@
             <div id="avatarActionButtons">
                 <button type="button" class="change-gradient-btn" onclick="window.selectGradient()">Change Gradient</button>
             </div>
+            <p class="profile-edit-hint" style="margin:2px 0 0;opacity:0.75;">Photo &amp; Notoji are saved in local storage on this device only (not synced across devices).</p>
 
             <div class="profile-edit-actions">
                 <button class="modal-btn" onclick="window.toggleAvatarEditMode()" id="avatarDoneBtn">Done</button>

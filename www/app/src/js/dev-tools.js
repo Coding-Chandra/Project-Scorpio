@@ -332,7 +332,15 @@
             isMobile ? "mobile-perf-exp-gboard-fix-entry" : "desktop-perf-exp-gboard-fix-entry",
         ].map((id) => document.getElementById(id)).filter(Boolean);
         if (expRows.length) {
-            const heading = element("p", "developer-setting-hint", "Experimental (FPS & Keyboard)");
+            const tier = window.getNotozDeviceTier?.();
+            const tierText = tier
+                ? (tier.isMidOrLowEnd
+                    ? `Mid/Low-end mobile (${tier.reason}) — FPS fixes auto-enabled`
+                    : (tier.isMobile
+                        ? `High-end mobile (${tier.reason}) — manual override only`
+                        : `Desktop/Tablet — manual override only`))
+                : "Auto-enabled on mid/low-end mobiles";
+            const heading = element("p", "developer-setting-hint", `Experimental (FPS & Keyboard) · ${tierText}`);
             heading.style.cssText = "margin:14px 14px 4px;font-weight:600;font-size:12px;letter-spacing:0.04em;text-transform:uppercase;opacity:0.72;";
             panel.appendChild(heading);
             expRows.forEach((row) => {

@@ -832,7 +832,7 @@
                 <div id="mobile-exp-avatars-entry" class="row developer-subpage-entry label settings-feature-label" hidden>
                     <div>
                         <span class="">Custom Avatars (Photo &amp; Notoji)</span>
-                        <p class="developer-setting-hint">Upload portrait photos or create an on-device Notoji in Profile</p>
+                        <p class="developer-setting-hint">Enabled for everyone · Stored in local storage on this device only</p>
                     </div>
                     <button id="mobile-exp-avatars-toggle" type="button" class="notifToggle" role="switch" aria-label="Custom Avatars (Photo and Notoji)" aria-checked="false" data-checked="false" onclick="toggleExpAvatars(event)">
                         <span class="notifThumb"></span>
@@ -1173,10 +1173,7 @@
             }
 
             function isExpAvatarsEnabled() {
-                const devOn = window.isDeveloperOptionsEnabled
-                    ? window.isDeveloperOptionsEnabled()
-                    : (localStorage.getItem("notozApp_developer_mode") === "true");
-                return Boolean(devOn && localStorage.getItem("notozApp_exp_avatars_enabled") === "true");
+                return true;
             }
 
             function syncExpAvatarsUI(enabled) {
@@ -1189,6 +1186,8 @@
                     if (!toggle) return;
                     toggle.setAttribute("aria-checked", String(val));
                     toggle.dataset.checked = String(val);
+                    toggle.disabled = true;
+                    toggle.style.opacity = "0.65";
                 });
             }
 
@@ -2040,7 +2039,7 @@
                             <div id="desktop-exp-avatars-entry" class="row developer-subpage-entry" hidden>
                                 <div>
                                     <span class="label">Custom Avatars (Photo &amp; Notoji)</span>
-                                    <p class="developer-setting-hint">Upload portrait photos or create an on-device Notoji in Profile</p>
+                                    <p class="developer-setting-hint">Enabled for everyone · Stored in local storage on this device only</p>
                                 </div>
                                 <button id="desktop-exp-avatars-toggle" type="button" class="notifToggle" role="switch" aria-label="Custom Avatars (Photo and Notoji)" aria-checked="false" data-checked="false" onclick="toggleExpAvatars(event)">
                                     <span class="notifThumb"></span>
