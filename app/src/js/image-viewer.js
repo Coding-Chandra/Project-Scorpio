@@ -606,18 +606,7 @@
     });
 
     prepareNoteImages();
-    let imgPrepTimer = null;
-    new MutationObserver((records) => {
-        const hasImgMutation = records.some((r) => {
-            for (const n of r.addedNodes) {
-                if (n.nodeType === 1 && (n.tagName === 'IMG' || n.querySelector?.('img'))) return true;
-            }
-            return false;
-        });
-        if (!hasImgMutation) return;
-        clearTimeout(imgPrepTimer);
-        imgPrepTimer = setTimeout(prepareNoteImages, 120);
-    }).observe(noteContent, {
+    new MutationObserver(prepareNoteImages).observe(noteContent, {
         childList: true,
         subtree: true
     });

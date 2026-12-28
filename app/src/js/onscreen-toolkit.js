@@ -23,54 +23,6 @@
     let outlineMode = false;
     let inspectMode = false;
     let inspectCleanup = null;
-    const fpsState = { fps: '--', worstMs: 0, drops: 0, memMb: '--' };
-    let lastMemSampleAt = 0;
-    let memSampling = false;
-
-    function sampleUaMemory() {
-        const now = Date.now();
-        if (memSampling || now - lastMemSampleAt < 2500) return;
-        lastMemSampleAt = now;
-        if (typeof performance !== 'undefined' && typeof performance.measureUserAgentSpecificMemory === 'function' && window.crossOriginIsolated) {
-            memSampling = true;
-            performance.measureUserAgentSpecificMemory().then((res) => {
-                if (typeof res?.bytes === 'number') {
-                    fpsState.memMb = `${Math.round(res.bytes / (1024 * 1024))}MB`;
-                }
-            }).catch(() => {
-                const used = performance?.memory?.usedJSHeapSize;
-                if (typeof used === 'number') fpsState.memMb = `${Math.round(used / (1024 * 1024))}MB`;
-            }).finally(() => {
-                memSampling = false;
-            });
-        } else if (typeof performance !== 'undefined' && performance.memory?.usedJSHeapSize != null) {
-            fpsState.memMb = `${Math.round(performance.memory.usedJSHeapSize / (1024 * 1024))}MB`;
-        } else {
-            fpsState.memMb = 'N/A';
-        }
-    }
-    let animSlowRate = 1;
-    let animPaused = false;
-    let layoutBoundsOn = false;
-    const origElAnimate = Element.prototype.animate;
-
-    function setGlobalAnimRate(rate) {
-        animSlowRate = rate;
-        if (typeof document.getAnimations === 'function') {
-            document.getAnimations().forEach((a) => {
-                try { a.playbackRate = rate; } catch (_) {}
-            });
-        }
-        if (rate !== 1 && Element.prototype.animate === origElAnimate) {
-            Element.prototype.animate = function (...args) {
-                const anim = origElAnimate.apply(this, args);
-                try { if (animSlowRate !== 1) anim.playbackRate = animSlowRate; } catch (_) {}
-                return anim;
-            };
-        } else if (rate === 1 && Element.prototype.animate !== origElAnimate) {
-            Element.prototype.animate = origElAnimate;
-        }
-    }
 
     const isSettingsPage = () => /\/settings\.html$/i.test(window.location.pathname);
 
@@ -87,9 +39,6 @@
         const style = document.createElement('style');
         style.id = STYLE_ID;
         style.textContent = `
-            html.qa-layout-bounds * {
-                outline: 1px solid rgba(255, 80, 80, 0.28) !important;
-            }
             #${FAB_ID} {
                 position: fixed;
                 right: 14px;
@@ -614,47 +563,6 @@
                 });
             }
         } else if (activeTab === 'perf') {
-            const stat = document.createElement('div');
-            stat.className = 'qa-stat-box qa-span-2';
-            const animCount = typeof document.getAnimations === 'function' ? document.getAnimations().length : 0;
-            sampleUaMemory();
-            stat.textContent = `Smoothness · ${fpsState.fps || '--'} fps · worst ${fpsState.worstMs || 0}ms · drops ${fpsState.drops} · mem ${fpsState.memMb} · anims ${animCount} · speed ${animSlowRate}×`;
-            body.appendChild(stat);
-
-            addBtn(`Anim Speed: ${animSlowRate}×`, () => {
-                const rates = [1, 0.5, 0.25, 0.1];
-                const idx = rates.indexOf(animSlowRate);
-                setGlobalAnimRate(rates[(idx + 1) % rates.length]);
-                setStatus(`Animation Speed: ${animSlowRate}×`);
-            }, { active: animSlowRate !== 1 });
-
-            addBtn(animPaused ? 'Resume Anims' : 'Pause Anims', () => {
-                animPaused = !animPaused;
-                if (typeof document.getAnimations === 'function') {
-                    document.getAnimations().forEach((a) => {
-                        try { animPaused ? a.pause() : a.play(); } catch (_) {}
-                    });
-                }
-                setStatus(animPaused ? 'Paused active animations' : 'Resumed animations');
-            }, { active: animPaused });
-
-            addBtn(`Transition Blur Pause: ${isBoolOn('notozApp_perf_exp_transition_blur_pause') ? 'ON' : 'OFF'}`, () => {
-                const n = toggleBoolKey('notozApp_perf_exp_transition_blur_pause');
-                setStatus(`Transition Blur Pause ${n ? 'ON' : 'OFF'}`);
-            }, { active: isBoolOn('notozApp_perf_exp_transition_blur_pause') });
-
-            addBtn(`Layout Bounds: ${layoutBoundsOn ? 'ON' : 'OFF'}`, () => {
-                layoutBoundsOn = !layoutBoundsOn;
-                document.documentElement.classList.toggle('qa-layout-bounds', layoutBoundsOn);
-                setStatus(`Layout Bounds ${layoutBoundsOn ? 'ON' : 'OFF'}`);
-            }, { active: layoutBoundsOn });
-
-            addBtn('Reset Jank Counters', () => {
-                fpsState.drops = 0;
-                fpsState.worstMs = 0;
-                setStatus('Reset smoothness counters');
-            });
-
             addBtn(`Reduce Anim: ${isBoolOn('notozApp_perf_no_anim') ? 'ON' : 'OFF'}`, () => {
                 const n = toggleBoolKey('notozApp_perf_no_anim');
                 setStatus(`Reduce Animations ${n ? 'ON' : 'OFF'}`);
@@ -870,22 +778,14 @@
         if (fpsRaf) cancelAnimationFrame(fpsRaf);
         fpsFrames = 0;
         fpsLast = performance.now();
-        let prevTick = performance.now();
         const tick = (now) => {
             if (!panel.classList.contains('open')) {
                 fpsRaf = null;
                 return;
             }
-            const dt = now - prevTick;
-            prevTick = now;
-            if (dt > 20 && dt < 500) {
-                fpsState.drops += 1;
-                fpsState.worstMs = Math.max(fpsState.worstMs, Math.round(dt));
-            }
             fpsFrames += 1;
             if (now - fpsLast >= 600) {
                 currentFps = String(Math.round((fpsFrames * 1000) / (now - fpsLast)));
-                fpsState.fps = currentFps;
                 fpsFrames = 0;
                 fpsLast = now;
                 const meta = panel.querySelector('.qa-meta');
@@ -893,14 +793,6 @@
                     const ui = document.documentElement.getAttribute('data-ui') || 'ios';
                     const th = document.documentElement.getAttribute('data-theme') || 'dark';
                     meta.textContent = `${ui}/${th} · ${currentFps} fps · ${window.innerWidth}×${window.innerHeight}`;
-                }
-                if (activeTab === 'perf') {
-                    const statEl = panel.querySelector('.qa-stat-box');
-                    if (statEl) {
-                        sampleUaMemory();
-                        const animCount = typeof document.getAnimations === 'function' ? document.getAnimations().length : 0;
-                        statEl.textContent = `Smoothness · ${fpsState.fps} fps · worst ${fpsState.worstMs}ms · drops ${fpsState.drops} · mem ${fpsState.memMb} · anims ${animCount} · speed ${animSlowRate}×`;
-                    }
                 }
             }
             fpsRaf = requestAnimationFrame(tick);
@@ -1147,7 +1039,6 @@
 
     function makeFabDraggable(fab, onTap) {
         let startX = 0, startY = 0, origLeft = 0, origTop = 0, moved = false, activePtr = null;
-        let suppressNextClick = false;
         fab.addEventListener('pointerdown', (e) => {
             if (e.pointerType === 'mouse' && e.button !== 0) return;
             const rect = fab.getBoundingClientRect();
@@ -1160,7 +1051,6 @@
             startX = e.clientX;
             startY = e.clientY;
             moved = false;
-            suppressNextClick = false;
             activePtr = e.pointerId;
             try { fab.setPointerCapture(e.pointerId); } catch (_) {}
         });
@@ -1179,23 +1069,10 @@
             if (e.pointerId !== activePtr) return;
             activePtr = null;
             try { fab.releasePointerCapture(e.pointerId); } catch (_) {}
-            if (moved) {
-                suppressNextClick = true;
-                setTimeout(() => { suppressNextClick = false; }, 300);
-            }
+            if (!moved) onTap();
         };
         fab.addEventListener('pointerup', end);
         fab.addEventListener('pointercancel', end);
-        fab.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            if (suppressNextClick || moved) {
-                suppressNextClick = false;
-                moved = false;
-                return;
-            }
-            onTap();
-        });
     }
 
     function ensureElements() {

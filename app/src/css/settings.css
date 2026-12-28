@@ -1141,7 +1141,6 @@ html[data-ui="nothing"] .row {
     border: none;
     border-bottom: 3px solid var(--bg-main);
     border-radius: 5px;
-    padding: 9px 18px;
 }
 
 html[data-ui="nothing"] .row:first-child {

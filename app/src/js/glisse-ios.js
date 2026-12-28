@@ -1026,20 +1026,8 @@
     };
     const MAX_REFRACT_AREA = 240000;
 
-    const MAX_GLISSE_CACHE = 32;
     const backdropFilterCache = new Map();
     const mapEncodeCache = new Map();
-
-    function setBoundedCache(map, key, val, onEvict) {
-        if (map.has(key)) map.delete(key);
-        map.set(key, val);
-        while (map.size > MAX_GLISSE_CACHE) {
-            const oldestKey = map.keys().next().value;
-            const oldestVal = map.get(oldestKey);
-            map.delete(oldestKey);
-            if (onEvict) onEvict(oldestVal, oldestKey);
-        }
-    }
 
     function buildBezelMaps(shape, density) {
         const { width, height } = shape;
@@ -1125,7 +1113,8 @@
             mask: toPng(alphaMask),
             depth,
         };
-        setBoundedCache(mapEncodeCache, key, result);
+        if (mapEncodeCache.size > 96) mapEncodeCache.clear();
+        mapEncodeCache.set(key, result);
         return result;
     }
 
@@ -1238,9 +1227,7 @@
                 svgEl("feComposite", { in: "inside", in2: "outside", operator: "arithmetic", k2: 1, k3: 1 }),
             );
             getSvgContainer().appendChild(filter);
-            setBoundedCache(backdropFilterCache, idKey, filterId, (evictedId) => {
-                document.getElementById(evictedId)?.remove();
-            });
+            backdropFilterCache.set(idKey, filterId);
         }
         element.style.setProperty("--lg-filter", `url("#${filterId}") var(--lg-finish, saturate(1.5))`);
     }
@@ -2171,20 +2158,12 @@
         scheduleContrastSweep();
     }
 
-    let scanTimer = 0;
     function scheduleScan() {
-        if (scanRaf || scanTimer) return;
-        scanTimer = setTimeout(() => {
-            scanTimer = 0;
-            if (!scanRaf) scanRaf = requestAnimationFrame(scanAndEnhance);
-        }, 60);
+        if (scanRaf) return;
+        scanRaf = requestAnimationFrame(scanAndEnhance);
     }
 
     function teardownAll() {
-        if (scanTimer) {
-            clearTimeout(scanTimer);
-            scanTimer = 0;
-        }
         if (scanRaf) {
             cancelAnimationFrame(scanRaf);
             scanRaf = 0;
@@ -2242,7 +2221,7 @@
                 ".mobile-nav-left, .mobile-nav-title, .mobile-nav-right, .editor-toolbar-glass-layer, .toolbar, .toolbar-group, #selectionToolbar, #multiSelectBar, .notif, .modal-box, .dialog-panel, .dropdown-menu, .context-menu, .ui-picker-menu, .payment-sheet, .gradient-picker-modal, .emoji-picker-modal, .lf-ui-overlay, .lf-ui-length-card, .lf-ui-modal, .notifToggle, .avatar-mode-toggle, .lf-setup-pin-options, .image-action-toast, #dev-log-toast, #switch-to-android-notif, #toast, .toast, .hfr-telemetry-hud, .change-emoji-btn, .change-gradient-btn, .change-initials-btn";
             domObserver = new MutationObserver((records) => {
                 for (const r of records) {
-                    if (r.target && (r.target.id === "glisse-svg-defs" || r.target.closest?.("#glisse-svg-defs, #notesListContainer, #folderListContainer, #noteContentInput"))) continue;
+                    if (r.target && (r.target.id === "glisse-svg-defs" || r.target.closest?.("#glisse-svg-defs"))) continue;
                     if (
                         r.target &&
                         (r.target.id === "mobileNavBar" ||

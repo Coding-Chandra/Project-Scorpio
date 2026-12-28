@@ -129,8 +129,14 @@
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
     }
+    /* The leaving pane doesn't need its live blur: it is fading out,
+       and re-blurring a full-screen pane every frame is what causes jank. */
     @media (max-width: 1024px) {
       html, body { overscroll-behavior-x: none; }
+    }
+    .mt-leaving, .mt-leaving * {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
     }
   `;
   document.head.appendChild(perfStyle);
@@ -644,40 +650,11 @@
         });
     if (navFx) anims.push(...navFx.anims);
 
-    // Stagger floating glass chrome (search + new note, or editor toolbar) after the folder/note opens
-    // Keeps full live blur intact while keeping the initial pane morph fast & crisp
-    const chromeTargets = [];
-    if (opening) {
-      if (inView === 'notes') {
-        const lh = inPane.querySelector('.list-header');
-        if (lh) chromeTargets.push(lh);
-      } else if (inView === 'editor') {
-        const tb = inPane.querySelector('.toolbar');
-        const gl = inPane.querySelector('.editor-toolbar-glass-layer');
-        if (tb) chromeTargets.push(tb);
-        if (gl) chromeTargets.push(gl);
-      }
-    }
-    const chromeAnims = chromeTargets.map(el => {
-      const anim = el.animate([
-        { opacity: 0, translate: '0 22px', scale: '0.94' },
-        { opacity: 1, translate: '0 0', scale: '1' }
-      ], {
-        duration: 280,
-        delay: 135,
-        easing: 'cubic-bezier(0.22, 1.24, 0.36, 1)',
-        fill: 'backwards'
-      });
-      anim.onfinish = () => { try { anim.cancel(); } catch (_) {} };
-      return anim;
-    });
-
     let done = false;
     const cleanup = () => {
       if (done) return;
       done = true;
       anims.forEach(a => { try { a.cancel(); } catch (_) {} });
-      chromeAnims.forEach(a => { try { a.cancel(); } catch (_) {} });
       markItemAnim(itemMotion, false);
       if (navFx) navFx.remove();
       inPane.classList.remove('mt-layer');
