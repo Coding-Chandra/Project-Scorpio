@@ -494,6 +494,8 @@ const SettingsDialog = {
         this.activeAnimation = animation;
 
         animation.onfinish = () => {
+            try { animation.commitStyles?.(); } catch (_) {}
+            try { animation.cancel(); } catch (_) {}
             this.modalBox.style.willChange = 'auto';
             this.activeAnimation = null;
         };

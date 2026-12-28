@@ -607,7 +607,7 @@
             Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
 
         if (!noAnim && typeof toast.animate === "function") {
-            toast.animate(
+            const enterAnim = toast.animate(
                 [
                     {
                         opacity: startOpacity,
@@ -617,6 +617,10 @@
                 ],
                 { duration: 240, easing: "cubic-bezier(0.2, 0, 0, 1)", fill: "forwards" },
             );
+            enterAnim.onfinish = () => {
+                try { enterAnim.commitStyles?.(); } catch (_) {}
+                try { enterAnim.cancel(); } catch (_) {}
+            };
         } else {
             toast.style.opacity = "1";
             toast.style.transform = "translate(-50%, 0)";

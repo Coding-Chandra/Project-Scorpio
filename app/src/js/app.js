@@ -703,6 +703,8 @@ const AppDialog = {
         this.activeAnimation = animation;
 
         animation.onfinish = () => {
+            try { animation.commitStyles?.(); } catch (_) {}
+            try { animation.cancel(); } catch (_) {}
             this.panel.style.willChange = 'auto';
             this.activeAnimation = null;
         };
@@ -7023,18 +7025,28 @@ window.BackHandler = BackHandler;
                     <span class="exp-uni-nav-label">Profile</span>
                 </button>
             `;
+            const syncIndicatorAfterExpand = () => {
+                if (document.body.classList.contains('exp-uni-nav-collapsed')) return;
+                const curIdx = Array.from(bar.querySelectorAll('.exp-uni-nav-btn')).findIndex(b => b.classList.contains('active'));
+                positionUniNavIndicator(bar, Math.max(0, curIdx), false);
+            };
+            bar._syncIndicatorAfterExpand = syncIndicatorAfterExpand;
+            bar.addEventListener('transitionend', (e) => {
+                if (e.target === bar && e.propertyName === 'width') {
+                    syncIndicatorAfterExpand();
+                }
+            });
             bar.addEventListener('click', (e) => {
                 if (bar._expSuppressNextClick) return;
-                const btn = e.target.closest('.exp-uni-nav-btn');
-                if (!btn) return;
                 if (document.body.classList.contains('exp-uni-nav-collapsed')) {
                     document.body.classList.remove('exp-uni-nav-collapsed');
-                    requestAnimationFrame(() => {
-                        const curIdx = Array.from(bar.querySelectorAll('.exp-uni-nav-btn')).findIndex(b => b.classList.contains('active'));
-                        positionUniNavIndicator(bar, Math.max(0, curIdx), false);
-                    });
+                    clearTimeout(bar._expandSyncTimer);
+                    bar._expandSyncTimer = setTimeout(syncIndicatorAfterExpand, 380);
+                    requestAnimationFrame(syncIndicatorAfterExpand);
                     return;
                 }
+                const btn = e.target.closest('.exp-uni-nav-btn');
+                if (!btn) return;
                 const btns = Array.from(bar.querySelectorAll('.exp-uni-nav-btn'));
                 const targetIdx = btns.indexOf(btn);
                 if (targetIdx < 0) return;
@@ -7131,7 +7143,15 @@ window.BackHandler = BackHandler;
                     document.body.classList.add('exp-uni-nav-collapsed');
                     hitTopArmed = true;
                 } else if (top <= 2) {
+                    const wasCollapsed = document.body.classList.contains('exp-uni-nav-collapsed');
                     document.body.classList.remove('exp-uni-nav-collapsed');
+                    if (wasCollapsed) {
+                        const uniBar = document.getElementById(UNI_NAV_ID);
+                        if (uniBar?._syncIndicatorAfterExpand) {
+                            clearTimeout(uniBar._expandSyncTimer);
+                            uniBar._expandSyncTimer = setTimeout(uniBar._syncIndicatorAfterExpand, 380);
+                        }
+                    }
                     if (hitTopArmed) {
                         hitTopArmed = false;
                         triggerEdgeBounce(el, 'top');

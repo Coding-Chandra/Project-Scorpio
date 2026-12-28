@@ -1,5 +1,18 @@
 [
   {
+    "version": "2.8.20",
+    "date": "2026-12-28",
+    "highlights": [
+      "Updated Nothing OS theme (Part 1)",
+      "Smoother mobile transitions: kept live glass blur intact during view transitions and staggered Search bar / New Note / Editor toolbar entrance after opening",
+      "Notoji Studio polish: renamed avatar-test to Notoji, added Background picker (Default, Transparent, Sunset Glow, Ocean Blue, Aurora Mint, Cosmic Violet, Nothing Red, Graphite Dark, Soft Paper), added Circle Mirror loading/ready overlay, fixed edge bar misalignment, and fixed black gradient fills when returning from Done -> Keep Editing",
+      "User Guide overhaul: added interactive sub-page tabs with Previous/Next navigation, new SVGs for Profile/Notoji and Files/Backup, plus guides for Notoji, PFP cropper, Themes, Passwords, File Imports, and Backup & Restore",
+      "Dropped image support from note file imports (.txt, .md, .pdf, .docx, .html only)",
+      "Fixed collapsed Uni Nav highlight staying stuck in the corner when expanding",
+      "Upgraded QA Toolkit & Performance: fixed FAB misclick-through on open, added smoothness & animation debug tools (Anim Speed slow-mo, Pause/Resume, Transition Blur Pause, Layout Bounds, dropped-frame telemetry), switched memory readout to performance.measureUserAgentSpecificMemory(), released retained WAAPI fill:forwards animations, debounced DOM/image observers, and bounded Glisse SVG/rim caches"
+    ]
+  },
+  {
     "version": "2.8.11",
     "date": "2026-12-27",
     "highlights": [

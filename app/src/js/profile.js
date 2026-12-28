@@ -438,7 +438,7 @@ window.openMemojiCreator = () => {
     const ui = encodeURIComponent(localStorage.getItem('ui-theme') || 'ios');
     const theme = encodeURIComponent(localStorage.getItem('notozApp_theme') || 'system');
     const seed = encodeURIComponent((localStorage.getItem('md3e-seed') || '#6750A4').replace('#', ''));
-    frame.src = `./avatar-test.html?embed=1&wizard=1&header=0&ui=${ui}&theme=${theme}&seed=${seed}`;
+    frame.src = `./notoji.html?embed=1&wizard=1&header=0&ui=${ui}&theme=${theme}&seed=${seed}`;
     modal.classList.add('open');
 };
 
@@ -1496,8 +1496,8 @@ window.promptImportFiles = () => {
     document.getElementById('modal-title').textContent = 'Import Files';
     document.getElementById('modal-message').textContent = 'Select one or more files. Each becomes a new note in your "Imports" folder.';
     document.getElementById('modal-input-container').innerHTML = `
-        <input id="notesImportFileInput" type="file" multiple accept=".txt,.md,.pdf,.docx,.html,.htm,.png,.jpg,.jpeg,.webp,.gif,text/plain,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/html,image/*" style="width:100%; padding: 10px 0;" />
-        <p style="font-size: 13px; color: var(--text-dim); margin: 10px 0 0 0;">Supports text, Markdown, PDF, Word, HTML, and image files. For a full backup restore (.json/.zip), use "Restore Backup" instead.</p>
+        <input id="notesImportFileInput" type="file" multiple accept=".txt,.md,.pdf,.docx,.html,.htm,text/plain,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/html" style="width:100%; padding: 10px 0;" />
+        <p style="font-size: 13px; color: var(--text-dim); margin: 10px 0 0 0;">Supports text (.txt), Markdown (.md), PDF (.pdf), Word (.docx), and HTML (.html/.htm) files. For a full backup restore (.json/.zip), use "Restore Backup" instead.</p>
         <div id="importProgress" class="import-progress" hidden aria-live="polite">
             <span class="import-spinner" aria-hidden="true"></span>
             <span id="importProgressText">Preparing import...</span>
@@ -2463,6 +2463,8 @@ const ProfileDialog = {
         this.activeAnimation = animation;
 
         animation.onfinish = () => {
+            try { animation.commitStyles?.(); } catch (_) {}
+            try { animation.cancel(); } catch (_) {}
             this.modalBox.style.willChange = 'auto';
             this.activeAnimation = null;
         };
