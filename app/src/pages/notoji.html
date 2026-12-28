@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-        <title>Bit-Avatar</title>
+        <title>Notoji</title>
         <link rel="icon" type="image/png" href="../assets/icons/logo.png">
         <link rel="apple-touch-icon" href="../assets/icons/logo.png">
         <script>
@@ -341,8 +341,10 @@
                 color: var(--accent1, #ff453a);
             }
             .av-circle-frame {
+                position: relative;
                 width: 244px;
                 height: 244px;
+                padding: 0 !important;
                 border-radius: 50%;
                 overflow: hidden;
                 margin: 0 auto;
@@ -351,10 +353,91 @@
                 box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
                 transition: border-color 0.25s ease, box-shadow 0.25s ease;
             }
-            #out.av-circle-frame {
+            .cam-mirror-overlay {
+                position: absolute;
+                inset: 0;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                padding: 20px;
+                text-align: center;
+                background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent1, #0a84ff) 14%, transparent), transparent 72%);
+                transition: opacity 0.25s ease, transform 0.25s ease;
+                z-index: 2;
+            }
+            #cc.cam-live .cam-mirror-overlay {
+                opacity: 0;
+                transform: scale(0.95);
+                pointer-events: none;
+            }
+            .cam-mirror-ring {
+                width: 52px;
+                height: 52px;
+                border-radius: 50%;
                 display: grid;
                 place-items: center;
+                background: color-mix(in srgb, var(--accent1, #0a84ff) 14%, transparent);
+                border: 2px solid color-mix(in srgb, var(--accent1, #0a84ff) 32%, transparent);
+                color: var(--accent1, #0a84ff);
+                position: relative;
+            }
+            .cam-mirror-ring.is-loading::after {
+                content: "";
+                position: absolute;
+                inset: -3px;
+                border-radius: 50%;
+                border: 2px solid transparent;
+                border-top-color: var(--accent1, #0a84ff);
+                animation: camMirrorSpin 0.9s linear infinite;
+            }
+            .cam-mirror-ring.is-ready {
+                background: color-mix(in srgb, #30d158 16%, transparent);
+                border-color: color-mix(in srgb, #30d158 45%, transparent);
+                color: #30d158;
+            }
+            .cam-mirror-ring svg {
+                width: 24px;
+                height: 24px;
+                fill: none;
+                stroke: currentColor;
+                stroke-width: 2;
+                stroke-linecap: round;
+                stroke-linejoin: round;
+            }
+            .cam-mirror-title {
+                font-size: 13.5px;
+                font-weight: 700;
+                color: var(--text-primary, #fff);
+                letter-spacing: -0.01em;
+            }
+            .cam-mirror-sub {
+                font-size: 11.5px;
+                line-height: 1.35;
+                color: var(--text-dim, #9898a0);
+                max-width: 170px;
+            }
+            @keyframes camMirrorSpin {
+                to { transform: rotate(360deg); }
+            }
+            #out.av-circle-frame {
+                position: relative;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 0 !important;
                 background: var(--bg-main);
+            }
+            #out > svg {
+                position: absolute;
+                inset: -2px;
+                display: block;
+                width: calc(100% + 4px) !important;
+                height: calc(100% + 4px) !important;
+                max-width: none !important;
+                max-height: none !important;
+                margin: 0 !important;
             }
             .av-placeholder {
                 display: grid;
@@ -375,12 +458,18 @@
                 stroke-linejoin: round;
                 opacity: 0.75;
             }
-            video {
-                width: 100%;
-                height: 100%;
+            .cam.av-circle-frame > video,
+            video#vid {
+                position: absolute;
+                inset: 0;
+                width: 100% !important;
+                height: 100% !important;
+                max-width: none !important;
+                max-height: none !important;
                 object-fit: cover;
                 transform: scaleX(-1);
                 display: block;
+                margin: 0 !important;
             }
             .av-status {
                 display: inline-flex;
@@ -968,7 +1057,16 @@
             <div class="av-grid">
                 <div class="settings-group animate-list-item-in" id="cc" style="animation-delay:0.04s">
                     <div class="row av-stage-row">
-                        <div class="cam av-circle-frame"><video id="vid" playsinline muted></video></div>
+                        <div class="cam av-circle-frame">
+                            <video id="vid" playsinline muted></video>
+                            <div id="camMirrorOverlay" class="cam-mirror-overlay" aria-live="polite">
+                                <div id="camMirrorRing" class="cam-mirror-ring is-loading">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a4 4 0 0 1 4 4v1a4 4 0 0 1-8 0V7a4 4 0 0 1 4-4z"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+                                </div>
+                                <div id="camMirrorTitle" class="cam-mirror-title">Loading AI Models…</div>
+                                <div id="camMirrorSub" class="cam-mirror-sub">Preparing on-device face studio</div>
+                            </div>
+                        </div>
                         <div id="st" class="av-status">Camera is off.</div>
                         <div class="av-btn-bar">
                             <button id="bCam" class="modal-btn av-action-btn" type="button">Start camera</button>
@@ -1017,6 +1115,16 @@
                         </span>
                         <span class="av-pick-right">
                             <span id="val-engine" class="value">Notoz Studio</span>
+                            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                        </span>
+                    </div>
+                    <div class="row clickable av-pick-row" role="button" tabindex="0" data-pick="bgStyle">
+                        <span class="label settings-feature-label">
+                            <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none" opacity="0.28"/></svg>
+                            Background
+                        </span>
+                        <span class="av-pick-right">
+                            <span id="val-bgStyle" class="value">Default</span>
                             <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
                         </span>
                     </div>
@@ -1129,6 +1237,8 @@
                             <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
                         </span>
                     </div>
+                </div>
+                <div id="avDbCard" class="settings-group animate-list-item-in av-db-only av-row-hidden" style="animation-delay:0.22s">
                     <div class="row clickable av-pick-row av-db-only av-row-hidden" role="button" tabindex="0" data-pick="glStyleDb">
                         <span class="label settings-feature-label">
                             <svg class="settings-row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5c0-1 .8-1.5 2-1.5h3c1.5 0 2 .8 2 2v2a3 3 0 0 1-3 3H6a2 2 0 0 1-2-2v-3.5Zm16 0c0-1-.8-1.5-2-1.5h-3c-1.5 0-2 .8-2 2v2a3 3 0 0 0 3 3h2a2 2 0 0 0 2-2v-3.5Z"/><path d="M11 11h2"/></svg>
@@ -3172,8 +3282,8 @@
                     bridgeShift = yaw >= 0 ? 1.5 : -1.5,
                     bridgeOp = Math.abs(yaw) > 0.28 ? ".08" : ".14";
                 const svg =
-                    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200"><defs>` +
-                    `<clipPath id="cc"><circle cx="100" cy="100" r="100"/></clipPath>` +
+                    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" preserveAspectRatio="xMidYMid slice"><defs>` +
+                    `<clipPath id="notojiClip"><circle cx="100" cy="100" r="100"/></clipPath>` +
                     `<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c4ceff"/><stop offset="1" stop-color="#e5ccf9"/></linearGradient>` +
                     `<radialGradient id="bgg" cx="50%" cy="42%" r="55%"><stop offset="0%" stop-color="#fff" stop-opacity=".45"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient>` +
                     `<linearGradient id="clG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${hsl(clBase, 1.08)}"/><stop offset="100%" stop-color="${hsl(clBase, 0.72)}"/></linearGradient>` +
@@ -3193,7 +3303,7 @@
                     `<clipPath id="boC"><path d="${pd.bo}"/></clipPath>` +
                     `<clipPath id="clC"><path d="${pd.cl}"/></clipPath>` +
                     (hairShapes?.maskClip ? `<clipPath id="hrC"><path d="${hairShapes.maskClip}"/></clipPath>` : "") +
-                    `</defs><g clip-path="url(#cc)">` +
+                    `</defs><g clip-path="url(#notojiClip)">` +
                     `<rect width="200" height="200" fill="url(#bg)"/><rect width="200" height="200" fill="url(#bgg)"/>` +
                     (hairShapes?.back
                         ? `<path d="${hairShapes.back}" fill="${hsl(activeHairC, 0.78)}" fill-rule="evenodd"/>`
@@ -3565,6 +3675,20 @@
                             { v: "avataaars", l: "DiceBear Avataaars" },
                         ],
                     },
+                    bgStyle: {
+                        title: "Background",
+                        items: [
+                            { v: "default", l: "Default" },
+                            { v: "transparent", l: "Transparent" },
+                            { v: "sunset", l: "Sunset Glow" },
+                            { v: "ocean", l: "Ocean Blue" },
+                            { v: "aurora", l: "Aurora Mint" },
+                            { v: "violet", l: "Cosmic Violet" },
+                            { v: "crimson", l: "Nothing Red" },
+                            { v: "graphite", l: "Graphite Dark" },
+                            { v: "paper", l: "Soft Paper" },
+                        ],
+                    },
                     hairStyleTraced: {
                         title: "Hairstyle (Notoz)",
                         groups: [
@@ -3690,6 +3814,7 @@
                     glStyleDb: "auto",
                     fh: "auto",
                     gl: "auto",
+                    bgStyle: "default",
                 };
 
                 function pickLabel(key, val) {
@@ -3747,6 +3872,69 @@
                     ?.classList.toggle("av-disabled", glOff);
             }
 
+            function applySvgBackground(svg, bgStyle) {
+                if (!svg || !bgStyle || bgStyle === "default") return svg;
+                const BG_MAP = {
+                    sunset: ["#ff9f0a", "#ff375f"],
+                    ocean: ["#0a84ff", "#5e5ce6"],
+                    aurora: ["#30d158", "#64d2ff"],
+                    violet: ["#bf5af2", "#5e5ce6"],
+                    crimson: ["#d71921", "#1c1c1e"],
+                    graphite: "#1c1c1e",
+                    paper: "#f2f2f7",
+                };
+                try {
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(svg, "image/svg+xml");
+                    const root = doc.documentElement;
+                    if (!root || root.tagName.toLowerCase() !== "svg") return svg;
+                    const bgRects = Array.from(root.querySelectorAll("rect")).filter((el) => {
+                        const w = el.getAttribute("width");
+                        const h = el.getAttribute("height");
+                        return (w === "100%" || parseFloat(w || "0") >= 90) && (h === "100%" || parseFloat(h || "0") >= 90);
+                    });
+                    bgRects.forEach((el) => el.remove());
+                    if (bgStyle === "transparent") {
+                        return new XMLSerializer().serializeToString(root);
+                    }
+                    const spec = BG_MAP[bgStyle];
+                    if (!spec) return svg;
+                    const rect = doc.createElementNS("http://www.w3.org/2000/svg", "rect");
+                    rect.setAttribute("x", "0");
+                    rect.setAttribute("y", "0");
+                    rect.setAttribute("width", "100%");
+                    rect.setAttribute("height", "100%");
+                    if (Array.isArray(spec)) {
+                        let defs = root.querySelector(":scope > defs");
+                        if (!defs) {
+                            defs = doc.createElementNS("http://www.w3.org/2000/svg", "defs");
+                            root.insertBefore(defs, root.firstChild);
+                        }
+                        const grad = doc.createElementNS("http://www.w3.org/2000/svg", "linearGradient");
+                        grad.setAttribute("id", "notojiBgGrad");
+                        grad.setAttribute("x1", "0%");
+                        grad.setAttribute("y1", "0%");
+                        grad.setAttribute("x2", "100%");
+                        grad.setAttribute("y2", "100%");
+                        spec.forEach((col, i) => {
+                            const stop = doc.createElementNS("http://www.w3.org/2000/svg", "stop");
+                            stop.setAttribute("offset", i === 0 ? "0%" : "100%");
+                            stop.setAttribute("stop-color", col);
+                            grad.appendChild(stop);
+                        });
+                        defs.appendChild(grad);
+                        rect.setAttribute("fill", "url(#notojiBgGrad)");
+                        root.insertBefore(rect, defs.nextSibling);
+                    } else {
+                        rect.setAttribute("fill", spec);
+                        root.insertBefore(rect, root.firstChild);
+                    }
+                    return new XMLSerializer().serializeToString(root);
+                } catch (_) {
+                    return svg;
+                }
+            }
+
             async function draw() {
                 syncControlRows();
                 if (!cache) return;
@@ -3791,7 +3979,7 @@
                     };
                 }
                 lastMeta = r.meta;
-                svgStr = r.svg;
+                svgStr = applySvgBackground(r.svg, ctl.bgStyle);
                 $("out").innerHTML = svgStr;
                 $("out").firstChild.setAttribute("width", "100%");
                 $("out").firstChild.setAttribute("height", "100%");
@@ -3830,6 +4018,22 @@
                 const locked = isWizard && !modelsReady;
                 $("fileRow")?.classList.toggle("av-wizard-locked", locked);
                 if ($("file")) $("file").disabled = locked;
+                const ring = $("camMirrorRing");
+                const title = $("camMirrorTitle");
+                const sub = $("camMirrorSub");
+                if (ring && title && sub) {
+                    ring.classList.toggle("is-loading", !modelsReady);
+                    ring.classList.toggle("is-ready", Boolean(modelsReady));
+                    if (modelsReady) {
+                        ring.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
+                        title.textContent = "Models Ready";
+                        sub.textContent = "Start camera or upload a photo to capture";
+                    } else {
+                        ring.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a4 4 0 0 1 4 4v1a4 4 0 0 1-8 0V7a4 4 0 0 1 4-4z"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>';
+                        title.textContent = "Loading AI Models…";
+                        sub.textContent = "Preparing on-device face studio";
+                    }
+                }
                 syncCapBtn();
             }
             function setWizardStep(step) {
@@ -4766,16 +4970,22 @@
             $("bRetake").onclick = () => setWizardStep(1);
             $("bWizardDone").onclick = () => {
                 if (!svgStr) return;
-                $("confPreview").innerHTML = svgStr;
+                $("confPreview").innerHTML = `<img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgStr)}" alt="Avatar preview" style="width:100%;height:100%;display:block;object-fit:cover;border-radius:50%;">`;
                 openPopModal($("confirmPop"), $("bWizardDone"));
             };
-            $("bConfBack").onclick = () => closePopModal($("confirmPop"));
+            const closeConfirmModal = (cb) => {
+                closePopModal($("confirmPop"), () => {
+                    $("confPreview").innerHTML = "";
+                    if (cb) cb();
+                });
+            };
+            $("bConfBack").onclick = () => closeConfirmModal();
             $("confirmPop").onclick = (e) => {
-                if (e.target === $("confirmPop")) closePopModal($("confirmPop"));
+                if (e.target === $("confirmPop")) closeConfirmModal();
             };
             $("bConfSave").onclick = () => {
                 if (!svgStr) return;
-                closePopModal($("confirmPop"), () => {
+                closeConfirmModal(() => {
                     postToParent({ type: "BIT_AVATAR_SAVE", ...buildExportPayload() });
                     st("Final avatar saved!");
                 });

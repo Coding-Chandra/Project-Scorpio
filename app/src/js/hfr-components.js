@@ -627,8 +627,26 @@
           }
         }
         if (metrics.heap && this.heapEl) {
-          const used = typeof performance !== 'undefined' && performance.memory ? performance.memory.usedJSHeapSize : null;
-          this.heapEl.textContent = used != null ? `${Math.round(used / (1024 * 1024))}MB` : 'N/A';
+          const now = Date.now();
+          if (!this._memSampling && (!this._lastMemAt || now - this._lastMemAt >= 2500)) {
+            this._lastMemAt = now;
+            if (typeof performance !== 'undefined' && typeof performance.measureUserAgentSpecificMemory === 'function' && (typeof window !== 'undefined' && window.crossOriginIsolated)) {
+              this._memSampling = true;
+              performance.measureUserAgentSpecificMemory().then((res) => {
+                if (typeof res?.bytes === 'number' && this.heapEl) {
+                  this.heapEl.textContent = `${Math.round(res.bytes / (1024 * 1024))}MB`;
+                }
+              }).catch(() => {
+                const used = typeof performance !== 'undefined' && performance.memory ? performance.memory.usedJSHeapSize : null;
+                if (this.heapEl) this.heapEl.textContent = used != null ? `${Math.round(used / (1024 * 1024))}MB` : 'N/A';
+              }).finally(() => {
+                this._memSampling = false;
+              });
+            } else {
+              const used = typeof performance !== 'undefined' && performance.memory ? performance.memory.usedJSHeapSize : null;
+              this.heapEl.textContent = used != null ? `${Math.round(used / (1024 * 1024))}MB` : 'N/A';
+            }
+          }
         }
 
         const targetBudget = rate >= 120 ? 8.33 : (rate >= 90 ? 11.11 : 16.67);

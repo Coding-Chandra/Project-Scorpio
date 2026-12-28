@@ -622,3 +622,13 @@ border-top: none;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
+
+@media (max-width: 768px) {
+  :root[data-ui="nothing"] .pane,
+  :root[data-ui="nothing"] .glass-panel,
+  :root[data-ui="nothing"] .glass-panel-strong {
+    border-radius: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+}

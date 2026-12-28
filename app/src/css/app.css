@@ -2143,81 +2143,129 @@
         }
 
         /* =====================================================
-           LINED PAPER - ENDLESS & PERFECTLY ALIGNED
+           LINED PAPER - ENDLESS & PERFECTLY ALIGNED (32px grid)
            ===================================================== */
 
-        /* Remove background from container */
         .editor-inputs.style-lined {
+            --paper-line-h: 32px;
+            --paper-line-color: rgba(185, 185, 200, 0.72);
             background-image: none;
             background-color: transparent;
         }
 
-        /* Add lines directly to contenteditable element */
+        [data-theme="dark"] .editor-inputs.style-lined {
+            --paper-line-color: rgba(115, 115, 132, 0.62);
+        }
+
+        /* Single crisp bottom-anchored rule line (prevents descender crash & DPR drift) */
         .editor-inputs.style-lined .note-content-editable {
-            line-height: 30px;
-            background-image: repeating-linear-gradient(
+            font-size: 16px !important;
+            line-height: var(--paper-line-h) !important;
+            padding-top: 0 !important;
+            padding-bottom: calc(var(--paper-line-h) * 4) !important;
+            padding-left: 6px;
+            padding-right: 6px;
+            min-height: calc(var(--paper-line-h) * 20) !important;
+            background-image: linear-gradient(
                 to bottom,
-                transparent 0,
-                transparent 24px,
-                rgba(210,210,220,0.78) 24px,
-                rgba(210,210,220,0.78) 25px,
-                transparent 25px,
-                transparent 30px
+                transparent calc(var(--paper-line-h) - 1px),
+                var(--paper-line-color) calc(var(--paper-line-h) - 1px)
             );
-            background-size: 100% 30px;
+            background-size: 100% var(--paper-line-h);
+            background-position: 0 0;
             background-repeat: repeat;
+            background-origin: padding-box;
             background-attachment: local;
-            padding-left: 5px;
-            padding-right: 5px;
         }
 
-        [data-theme="dark"] .editor-inputs.style-lined .note-content-editable {
-            background-image: repeating-linear-gradient(
-                to bottom,
-                transparent 0,
-                transparent 24px,
-                rgba(100,100,112,0.72) 24px,
-                rgba(100,100,112,0.72) 25px,
-                transparent 25px,
-                transparent 30px
-            );
-        }
-
-        .editor-inputs.style-lined .note-content-editable > *,
-        .editor-inputs.style-lined .note-content-editable li {
-            line-height: 30px;
-            margin-top: 0;
-            margin-bottom: 0;
-        }
-
+        /* Normalize ALL descendant blocks (including nested & legacy pasted HTML) */
+        .editor-inputs.style-lined .note-content-editable div,
+        .editor-inputs.style-lined .note-content-editable p,
+        .editor-inputs.style-lined .note-content-editable li,
         .editor-inputs.style-lined .note-content-editable ul,
-        .editor-inputs.style-lined .note-content-editable ol {
-            padding-top: 0;
-            padding-bottom: 0;
-        }
-
-        /* Adjust headings to fit 30px lines while staying readable */
-        .editor-inputs.style-lined .note-content-editable h1 {
-            line-height: 30px;
-            margin: 0;
-            padding: 0;
-        }
-
-        .editor-inputs.style-lined .note-content-editable h2 {
-            line-height: 30px;
-            margin: 0;
-            padding: 0;
-        }
-
+        .editor-inputs.style-lined .note-content-editable ol,
+        .editor-inputs.style-lined .note-content-editable blockquote,
+        .editor-inputs.style-lined .note-content-editable figcaption,
+        .editor-inputs.style-lined .note-content-editable h1,
+        .editor-inputs.style-lined .note-content-editable h2,
         .editor-inputs.style-lined .note-content-editable h3 {
-            line-height: 30px;
-            margin: 0;
-            padding: 0;
+            line-height: var(--paper-line-h) !important;
+            margin-top: 0 !important;
+            margin-bottom: 0 !important;
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
         }
 
-        .editor-inputs.style-lined .note-content-editable p {
-            margin: 0;
-            line-height: 30px;
+        /* Prevent inline spans/marks/links from carrying foreign pasted line-heights */
+        .editor-inputs.style-lined .note-content-editable span:not(.custom-checkbox),
+        .editor-inputs.style-lined .note-content-editable b,
+        .editor-inputs.style-lined .note-content-editable strong,
+        .editor-inputs.style-lined .note-content-editable i,
+        .editor-inputs.style-lined .note-content-editable em,
+        .editor-inputs.style-lined .note-content-editable u,
+        .editor-inputs.style-lined .note-content-editable s,
+        .editor-inputs.style-lined .note-content-editable strike,
+        .editor-inputs.style-lined .note-content-editable del,
+        .editor-inputs.style-lined .note-content-editable ins,
+        .editor-inputs.style-lined .note-content-editable mark,
+        .editor-inputs.style-lined .note-content-editable small,
+        .editor-inputs.style-lined .note-content-editable a,
+        .editor-inputs.style-lined .note-content-editable code {
+            line-height: inherit !important;
+        }
+
+        /* Keep sub/sup from inflating line boxes */
+        .editor-inputs.style-lined .note-content-editable sub,
+        .editor-inputs.style-lined .note-content-editable sup {
+            line-height: 0 !important;
+            vertical-align: baseline !important;
+            position: relative !important;
+            font-size: 0.72em !important;
+        }
+        .editor-inputs.style-lined .note-content-editable sup { top: -0.4em; }
+        .editor-inputs.style-lined .note-content-editable sub { top: 0.2em; }
+
+        /* 1-line scaled headings locked strictly to 32px */
+        .editor-inputs.style-lined .note-content-editable h1 {
+            font-size: 21px !important;
+        }
+        .editor-inputs.style-lined .note-content-editable h2 {
+            font-size: 18.5px !important;
+        }
+        .editor-inputs.style-lined .note-content-editable h3 {
+            font-size: 17px !important;
+        }
+
+        /* Keep checklist checkboxes strictly inside the 32px line box */
+        .editor-inputs.style-lined .note-content-editable .custom-checkbox {
+            width: 18px !important;
+            height: 18px !important;
+            line-height: 0 !important;
+            vertical-align: -3px !important;
+            margin-top: 0 !important;
+            margin-bottom: 0 !important;
+            box-sizing: border-box !important;
+        }
+
+        /* Exact 1-line (32px) horizontal rule */
+        .editor-inputs.style-lined .note-content-editable hr {
+            height: 0 !important;
+            border: 0 !important;
+            border-top: 1px solid var(--paper-line-color) !important;
+            margin: calc(var(--paper-line-h) / 2) 0 calc(var(--paper-line-h) / 2 - 1px) !important;
+            padding: 0 !important;
+        }
+
+        /* Snap multi-line/replaced blocks (images, figures, tables, pre) via JS-managed --lined-snap-mb */
+        .editor-inputs.style-lined .note-content-editable img,
+        .editor-inputs.style-lined .note-content-editable figure,
+        .editor-inputs.style-lined .note-content-editable table,
+        .editor-inputs.style-lined .note-content-editable pre {
+            margin-top: 0 !important;
+            margin-bottom: var(--lined-snap-mb, 0px) !important;
+        }
+        .editor-inputs.style-lined .note-content-editable img {
+            display: block;
         }
 
         .empty-state {
@@ -2456,6 +2504,18 @@
 
             html.capacitor-native #notes-list-pane .notes-scroll-area {
                 padding-top: 11vh;
+            }
+
+            /* Keep Notes label filter bar strictly below #mobileNavBar & status bar on mobile */
+            #notes-list-pane #notesLabelFilterBar:not([hidden]) {
+                padding-top: calc(max(14px, var(--android-inset-top, env(safe-area-inset-top, 0px))) + 62px);
+                padding-bottom: 8px;
+                position: relative;
+                z-index: 4;
+            }
+            #notes-list-pane #notesLabelFilterBar:not([hidden]) + .notes-scroll-area,
+            html.capacitor-native #notes-list-pane #notesLabelFilterBar:not([hidden]) + .notes-scroll-area {
+                padding-top: 6px !important;
             }
 
             #notes-list-pane .new-note-fab {
@@ -4784,51 +4844,67 @@ body.dark .image-action-sheet-cancel {
 .label-filter-bar {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 4px 14px 8px;
+    gap: 8px;
+    padding: 6px 16px 10px;
     overflow-x: auto;
     scrollbar-width: none;
     -ms-overflow-style: none;
+    flex-shrink: 0;
 }
 .label-filter-bar::-webkit-scrollbar {
     display: none;
 }
 .label-filter-bar[hidden] {
-    display: none;
+    display: none !important;
 }
 
 .label-filter-chip {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 4px 10px;
+    gap: 6px;
+    height: 30px;
+    padding: 0 12px;
     border-radius: 999px;
-    border: 0.5px solid var(--border-color, rgba(128, 128, 128, 0.22));
-    background: transparent;
+    border: 1px solid rgba(128, 128, 128, 0.22);
+    background: rgba(128, 128, 128, 0.10);
     color: var(--text-secondary);
-    font-size: 11.5px;
-    font-weight: 500;
-    line-height: 1.2;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.01em;
     white-space: nowrap;
     cursor: pointer;
     flex-shrink: 0;
-    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+.label-filter-chip:active {
+    transform: scale(0.96);
 }
 .label-filter-chip:hover {
     color: var(--text-main);
-    background: color-mix(in srgb, var(--label-color, var(--blue)) 10%, transparent);
+    background: color-mix(in srgb, var(--label-color, var(--accent-color, var(--blue))) 14%, transparent);
 }
 .label-filter-chip.active {
     color: var(--text-main);
-    background: color-mix(in srgb, var(--label-color, var(--blue)) 18%, transparent);
-    border-color: color-mix(in srgb, var(--label-color, var(--blue)) 55%, transparent);
+    background: color-mix(in srgb, var(--label-color, var(--accent-color, var(--blue))) 20%, transparent);
+    border-color: color-mix(in srgb, var(--label-color, var(--accent-color, var(--blue))) 58%, transparent);
+}
+.label-filter-count {
+    font-size: 11px;
+    font-weight: 600;
+    opacity: 0.62;
+    margin-left: 1px;
+    border: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    font-variant-numeric: tabular-nums;
 }
 
 .label-dot {
-    width: 6px;
-    height: 6px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
-    background: var(--label-color, var(--blue));
+    background: var(--label-color, var(--accent-color, var(--blue)));
     flex-shrink: 0;
 }
 
@@ -4836,7 +4912,10 @@ body.dark .image-action-sheet-cancel {
     display: flex;
     flex-direction: column;
     min-width: 0;
-    gap: 3px;
+    gap: 4px;
+}
+.folder-item .label-chips-row {
+    justify-content: center;
 }
 
 .label-chips-row {
@@ -4886,8 +4965,10 @@ body.dark .image-action-sheet-cancel {
 }
 
 .label-picker-menu {
-    min-width: 244px;
-    max-width: 286px;
+    min-width: 264px;
+    max-width: 304px;
+    padding: 10px !important;
+    border-radius: 18px !important;
     z-index: 10050;
 }
 .label-picker-header-row {
@@ -4895,10 +4976,16 @@ body.dark .image-action-sheet-cancel {
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 4px 8px 6px;
+    padding: 2px 4px 8px;
+}
+.label-picker-title-group {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
 }
 .label-picker-header {
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -4907,14 +4994,34 @@ body.dark .image-action-sheet-cancel {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+.label-limit-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(128, 128, 128, 0.16);
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+}
+.label-limit-badge.is-full {
+    background: color-mix(in srgb, var(--accent-color, #ff453a) 18%, transparent);
+    color: var(--accent-color, #ff453a);
+}
+.label-limit-hint {
+    font-size: 11px;
+    color: var(--text-secondary);
+    opacity: 0.85;
+    padding: 0 4px 8px;
+}
 .label-picker-clear {
     border: none;
     background: transparent;
     color: var(--danger-color, #ff453a);
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 600;
-    padding: 2px 6px;
-    border-radius: 6px;
+    padding: 3px 8px;
+    border-radius: 999px;
     cursor: pointer;
     flex-shrink: 0;
 }
@@ -4924,45 +5031,96 @@ body.dark .image-action-sheet-cancel {
 .label-picker-list {
     display: flex;
     flex-direction: column;
-    gap: 3px;
-    max-height: 196px;
+    gap: 4px;
+    max-height: 204px;
     overflow-y: auto;
+    margin-bottom: 10px;
 }
 .label-picker-item-row {
     display: flex;
     align-items: center;
-    gap: 3px;
+    gap: 4px;
 }
 .label-picker-item {
     flex: 1;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 9px;
     text-align: left;
     min-width: 0;
-    border-radius: 10px;
+    padding: 8px 10px !important;
+    border-radius: 12px !important;
+    border: 1px solid rgba(128, 128, 128, 0.14) !important;
+    background: rgba(128, 128, 128, 0.06);
+    transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
 }
 .label-picker-item.is-assigned {
-    background: color-mix(in srgb, var(--label-color, var(--blue)) 14%, transparent);
+    background: color-mix(in srgb, var(--label-color, var(--blue)) 16%, transparent) !important;
+    border-color: color-mix(in srgb, var(--label-color, var(--blue)) 42%, transparent) !important;
+}
+.label-picker-item.is-limit-locked {
+    opacity: 0.42;
+    cursor: not-allowed;
 }
 .label-picker-name {
     flex: 1;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-size: 13px;
+    font-weight: 500;
 }
 .label-picker-count {
-    font-size: 10.5px;
+    font-size: 11px;
     color: var(--text-secondary);
-    opacity: 0.78;
+    opacity: 0.72;
     font-variant-numeric: tabular-nums;
 }
 .label-picker-check {
-    font-size: 12px;
-    color: var(--label-color, var(--blue));
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(128, 128, 128, 0.35);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
     font-weight: 700;
-    min-width: 12px;
-    text-align: center;
+    color: #fff;
+    flex-shrink: 0;
+}
+.label-picker-check.is-checked {
+    background: var(--label-color, var(--blue));
+    border-color: var(--label-color, var(--blue));
+}
+.label-creator {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 14px;
+    border: 1px solid rgba(128, 128, 128, 0.16);
+    background: rgba(128, 128, 128, 0.08);
+}
+.label-color-palette {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 0 2px;
+}
+.label-color-swatch {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    transition: transform 140ms ease, box-shadow 140ms ease;
+}
+.label-color-swatch.selected {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 2px var(--bg-main, #121214), 0 0 0 4px var(--swatch-color, #fff);
 }
 .label-rename-btn,
 .label-delete-btn {
@@ -4991,44 +5149,11 @@ body.dark .image-action-sheet-cancel {
     color: var(--danger-color, #ff453a);
     background: rgba(255, 69, 58, 0.12);
 }
-.label-filter-count {
-    opacity: 0.7;
-    font-size: 10.5px;
-    font-variant-numeric: tabular-nums;
-}
-.label-creator-input-wrap {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    border: 0.5px solid var(--border-color, rgba(128, 128, 128, 0.28));
-    background: rgba(128, 128, 128, 0.08);
-    border-radius: 9px;
-    padding: 0 8px;
-    cursor: text;
-    position: relative;
-    z-index: 2;
-}
-.label-creator-input-wrap:focus-within {
-    border-color: var(--blue);
-}
-.label-creator-input-wrap .label-creator-input {
-    border: none;
-    background: transparent;
-    padding: 6px 0;
-}
 .label-picker-empty {
     font-size: 12px;
     color: var(--text-secondary);
-    padding: 8px;
+    padding: 10px 8px;
     text-align: center;
-}
-.label-creator {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 4px 4px 2px;
 }
 .label-creator-row {
     display: flex;
@@ -5055,13 +5180,35 @@ body.dark .image-action-sheet-cancel {
 .label-creator-input:focus {
     border-color: var(--blue);
 }
+.label-creator-input-wrap {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid rgba(128, 128, 128, 0.22);
+    background: rgba(128, 128, 128, 0.08);
+    border-radius: 10px;
+    padding: 0 10px;
+    cursor: text;
+    position: relative;
+    z-index: 2;
+}
+.label-creator-input-wrap:focus-within {
+    border-color: var(--accent-color, var(--blue));
+}
+.label-creator-input-wrap .label-creator-input {
+    border: none;
+    background: transparent;
+    padding: 7px 0;
+}
 .label-creator-add {
     border: none;
-    background: var(--blue);
+    background: var(--accent-color, var(--blue));
     color: #fff;
-    border-radius: 8px;
-    padding: 6px 10px;
-    font-size: 12px;
+    border-radius: 10px;
+    padding: 7px 14px;
+    font-size: 12.5px;
     font-weight: 600;
     cursor: pointer;
     flex-shrink: 0;
@@ -5073,28 +5220,8 @@ body.dark .image-action-sheet-cancel {
     }
     .label-creator-add {
         min-height: 36px;
-        padding: 6px 12px;
+        padding: 6px 14px;
     }
-}
-.label-color-palette {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 4px;
-    padding: 0 2px;
-}
-.label-color-swatch {
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    border: 2px solid transparent;
-    cursor: pointer;
-    padding: 0;
-    transition: transform 120ms ease, border-color 120ms ease;
-}
-.label-color-swatch.selected {
-    transform: scale(1.18);
-    border-color: var(--text-main);
 }
 
 .dropdown-menu .btn.danger,

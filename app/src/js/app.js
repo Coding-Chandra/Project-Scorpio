@@ -449,6 +449,7 @@ const DecryptQueue = (() => {
                     const titleEl   = document.getElementById('noteTitleInput');
                     if (contentEl && document.activeElement !== contentEl) {
                         contentEl.innerHTML = sanitizeNoteHtml(content);
+                        if (typeof app.alignLinedEditor === 'function') app.alignLinedEditor();
                     }
                     if (titleEl && document.activeElement !== titleEl) {
                         titleEl.value = title;
@@ -703,6 +704,8 @@ const AppDialog = {
         this.activeAnimation = animation;
 
         animation.onfinish = () => {
+            try { animation.commitStyles?.(); } catch (_) {}
+            try { animation.cancel(); } catch (_) {}
             this.panel.style.willChange = 'auto';
             this.activeAnimation = null;
         };
@@ -995,6 +998,7 @@ const app = {
                 document.execCommand('insertText', false, text);
             }
             this.updateCurrentNote();
+            if (typeof this.alignLinedEditor === 'function') this.alignLinedEditor();
         });
 
         const closeMenusOutsideInteraction = (e) => {
@@ -1397,7 +1401,7 @@ const app = {
             notes = notes.filter(n => n.folder_id === this.activeFolderId);
         }
 
-        const activeLabelFilterId = window.NotozLabels?.getActiveFilterLabelId?.();
+        const activeLabelFilterId = window.NotozLabels?.getActiveFilterLabelId?.('note');
         if (activeLabelFilterId) {
             notes = notes.filter(n =>
                 window.NotozLabels.getItemLabelIds('note', n.id).includes(activeLabelFilterId)
@@ -1580,9 +1584,10 @@ const app = {
         const contentInput = document.getElementById('noteContentInput');
         const now = new Date().toISOString();
 
-        // Always keep decrypted values in memory
+        // Always keep decrypted values in memory (strip transient lined-paper snap props so DB stays clean)
         note.title = titleInput?.value || '';
-        note.content = contentInput?.innerHTML || '';
+        const rawHtml = contentInput?.innerHTML || '';
+        note.content = typeof this.stripLinedSnapHtml === 'function' ? this.stripLinedSnapHtml(rawHtml) : rawHtml;
         note.updated_at = now;
         note._decrypted = true;
         const editorDateDisplay = document.getElementById('mobileEditorDateDisplay');
@@ -2164,7 +2169,7 @@ app.renderFolders = function () {
     const folderCounts = this._getFolderCounts();
     window.NotozLabels?.renderFilterBar?.('foldersLabelFilterBar');
     window.NotozLabels?.renderFilterBar?.('notesLabelFilterBar');
-    const activeLabelFilterId = window.NotozLabels?.getActiveFilterLabelId?.();
+    const activeLabelFilterId = window.NotozLabels?.getActiveFilterLabelId?.('folder');
 
     const allEl = document.createElement('div');
     allEl.className = `folder-item ${this.activeFolderId === 'all' ? 'active' : ''}`;
@@ -2285,6 +2290,8 @@ app.renderEditor = function () {
     inputArea.className = 'editor-inputs';
     const paperStyle = ['blank', 'lined'].includes(note.paper_style) ? note.paper_style : 'blank';
     if (paperStyle !== 'blank') inputArea.classList.add(`style-${paperStyle}`);
+    try { document.execCommand('defaultParagraphSeparator', false, 'div'); } catch (_) {}
+    if (typeof this.alignLinedEditor === 'function') this.alignLinedEditor();
 
     const editorFolderDisplay = document.getElementById('editorFolderDisplay');
     if (editorFolderDisplay) {
@@ -2370,17 +2377,23 @@ app.renderMobileNav = function () {
     if (backWrap && !backWrap.dataset.dragBackBound) {
         backWrap.dataset.dragBackBound = '1';
         const backTarget = this.ui.mobileView === 'editor' ? 'notes' : 'folders';
+        const MAX_SHIFT = 10;
+        const REST_CANCEL_SHIFT = MAX_SHIFT * 0.49; // Cancel if released within 49% of rest position
         let startX = 0;
         let startY = 0;
         let activeId = null;
-        let dragged = false;
+        let wasDragGesture = false;
+        let lastDx = 0;
+        let currentShift = 0;
 
         backWrap.addEventListener('pointerdown', (e) => {
             if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
             activeId = e.pointerId;
             startX = e.clientX;
             startY = e.clientY;
-            dragged = false;
+            wasDragGesture = false;
+            lastDx = 0;
+            currentShift = 0;
             try { backWrap.setPointerCapture?.(e.pointerId); } catch (_) {}
         });
 
@@ -2388,23 +2401,33 @@ app.renderMobileNav = function () {
             if (activeId !== e.pointerId) return;
             const dx = e.clientX - startX;
             const dy = e.clientY - startY;
+            if (Math.hypot(dx, dy) > 6) {
+                wasDragGesture = true;
+            }
             if (Math.abs(dx) > 6 && Math.abs(dx) >= Math.abs(dy) * 0.8) {
-                const shift = Math.max(-3, Math.min(10, dx * 0.18));
-                backWrap.style.transform = `translate3d(${shift}px, 0, 0)`;
-                if (dx >= 22) dragged = true;
+                lastDx = dx;
+                currentShift = Math.max(-3, Math.min(MAX_SHIFT, dx * 0.18));
+                backWrap.style.transform = `translate3d(${currentShift}px, 0, 0)`;
             }
         });
 
         const finishDrag = (e) => {
             if (activeId !== e.pointerId) return;
+            const isCancel = e.type === 'pointercancel';
             activeId = null;
             backWrap.style.transform = '';
             try { backWrap.releasePointerCapture?.(e.pointerId); } catch (_) {}
-            if (dragged) {
+            if (wasDragGesture) {
+                // Suppress trailing click so dragging back to rest never triggers an accidental back tap
                 backWrap.dataset.suppressBackClick = '1';
                 setTimeout(() => { delete backWrap.dataset.suppressBackClick; }, 260);
-                dragged = false;
-                this.goToMobileView(backTarget);
+                const shouldGoBack = !isCancel && currentShift > REST_CANCEL_SHIFT && lastDx >= 22;
+                wasDragGesture = false;
+                lastDx = 0;
+                currentShift = 0;
+                if (shouldGoBack) {
+                    this.goToMobileView(backTarget);
+                }
             }
         };
 
@@ -2546,6 +2569,69 @@ async function cyclePaperStyle() {
     app.renderEditor();
 }
 app.cyclePaperStyle = cyclePaperStyle;
+
+app.stripLinedSnapHtml = function (html) {
+    if (!html || !html.includes('--lined-snap-mb')) return html || '';
+    return html
+        .replace(/--lined-snap-mb:\s*[^;"]+;?\s*/gi, '')
+        .replace(/\sstyle="\s*"/gi, '');
+};
+
+app.alignLinedEditor = function () {
+    const inputArea = document.getElementById('editorInputArea');
+    const contentEl = document.getElementById('noteContentInput');
+    if (!inputArea || !contentEl) return;
+
+    const isLined = inputArea.classList.contains('style-lined');
+    const snapSelector = 'img, figure, table, pre';
+    const blocks = contentEl.querySelectorAll(snapSelector);
+
+    if (!isLined) {
+        blocks.forEach((el) => {
+            el.style.removeProperty('--lined-snap-mb');
+            if (el.getAttribute('style') === '') el.removeAttribute('style');
+        });
+        return;
+    }
+
+    const lineH = parseFloat(getComputedStyle(inputArea).getPropertyValue('--paper-line-h')) || 32;
+
+    if (!app._linedResizeObserver && typeof ResizeObserver === 'function') {
+        let timer = null;
+        let lastWidth = contentEl.offsetWidth;
+        app._linedResizeObserver = new ResizeObserver(() => {
+            if (!document.getElementById('editorInputArea')?.classList.contains('style-lined')) return;
+            const curW = contentEl.offsetWidth;
+            if (curW === lastWidth) return;
+            lastWidth = curW;
+            clearTimeout(timer);
+            timer = setTimeout(() => app.alignLinedEditor(), 60);
+        });
+        app._linedResizeObserver.observe(contentEl);
+    }
+
+    blocks.forEach((el) => {
+        // Avoid double-snapping an <img> already inside a snapped <figure>
+        if (el.tagName === 'IMG' && el.closest('figure')) return;
+        if (el.tagName === 'IMG' && !el.complete && !el.dataset.linedLoadBound) {
+            el.dataset.linedLoadBound = '1';
+            el.addEventListener('load', () => {
+                delete el.dataset.linedLoadBound;
+                app.alignLinedEditor();
+            }, { once: true });
+        }
+        const h = el.getBoundingClientRect().height;
+        if (!h || h <= 0) return;
+        const remainder = h % lineH;
+        const pad = remainder < 0.5 ? 0 : Math.round(lineH - remainder);
+        const curVal = el.style.getPropertyValue('--lined-snap-mb').trim();
+        const nextVal = pad > 0 ? `${pad}px` : '';
+        if (curVal !== nextVal) {
+            if (nextVal) el.style.setProperty('--lined-snap-mb', nextVal);
+            else el.style.removeProperty('--lined-snap-mb');
+        }
+    });
+};
 
 // ========================================================================
 // 7.2 IMAGE UPLOAD — OPTIMIZED
@@ -3041,6 +3127,7 @@ app.performUndo = function () {
     if (contentInput) contentInput.innerHTML = sanitizeNoteHtml(previousState.content);
     this.ui.undoRedoManager.isApplyingHistory = false;
 
+    if (typeof this.alignLinedEditor === 'function') this.alignLinedEditor();
     this.updateCurrentNote();
     this.updateUndoRedoButtons();
 };
@@ -3057,6 +3144,7 @@ app.performRedo = function () {
     if (contentInput) contentInput.innerHTML = sanitizeNoteHtml(nextState.content);
     this.ui.undoRedoManager.isApplyingHistory = false;
 
+    if (typeof this.alignLinedEditor === 'function') this.alignLinedEditor();
     this.updateCurrentNote();
     this.updateUndoRedoButtons();
 };
@@ -7023,18 +7111,28 @@ window.BackHandler = BackHandler;
                     <span class="exp-uni-nav-label">Profile</span>
                 </button>
             `;
+            const syncIndicatorAfterExpand = () => {
+                if (document.body.classList.contains('exp-uni-nav-collapsed')) return;
+                const curIdx = Array.from(bar.querySelectorAll('.exp-uni-nav-btn')).findIndex(b => b.classList.contains('active'));
+                positionUniNavIndicator(bar, Math.max(0, curIdx), false);
+            };
+            bar._syncIndicatorAfterExpand = syncIndicatorAfterExpand;
+            bar.addEventListener('transitionend', (e) => {
+                if (e.target === bar && e.propertyName === 'width') {
+                    syncIndicatorAfterExpand();
+                }
+            });
             bar.addEventListener('click', (e) => {
                 if (bar._expSuppressNextClick) return;
-                const btn = e.target.closest('.exp-uni-nav-btn');
-                if (!btn) return;
                 if (document.body.classList.contains('exp-uni-nav-collapsed')) {
                     document.body.classList.remove('exp-uni-nav-collapsed');
-                    requestAnimationFrame(() => {
-                        const curIdx = Array.from(bar.querySelectorAll('.exp-uni-nav-btn')).findIndex(b => b.classList.contains('active'));
-                        positionUniNavIndicator(bar, Math.max(0, curIdx), false);
-                    });
+                    clearTimeout(bar._expandSyncTimer);
+                    bar._expandSyncTimer = setTimeout(syncIndicatorAfterExpand, 380);
+                    requestAnimationFrame(syncIndicatorAfterExpand);
                     return;
                 }
+                const btn = e.target.closest('.exp-uni-nav-btn');
+                if (!btn) return;
                 const btns = Array.from(bar.querySelectorAll('.exp-uni-nav-btn'));
                 const targetIdx = btns.indexOf(btn);
                 if (targetIdx < 0) return;
@@ -7131,7 +7229,15 @@ window.BackHandler = BackHandler;
                     document.body.classList.add('exp-uni-nav-collapsed');
                     hitTopArmed = true;
                 } else if (top <= 2) {
+                    const wasCollapsed = document.body.classList.contains('exp-uni-nav-collapsed');
                     document.body.classList.remove('exp-uni-nav-collapsed');
+                    if (wasCollapsed) {
+                        const uniBar = document.getElementById(UNI_NAV_ID);
+                        if (uniBar?._syncIndicatorAfterExpand) {
+                            clearTimeout(uniBar._expandSyncTimer);
+                            uniBar._expandSyncTimer = setTimeout(uniBar._syncIndicatorAfterExpand, 380);
+                        }
+                    }
                     if (hitTopArmed) {
                         hitTopArmed = false;
                         triggerEdgeBounce(el, 'top');

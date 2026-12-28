@@ -141,7 +141,34 @@
             font-size: 13px;
             font-weight: 600;
             white-space: nowrap;
+            transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
         }
+        .guide-toc a.active {
+            background: var(--link-color, #0a84ff);
+            border-color: transparent;
+            color: #fff;
+        }
+        .guide-subpage-pager {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 18px;
+        }
+        .guide-pager-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 14px;
+            border-radius: 999px;
+            border: 1px solid var(--section-border);
+            background: var(--callout-bg);
+            color: var(--text-primary);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .guide-pager-btn[hidden] { display: none; }
 
         .guide-section {
             margin-bottom: 24px;
@@ -417,11 +444,14 @@
         <h1>User Guide</h1>
         <p class="guide-subtitle">Everything you need to capture, organize, lock, and customize your notes on web &amp; Android.</p>
 
-        <nav class="guide-toc" aria-label="Guide sections">
-            <a href="#workspace">Workspace</a>
-            <a href="#navigation">Mobile Navigation</a>
-            <a href="#security">Locked Folder</a>
-            <a href="#themes">Themes &amp; Speed</a>
+        <nav class="guide-toc" aria-label="Guide sub-pages">
+            <a href="#workspace" data-guide-tab="workspace" class="active">Workspace</a>
+            <a href="#navigation" data-guide-tab="navigation">Navigation</a>
+            <a href="#profile" data-guide-tab="profile">Profile &amp; Notoji</a>
+            <a href="#themes" data-guide-tab="themes">Themes</a>
+            <a href="#security" data-guide-tab="security">Security &amp; Password</a>
+            <a href="#data" data-guide-tab="data">Files &amp; Backup</a>
+            <a href="#all" data-guide-tab="all">All</a>
         </nav>
 
         <section id="workspace" class="guide-section">
@@ -556,11 +586,30 @@
             </div>
         </section>
 
-        <section id="security" class="guide-section">
-            <h2>Locked Folder &amp; Biometrics</h2>
-            <p>Keep sensitive notes behind a dedicated PIN and device biometrics in <strong>Settings → Locked Folder</strong>.</p>
+        <section id="profile" class="guide-section">
+            <h2>Profile Picture &amp; Notoji</h2>
+            <p>Personalize your avatar in <strong>Settings → General → Profile</strong> with either a custom <strong>Notoji</strong> or an edited portrait photo.</p>
             <ul class="guide-list">
-                <li><strong>PIN &amp; Fingerprint / Face ID:</strong> Enable biometric unlock on Android for instant access without typing your PIN.</li>
+                <li><strong>Create a Notoji:</strong> Tap your profile avatar, switch to <strong>Notoji</strong>, choose your face, expression, accessories, and background gradient, then tap <strong>Save</strong>.</li>
+                <li><strong>Set a Custom Profile Pic:</strong> Choose <strong>Upload Photo</strong> to open the interactive cropper — drag to pan, pinch or use the slider to zoom (1×–3×), rotate 90°, flip horizontally, and apply tone filters (<em>Original, Vivid, Warm, Cool, B&amp;W</em>) before saving.</li>
+            </ul>
+            <figure class="guide-figure">
+                <button type="button" class="guide-img-btn" data-zoom-src="../assets/guide/guide-profile-notoji.svg" data-zoom-caption="Notoji Studio and Interactive Profile Picture Cropper">
+                    <img src="../assets/guide/guide-profile-notoji.svg" alt="Notoji Builder and Profile Picture Cropper with zoom, rotate, flip and filters">
+                </button>
+                <figcaption class="guide-caption">
+                    <span>Notoji Studio &amp; Photo Cropper</span>
+                    <span class="guide-zoom-hint">Tap to zoom</span>
+                </figcaption>
+            </figure>
+        </section>
+
+        <section id="security" class="guide-section">
+            <h2>Security, Passwords &amp; Locked Folder</h2>
+            <p>Keep sensitive notes behind a dedicated PIN and device biometrics in <strong>Settings → Locked Folder</strong>, and manage your account credentials in <strong>Settings → Security</strong>.</p>
+            <ul class="guide-list">
+                <li><strong>Change Account Password:</strong> Open <strong>Settings → Security → Change Password</strong>, enter your current password, and confirm your new password.</li>
+                <li><strong>PIN &amp; Fingerprint / Face ID:</strong> Enable biometric unlock on Android for instant Locked Folder access without typing your PIN.</li>
                 <li><strong>Security Monitor:</strong> Configure automatic alerts or session lock behavior in <strong>Settings → Security</strong>.</li>
             </ul>
             <figure class="guide-figure">
@@ -575,11 +624,12 @@
         </section>
 
         <section id="themes" class="guide-section">
-            <h2>Themes, Liquid Glass &amp; Performance</h2>
+            <h2>How to Change Theme &amp; Speed</h2>
             <p>Customize Notoz in <strong>Settings → Appearance</strong> and tune smoothness in <strong>Settings → Accessibility</strong>.</p>
             <ul class="guide-list">
-                <li><strong>3 Native UI Engines:</strong> Switch anytime between <strong>iOS</strong> (with Classic OG or <strong>Glisse</strong> Liquid Glass + Readability), <strong>Material You (MD3E)</strong> with System Monet, and <strong>Nothing OS</strong>.</li>
-                <li><strong>Performance Controls:</strong> Toggle <strong>Reduce Animations</strong>, <strong>Disable Glass Blur</strong>, or <strong>Disable Shadows</strong> independently for maximum battery and frame rate.</li>
+                <li><strong>Switch UI Engines:</strong> Open <strong>Settings → Appearance</strong> to choose between <strong>iOS</strong> (OG Notoz or <strong>Glisse</strong> Liquid Glass + Readability), <strong>Material You (MD3E)</strong> with System Monet palettes, and <strong>Nothing OS 5.0</strong> (<strong>Lucent</strong>, <strong>Classic</strong>, or <strong>Dynamic</strong>).</li>
+                <li><strong>Light / Dark &amp; Wallpapers:</strong> Pick <strong>Light</strong>, <strong>Dark</strong>, or <strong>System</strong> mode in Appearance, and set custom wallpapers in <strong>Settings → Wallpaper &amp; Colors</strong> (note: Nothing Classic hides wallpapers for pure monochrome).</li>
+                <li><strong>Performance Controls:</strong> Toggle <strong>Reduce Animations</strong>, <strong>Disable Glass Blur</strong>, or <strong>Disable Shadows</strong> independently in <strong>Settings → Accessibility</strong>.</li>
             </ul>
             <figure class="guide-figure">
                 <button type="button" class="guide-img-btn" data-zoom-src="../assets/guide/guide-themes.svg" data-zoom-caption="Three native UI themes: iOS, Material You (MD3E), and Nothing OS">
@@ -591,6 +641,30 @@
                 </figcaption>
             </figure>
         </section>
+
+        <section id="data" class="guide-section">
+            <h2>Upload Notes from Files, Backup &amp; Restore</h2>
+            <p>Import existing documents or export a full snapshot of your workspace in <strong>Settings → General → Data &amp; Backup</strong>.</p>
+            <ul class="guide-list">
+                <li><strong>Upload Note from Files:</strong> Tap <strong>Import File/Note</strong> and select one or more <code>.txt</code>, <code>.md</code>, <code>.pdf</code>, <code>.docx</code>, or <code>.html</code> files. Each file is imported into your <strong>Imports</strong> folder as a note.</li>
+                <li><strong>Create a Backup:</strong> Tap <strong>Backup</strong> to download a full archive (<code>.json</code> / <code>.zip</code>) of your folders and notes for safekeeping.</li>
+                <li><strong>Restore from Backup:</strong> Tap <strong>Restore</strong> and pick a previously exported backup file (<code>.json</code> or <code>.zip</code>) to bring your notes and folders back.</li>
+            </ul>
+            <figure class="guide-figure">
+                <button type="button" class="guide-img-btn" data-zoom-src="../assets/guide/guide-data-backup.svg" data-zoom-caption="Import notes from files (.txt, .md, .pdf, .docx, .html) and Backup / Restore">
+                    <img src="../assets/guide/guide-data-backup.svg" alt="Import Notes from Files and Backup & Restore workflow">
+                </button>
+                <figcaption class="guide-caption">
+                    <span>Import Files, Backup &amp; Restore</span>
+                    <span class="guide-zoom-hint">Tap to zoom</span>
+                </figcaption>
+            </figure>
+        </section>
+
+        <div class="guide-subpage-pager" id="guideSubpagePager">
+            <button type="button" class="guide-pager-btn" id="guidePrevBtn" hidden>← Previous</button>
+            <button type="button" class="guide-pager-btn" id="guideNextBtn">Next →</button>
+        </div>
     </main>
 
     <div id="guideLightbox" class="guide-lightbox" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="Expanded guide image">
@@ -859,13 +933,111 @@
             applyGuideSvgTheme();
         }
 
+        const GUIDE_SECTIONS = ['workspace', 'navigation', 'profile', 'themes', 'security', 'data'];
+        let activeGuidePage = 'workspace';
+
+        function openGuideSubpage(pageId, scrollTop = false) {
+            const target = pageId === 'all' || GUIDE_SECTIONS.includes(pageId) ? pageId : 'workspace';
+            activeGuidePage = target;
+            document.querySelectorAll('.guide-toc a[data-guide-tab]').forEach((a) => {
+                a.classList.toggle('active', a.dataset.guideTab === target);
+            });
+            document.querySelectorAll('.guide-section').forEach((sec) => {
+                sec.hidden = target !== 'all' && sec.id !== target;
+            });
+            const prevBtn = document.getElementById('guidePrevBtn');
+            const nextBtn = document.getElementById('guideNextBtn');
+            if (prevBtn && nextBtn) {
+                if (target === 'all') {
+                    prevBtn.hidden = true;
+                    nextBtn.hidden = true;
+                } else {
+                    const idx = GUIDE_SECTIONS.indexOf(target);
+                    prevBtn.hidden = idx <= 0;
+                    nextBtn.hidden = idx >= GUIDE_SECTIONS.length - 1;
+                    if (idx > 0) prevBtn.textContent = `← ${document.querySelector(`.guide-toc a[data-guide-tab="${GUIDE_SECTIONS[idx - 1]}"]`)?.textContent || 'Previous'}`;
+                    if (idx < GUIDE_SECTIONS.length - 1) nextBtn.textContent = `${document.querySelector(`.guide-toc a[data-guide-tab="${GUIDE_SECTIONS[idx + 1]}"]`)?.textContent || 'Next'} →`;
+                }
+            }
+            if (scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        document.querySelectorAll('.guide-toc a[data-guide-tab]').forEach((a) => {
+            a.addEventListener('click', (e) => {
+                e.preventDefault();
+                const id = a.dataset.guideTab;
+                try { history.replaceState(null, '', `#${id}`); } catch (_) {}
+                openGuideSubpage(id, true);
+            });
+        });
+
+        document.getElementById('guidePrevBtn')?.addEventListener('click', () => {
+            const idx = GUIDE_SECTIONS.indexOf(activeGuidePage);
+            if (idx > 0) openGuideSubpage(GUIDE_SECTIONS[idx - 1], true);
+        });
+        document.getElementById('guideNextBtn')?.addEventListener('click', () => {
+            const idx = GUIDE_SECTIONS.indexOf(activeGuidePage);
+            if (idx >= 0 && idx < GUIDE_SECTIONS.length - 1) openGuideSubpage(GUIDE_SECTIONS[idx + 1], true);
+        });
+
+        openGuideSubpage((window.location.hash || '').replace('#', '') || 'workspace', false);
+
         syncGuideUniNavState();
         if (window.NotozSettingsStore) {
             window.NotozSettingsStore.subscribe(['notozApp_exp_uni_nav', 'ui-theme', 'notozApp_theme', 'md3e-seed'], syncGuideUniNavState);
         } else {
             window.addEventListener('storage', (e) => {
                 if (!e.key || ['notozApp_exp_uni_nav', 'ui-theme', 'notozApp_theme', 'md3e-seed'].includes(e.key)) {
-                    syncGuideUniNavState();
+                    const GUIDE_SECTIONS = ['workspace', 'navigation', 'profile', 'themes', 'security', 'data'];
+        let activeGuidePage = 'workspace';
+
+        function openGuideSubpage(pageId, scrollTop = false) {
+            const target = pageId === 'all' || GUIDE_SECTIONS.includes(pageId) ? pageId : 'workspace';
+            activeGuidePage = target;
+            document.querySelectorAll('.guide-toc a[data-guide-tab]').forEach((a) => {
+                a.classList.toggle('active', a.dataset.guideTab === target);
+            });
+            document.querySelectorAll('.guide-section').forEach((sec) => {
+                sec.hidden = target !== 'all' && sec.id !== target;
+            });
+            const prevBtn = document.getElementById('guidePrevBtn');
+            const nextBtn = document.getElementById('guideNextBtn');
+            if (prevBtn && nextBtn) {
+                if (target === 'all') {
+                    prevBtn.hidden = true;
+                    nextBtn.hidden = true;
+                } else {
+                    const idx = GUIDE_SECTIONS.indexOf(target);
+                    prevBtn.hidden = idx <= 0;
+                    nextBtn.hidden = idx >= GUIDE_SECTIONS.length - 1;
+                    if (idx > 0) prevBtn.textContent = `← ${document.querySelector(`.guide-toc a[data-guide-tab="${GUIDE_SECTIONS[idx - 1]}"]`)?.textContent || 'Previous'}`;
+                    if (idx < GUIDE_SECTIONS.length - 1) nextBtn.textContent = `${document.querySelector(`.guide-toc a[data-guide-tab="${GUIDE_SECTIONS[idx + 1]}"]`)?.textContent || 'Next'} →`;
+                }
+            }
+            if (scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        document.querySelectorAll('.guide-toc a[data-guide-tab]').forEach((a) => {
+            a.addEventListener('click', (e) => {
+                e.preventDefault();
+                const id = a.dataset.guideTab;
+                try { history.replaceState(null, '', `#${id}`); } catch (_) {}
+                openGuideSubpage(id, true);
+            });
+        });
+
+        document.getElementById('guidePrevBtn')?.addEventListener('click', () => {
+            const idx = GUIDE_SECTIONS.indexOf(activeGuidePage);
+            if (idx > 0) openGuideSubpage(GUIDE_SECTIONS[idx - 1], true);
+        });
+        document.getElementById('guideNextBtn')?.addEventListener('click', () => {
+            const idx = GUIDE_SECTIONS.indexOf(activeGuidePage);
+            if (idx >= 0 && idx < GUIDE_SECTIONS.length - 1) openGuideSubpage(GUIDE_SECTIONS[idx + 1], true);
+        });
+
+        openGuideSubpage((window.location.hash || '').replace('#', '') || 'workspace', false);
+
+        syncGuideUniNavState();
                 }
             });
         }

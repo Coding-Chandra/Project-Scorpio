@@ -12,6 +12,7 @@
 (function () {
     'use strict';
 
+    const MAX_LABELS_PER_ITEM = 2;
     const PALETTE = [
         { id: 'blue', hex: '#0A84FF', name: 'Blue' },
         { id: 'purple', hex: '#BF5AF2', name: 'Purple' },
@@ -26,7 +27,8 @@
     const state = {
         labels: [],
         assignments: { notes: {}, folders: {} },
-        activeFilterLabelId: null,
+        activeFolderFilterLabelId: null,
+        activeNoteFilterLabelId: null,
         pickerTarget: null, // { type: 'note'|'folder', id: string }
         selectedColor: PALETTE[0].hex,
         loadedUserId: null,
@@ -127,7 +129,7 @@
         const list = bucket[String(id)];
         if (!Array.isArray(list)) return [];
         const validIds = new Set(state.labels.map(l => l.id));
-        return list.filter(lid => validIds.has(lid));
+        return list.filter(lid => validIds.has(lid)).slice(0, MAX_LABELS_PER_ITEM);
     }
 
     function getItemLabels(type, id) {
@@ -137,15 +139,19 @@
         return ids.map(lid => byId.get(lid)).filter(Boolean);
     }
 
-    function getLabelCount(labelId) {
+    function getLabelCount(labelId, scope = 'all') {
         ensureLoaded();
         let count = 0;
-        Object.values(state.assignments.notes || {}).forEach((ids) => {
-            if (Array.isArray(ids) && ids.includes(labelId)) count += 1;
-        });
-        Object.values(state.assignments.folders || {}).forEach((ids) => {
-            if (Array.isArray(ids) && ids.includes(labelId)) count += 1;
-        });
+        if (scope === 'all' || scope === 'note') {
+            Object.values(state.assignments.notes || {}).forEach((ids) => {
+                if (Array.isArray(ids) && ids.includes(labelId)) count += 1;
+            });
+        }
+        if (scope === 'all' || scope === 'folder') {
+            Object.values(state.assignments.folders || {}).forEach((ids) => {
+                if (Array.isArray(ids) && ids.includes(labelId)) count += 1;
+            });
+        }
         return count;
     }
 
@@ -219,8 +225,11 @@
                 if (!bucket[itemId].length) delete bucket[itemId];
             });
         });
-        if (state.activeFilterLabelId === labelId) {
-            state.activeFilterLabelId = null;
+        if (state.activeFolderFilterLabelId === labelId) {
+            state.activeFolderFilterLabelId = null;
+        }
+        if (state.activeNoteFilterLabelId === labelId) {
+            state.activeNoteFilterLabelId = null;
         }
         persist();
         syncLabelDefinitionsToAuthMetadata();
@@ -276,11 +285,14 @@
         ensureLoaded();
         const key = String(id);
         const bucket = getMapBucket(type);
-        const current = Array.isArray(bucket[key]) ? [...bucket[key]] : [];
+        const current = Array.isArray(bucket[key]) ? [...bucket[key]].slice(0, MAX_LABELS_PER_ITEM) : [];
         const idx = current.indexOf(labelId);
         if (idx >= 0) {
             current.splice(idx, 1);
         } else {
+            if (current.length >= MAX_LABELS_PER_ITEM) {
+                return false;
+            }
             current.push(labelId);
         }
         if (current.length) {
@@ -291,27 +303,33 @@
         persist();
         syncItemLabelsToSupabaseIfSupported(type, id, current);
         refreshAllUI();
+        return true;
     }
 
-    function setFilterLabel(labelId) {
+    function setFilterLabel(labelId, scope = 'note') {
         ensureLoaded();
-        state.activeFilterLabelId = state.activeFilterLabelId === labelId ? null : labelId;
+        if (scope === 'folder') {
+            state.activeFolderFilterLabelId = state.activeFolderFilterLabelId === labelId ? null : labelId;
+        } else {
+            state.activeNoteFilterLabelId = state.activeNoteFilterLabelId === labelId ? null : labelId;
+        }
         refreshAllUI();
     }
 
-    function getActiveFilterLabelId() {
+    function getActiveFilterLabelId(scope = 'note') {
         ensureLoaded();
-        return state.activeFilterLabelId;
+        return scope === 'folder' ? state.activeFolderFilterLabelId : state.activeNoteFilterLabelId;
     }
 
     function renderItemChipsHtml(type, id, maxVisible = 2) {
         const labels = getItemLabels(type, id);
         if (!labels.length) return '';
 
+        const scope = type === 'folder' ? 'folder' : 'note';
         const visible = labels.slice(0, maxVisible);
         const extra = labels.length - visible.length;
         const chips = visible.map(lbl => (
-            `<button type="button" class="label-chip" style="--label-color:${escapeHtml(lbl.color)}" title="Filter by ${escapeHtml(lbl.name)}" onclick="event.stopPropagation(); window.NotozLabels?.setFilterLabel('${escapeHtml(lbl.id)}')">` +
+            `<button type="button" class="label-chip" style="--label-color:${escapeHtml(lbl.color)}" title="Filter by ${escapeHtml(lbl.name)}" onclick="event.stopPropagation(); window.NotozLabels?.setFilterLabel('${escapeHtml(lbl.id)}', '${scope}')">` +
                 `<span class="label-dot"></span>` +
                 `<span class="label-text">${escapeHtml(lbl.name)}</span>` +
             `</button>`
@@ -324,25 +342,30 @@
         const bar = document.getElementById(containerId);
         if (!bar) return;
 
-        const labels = getAllLabels();
-        if (!labels.length) {
+        const scope = containerId === 'foldersLabelFilterBar' ? 'folder' : 'note';
+        const scopedLabels = getAllLabels()
+            .map(lbl => ({ lbl, cnt: getLabelCount(lbl.id, scope) }))
+            .filter(entry => entry.cnt > 0);
+
+        if (!scopedLabels.length) {
+            if (scope === 'folder') state.activeFolderFilterLabelId = null;
+            else state.activeNoteFilterLabelId = null;
             bar.hidden = true;
             bar.innerHTML = '';
             return;
         }
 
         bar.hidden = false;
-        const activeId = getActiveFilterLabelId();
+        const activeId = getActiveFilterLabelId(scope);
         const allBtn = `<button type="button" class="label-filter-chip ${!activeId ? 'active' : ''}" data-label-filter="">All</button>`;
-        const labelBtns = labels.map((lbl) => {
+        const labelBtns = scopedLabels.map(({ lbl, cnt }) => {
             const isActive = activeId === lbl.id;
-            const cnt = getLabelCount(lbl.id);
             return (
                 `<button type="button" class="label-filter-chip ${isActive ? 'active' : ''}" ` +
                 `style="--label-color:${escapeHtml(lbl.color)}" data-label-filter="${escapeHtml(lbl.id)}">` +
                     `<span class="label-dot"></span>` +
                     `<span>${escapeHtml(lbl.name)}</span>` +
-                    (cnt > 0 ? `<span class="label-filter-count">${cnt}</span>` : '') +
+                    `<span class="label-filter-count">${cnt}</span>` +
                 `</button>`
             );
         }).join('');
@@ -352,10 +375,11 @@
             btn.addEventListener('click', () => {
                 const lid = btn.getAttribute('data-label-filter');
                 if (!lid) {
-                    state.activeFilterLabelId = null;
+                    if (scope === 'folder') state.activeFolderFilterLabelId = null;
+                    else state.activeNoteFilterLabelId = null;
                     refreshAllUI();
                 } else {
-                    setFilterLabel(lid);
+                    setFilterLabel(lid, scope);
                 }
             });
         });
@@ -368,7 +392,10 @@
 
         const target = state.pickerTarget;
         const isBulk = target.mode === 'bulk' && Array.isArray(target.ids);
+        const scope = isBulk ? 'note' : (target.type === 'folder' ? 'folder' : 'note');
         const labels = getAllLabels();
+        const assignedCount = isBulk ? 0 : getItemLabelIds(target.type, target.id).length;
+        const atLimit = !isBulk && assignedCount >= MAX_LABELS_PER_ITEM;
 
         let hasAnyAssigned = false;
         const getBulkState = (labelId) => {
@@ -390,45 +417,55 @@
         const listHtml = labels.length
             ? labels.map((lbl) => {
                 const st = getBulkState(lbl.id);
-                const cnt = getLabelCount(lbl.id);
+                const cnt = getLabelCount(lbl.id, scope);
                 const mark = st === 'all' ? '✓' : (st === 'some' ? '–' : '');
+                const isBlocked = atLimit && st === 'none';
                 return (
                     `<div class="label-picker-item-row">` +
-                        `<button type="button" class="btn label-picker-item ${st !== 'none' ? 'is-assigned' : ''}" ` +
-                            `style="--label-color:${escapeHtml(lbl.color)}" data-toggle-label="${escapeHtml(lbl.id)}">` +
+                        `<button type="button" class="btn label-picker-item ${st !== 'none' ? 'is-assigned' : ''} ${isBlocked ? 'is-limit-locked' : ''}" ` +
+                            `style="--label-color:${escapeHtml(lbl.color)}" data-toggle-label="${escapeHtml(lbl.id)}" ${isBlocked ? 'aria-disabled="true"' : ''}>` +
                             `<span class="label-dot"></span>` +
                             `<span class="label-picker-name">${escapeHtml(lbl.name)}</span>` +
                             (cnt > 0 ? `<span class="label-picker-count">${cnt}</span>` : '') +
-                            `<span class="label-picker-check">${mark}</span>` +
+                            `<span class="label-picker-check ${st !== 'none' ? 'is-checked' : ''}">${mark}</span>` +
                         `</button>` +
                         `<button type="button" class="label-rename-btn" title="Rename label" aria-label="Rename ${escapeHtml(lbl.name)}" data-rename-label="${escapeHtml(lbl.id)}">✎</button>` +
                         `<button type="button" class="label-delete-btn" title="Delete label" aria-label="Delete ${escapeHtml(lbl.name)}" data-delete-label="${escapeHtml(lbl.id)}">×</button>` +
                     `</div>`
                 );
             }).join('')
-            : `<div class="label-picker-empty">No labels yet. Create one below.</div>`;
+            : `<div class="label-picker-empty">No labels yet — create one below</div>`;
 
         const paletteHtml = PALETTE.map((c) => (
             `<button type="button" class="label-color-swatch ${state.selectedColor === c.hex ? 'selected' : ''}" ` +
-            `style="background:${c.hex}" title="${c.name}" aria-label="${c.name}" data-color="${c.hex}"></button>`
+            `style="--swatch-color:${c.hex};background:${c.hex}" title="${c.name}" aria-label="${c.name}" data-color="${c.hex}"></button>`
         )).join('');
 
         const headerTitle = isBulk
-            ? `${target.ids.length} Selected Notes`
+            ? `${target.ids.length} Selected`
             : (target.type === 'folder' ? 'Folder Labels' : 'Note Labels');
+        const limitBadge = isBulk
+            ? `<span class="label-limit-badge">max ${MAX_LABELS_PER_ITEM}</span>`
+            : `<span class="label-limit-badge ${atLimit ? 'is-full' : ''}">${assignedCount}/${MAX_LABELS_PER_ITEM}</span>`;
+        const limitHint = atLimit
+            ? `<div class="label-limit-hint">Max ${MAX_LABELS_PER_ITEM} labels reached — uncheck one to swap</div>`
+            : '';
 
         body.innerHTML = `
             <div class="label-picker-header-row">
-                <div class="label-picker-header">${escapeHtml(headerTitle)}</div>
+                <div class="label-picker-title-group">
+                    <div class="label-picker-header">${escapeHtml(headerTitle)}</div>
+                    ${limitBadge}
+                </div>
                 ${hasAnyAssigned ? '<button type="button" class="label-picker-clear" id="clearTargetLabelsBtn">Clear</button>' : ''}
             </div>
+            ${limitHint}
             <div class="label-picker-list">${listHtml}</div>
-            <div class="dropdown-sep"></div>
             <div class="label-creator">
                 <div class="label-creator-row">
                     <div class="label-creator-input-wrap">
                         <span class="label-dot" id="newLabelColorDot" style="--label-color:${escapeHtml(state.selectedColor)}"></span>
-                        <input type="text" id="newLabelInput" class="label-creator-input" placeholder="New label..." maxlength="24" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" inputmode="text" enterkeyhint="done">
+                        <input type="text" id="newLabelInput" class="label-creator-input" placeholder="Create new label…" maxlength="24" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" inputmode="text" enterkeyhint="done">
                     </div>
                     <button type="button" id="createLabelBtn" class="label-creator-add">Add</button>
                 </div>
@@ -451,10 +488,10 @@
                     const bucket = getMapBucket('note');
                     target.ids.forEach((nid) => {
                         const key = String(nid);
-                        const cur = Array.isArray(bucket[key]) ? [...bucket[key]] : [];
+                        const cur = Array.isArray(bucket[key]) ? [...bucket[key]].slice(0, MAX_LABELS_PER_ITEM) : [];
                         const idx = cur.indexOf(lid);
                         if (allHave && idx >= 0) cur.splice(idx, 1);
-                        else if (!allHave && idx < 0) cur.push(lid);
+                        else if (!allHave && idx < 0 && cur.length < MAX_LABELS_PER_ITEM) cur.push(lid);
                         if (cur.length) bucket[key] = cur;
                         else delete bucket[key];
                         syncItemLabelsToSupabaseIfSupported('note', nid, cur);

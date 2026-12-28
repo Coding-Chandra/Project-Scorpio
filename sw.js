@@ -1,4 +1,4 @@
-const CACHE_NAME = 'notoj-app-v2.8.11';
+const CACHE_NAME = 'notoj-app-v2.8.21';
 const MEMOJI_ASSET_CACHE = 'notoz-memoji-assets-v1';
 const BASE = self.registration.scope;
 const urlsToCache = [
@@ -55,7 +55,7 @@ const urlsToCache = [
   'vendor/supabase.min.js',
 
   // Pages
-  'app/src/pages/avatar-test.html',
+  'app/src/pages/notoji.html',
   'app/src/pages/hfr-demo.html',
   'app/src/pages/profile.html',
   'app/src/pages/guide.html',
@@ -78,6 +78,8 @@ const urlsToCache = [
   'app/src/assets/guide/guide-quick-folder.svg',
   'app/src/assets/guide/guide-quick-sheet.svg',
   'app/src/assets/guide/guide-privacy.svg',
+  'app/src/assets/guide/guide-profile-notoji.svg',
+  'app/src/assets/guide/guide-data-backup.svg',
   'app/src/assets/guide/guide-themes.svg',
   // Fonts
   'app/src/assets/fonts/SFR.ttf',
