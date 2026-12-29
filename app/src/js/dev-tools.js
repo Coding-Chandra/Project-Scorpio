@@ -537,6 +537,94 @@
         }
     }
 
+    function parseSha256Digest(raw) {
+        const match = String(raw || "").trim().match(/^(?:sha256:)?([0-9a-f]{64})$/i);
+        return match ? match[1].toLowerCase() : "";
+    }
+
+    async function sha256HexFromBuffer(buffer) {
+        if (!window.crypto?.subtle) {
+            throw new Error("SHA-256 hashing is unavailable on this WebView. Paste the SHA-256 checksum manually.");
+        }
+        const hashBuffer = await window.crypto.subtle.digest("SHA-256", buffer);
+        const bytes = new Uint8Array(hashBuffer);
+        let hex = "";
+        for (let i = 0; i < bytes.length; i += 1) {
+            hex += bytes[i].toString(16).padStart(2, "0");
+        }
+        return hex;
+    }
+
+    function base64ToArrayBuffer(b64) {
+        const clean = String(b64 || "").replace(/^data:[^;]+;base64,/, "").replace(/\s+/g, "");
+        const binary = atob(clean);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i += 1) {
+            bytes[i] = binary.charCodeAt(i);
+        }
+        return bytes.buffer;
+    }
+
+    async function resolveChecksumForUrl(url, version, status) {
+        // 1. Try GitHub API asset.digest (instant, no zip download)
+        try {
+            const filename = String(url || "").split("?")[0].split("/").pop().toLowerCase();
+            const otaData = await fetchJsonFromGitHub(`${GITHUB_API_BASE}/releases/tags/ota?t=${Date.now()}`);
+            const assets = Array.isArray(otaData?.assets) ? otaData.assets : [];
+            const match = assets.find(
+                (a) => a?.browser_download_url === url || (a?.name || "").toLowerCase() === filename,
+            );
+            const digest = parseSha256Digest(match?.digest);
+            if (digest) return digest;
+        } catch (_) {}
+
+        // 2. Fallback: download zip bytes once and compute SHA-256 locally
+        if (status) status.textContent = `Computing SHA-256 checksum for v${version}…`;
+        const http = window.Capacitor?.Plugins?.CapacitorHttp;
+        if (http && typeof http.get === "function") {
+            let res = await Promise.race([
+                http.get({
+                    url,
+                    responseType: "arraybuffer",
+                    headers: { "User-Agent": "Project-Scorpio" },
+                    connectTimeout: 10000,
+                    readTimeout: 30000,
+                }),
+                new Promise((_, reject) =>
+                    setTimeout(() => reject(new Error("Checksum download timed out.")), 35000),
+                ),
+            ]);
+            if (res && (res.status === 301 || res.status === 302 || res.status === 307 || res.status === 308)) {
+                const loc = res.headers?.Location || res.headers?.location;
+                if (loc && isAllowedGitHubUrl(loc)) {
+                    res = await Promise.race([
+                        http.get({
+                            url: loc,
+                            responseType: "arraybuffer",
+                            headers: { "User-Agent": "Project-Scorpio" },
+                            connectTimeout: 10000,
+                            readTimeout: 30000,
+                        }),
+                        new Promise((_, reject) =>
+                            setTimeout(() => reject(new Error("Checksum download timed out.")), 35000),
+                        ),
+                    ]);
+                }
+            }
+            if (res && res.status >= 200 && res.status < 300 && res.data) {
+                const buffer = typeof res.data === "string"
+                    ? base64ToArrayBuffer(res.data)
+                    : res.data;
+                return await sha256HexFromBuffer(buffer);
+            }
+        }
+
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) throw new Error(`Could not download bundle to verify checksum (HTTP ${res.status}).`);
+        const buffer = await res.arrayBuffer();
+        return await sha256HexFromBuffer(buffer);
+    }
+
     async function fetchGitHubBuildList() {
         const otaData = await fetchJsonFromGitHub(`${GITHUB_API_BASE}/releases/tags/ota?t=${Date.now()}`);
         const otaBuilds = [];
@@ -552,6 +640,7 @@
                     size: asset.size || 0,
                     updatedAt: asset.updated_at || asset.created_at || "",
                     url: asset.browser_download_url,
+                    checksum: parseSha256Digest(asset.digest),
                 });
             });
             otaBuilds.sort((a, b) => compareVersionsDesc(a.version, b.version));
@@ -573,6 +662,7 @@
                 url: trimmed,
                 version: inferVersionFromNameOrUrl(trimmed),
                 name: trimmed.split("/").pop().split("?")[0],
+                checksum: "",
             };
         }
 
@@ -588,6 +678,7 @@
                     url: zipAsset.browser_download_url,
                     version: inferVersionFromNameOrUrl(zipAsset.name) || tag.replace(/^v/i, ""),
                     name: zipAsset.name,
+                    checksum: parseSha256Digest(zipAsset.digest),
                 };
             }
             throw new Error(`No OTA .zip asset found in release "${tag}".`);
@@ -611,6 +702,15 @@
             throw new Error("Blocked untrusted bundle URL.");
         }
         const cleanVer = String(version || inferVersionFromNameOrUrl(url) || `manual-${Date.now()}`).replace(/^v/i, "").trim();
+        let resolvedChecksum = parseSha256Digest(checksum);
+        if (!resolvedChecksum) {
+            if (status) status.textContent = `Resolving SHA-256 checksum for v${cleanVer}…`;
+            resolvedChecksum = await resolveChecksumForUrl(url, cleanVer, status);
+        }
+        if (!resolvedChecksum) {
+            throw new Error("Could not determine SHA-256 checksum. Enter it manually in the checksum field.");
+        }
+
         let listener = null;
         try {
             if (status) status.textContent = `Downloading v${cleanVer} (0%)…`;
@@ -620,11 +720,11 @@
                     if (status) status.textContent = `Downloading v${cleanVer} (${pct}%)…`;
                 });
             }
-            const opts = { url, version: cleanVer };
-            if (checksum && /^[0-9a-f]{64}$/i.test(checksum.trim())) {
-                opts.checksum = checksum.trim().toLowerCase();
-            }
-            const bundle = await updater.download(opts);
+            const bundle = await updater.download({
+                url,
+                version: cleanVer,
+                checksum: resolvedChecksum,
+            });
             if (status) status.textContent = `Applying v${cleanVer} and restarting…`;
 
             const bridge = window.NotozNativeBridge;
@@ -639,6 +739,9 @@
             } else {
                 await updater.set(bundle);
             }
+        } catch (err) {
+            const msg = err?.message || err?.errorMessage || String(err || "OTA install failed.");
+            throw new Error(msg && msg !== "[object Object]" ? msg : "OTA install failed.");
         } finally {
             if (listener && typeof listener.remove === "function") {
                 listener.remove();
@@ -648,14 +751,18 @@
 
     function confirmAndInstallBuild(item, status, checksumOverride = "") {
         const verLabel = item.version ? formatVersionLabel(item.version) : item.name;
-        const msg = `Download and switch to OTA bundle ${verLabel}?\n\nSource: ${item.name || item.url}\nThe app will restart immediately after download.`;
+        const effectiveChecksum = parseSha256Digest(checksumOverride) || parseSha256Digest(item.checksum);
+        const rollbackNote = item.version && compareVersionsDesc(item.version, "2.8.22") > 0
+            ? "\n\nNote: Builds older than v2.8.22 need Settings opened within 10s after restart or Capgo will auto-rollback."
+            : "";
+        const msg = `Download and switch to OTA bundle ${verLabel}?\n\nSource: ${item.name || item.url}\nThe app will restart immediately after download.${rollbackNote}`;
 
         const runInstall = () => {
             window.closeCustomModal?.();
             installOtaBundleFromUrl({
                 url: item.url,
                 version: item.version,
-                checksum: checksumOverride,
+                checksum: effectiveChecksum,
                 status,
             }).catch((err) => showError(err, status));
         };
@@ -792,22 +899,90 @@
             }
         }
 
-        function appendBuildRows(container, label, items) {
+        function createBuildRow(item) {
+            const row = element("div", "dev-builds-row");
+            const info = element("div", "dev-builds-row-info");
+            const sizeText = item.size ? formatBytes(item.size) : "";
+            const dateText = item.updatedAt ? formatDate(item.updatedAt) : "";
+            const meta = [item.name, sizeText, dateText].filter(Boolean).join(" · ");
+            info.append(
+                element("strong", "dev-builds-row-title", `${item.type.toUpperCase()} · ${formatVersionLabel(item.version)}`),
+                element("span", "dev-builds-row-meta", meta),
+            );
+            const actionLabel = isNativeRuntime() ? "Install" : "Download";
+            row.append(info, button(actionLabel, () => confirmAndInstallBuild(item, status)));
+            return row;
+        }
+
+        function appendGroupedBuilds(container, items) {
             if (!items.length) return;
-            container.append(element("div", "dev-builds-group-label", label));
+            const yearMap = new Map();
+
             items.forEach((item) => {
-                const row = element("div", "dev-builds-row");
-                const info = element("div", "dev-builds-row-info");
-                const sizeText = item.size ? formatBytes(item.size) : "";
-                const dateText = item.updatedAt ? formatDate(item.updatedAt) : "";
-                const meta = [item.name, sizeText, dateText].filter(Boolean).join(" · ");
-                info.append(
-                    element("strong", "dev-builds-row-title", `${item.type.toUpperCase()} · ${formatVersionLabel(item.version)}`),
-                    element("span", "dev-builds-row-meta", meta),
-                );
-                const actionLabel = isNativeRuntime() ? "Install" : "Download";
-                row.append(info, button(actionLabel, () => confirmAndInstallBuild(item, status)));
-                container.append(row);
+                const parsed = item.updatedAt ? new Date(item.updatedAt) : null;
+                const validDate = parsed && !Number.isNaN(parsed.getTime());
+                const yearKey = validDate ? parsed.getFullYear() : -1;
+                const yearLabel = validDate ? String(yearKey) : "Unknown Year";
+                const monthKey = validDate ? parsed.getMonth() : -1;
+                const monthLabel = validDate
+                    ? parsed.toLocaleString("en-US", { month: "long" })
+                    : "Unknown Month";
+
+                if (!yearMap.has(yearKey)) {
+                    yearMap.set(yearKey, { yearKey, yearLabel, count: 0, months: new Map() });
+                }
+                const yearGroup = yearMap.get(yearKey);
+                yearGroup.count += 1;
+
+                if (!yearGroup.months.has(monthKey)) {
+                    yearGroup.months.set(monthKey, { monthKey, monthLabel, items: [] });
+                }
+                yearGroup.months.get(monthKey).items.push(item);
+            });
+
+            // Sort years ascending if user wants chronological, or descending (newest first) for quick rollback.
+            // Newest year & newest month appear first and open by default.
+            const sortedYears = Array.from(yearMap.values()).sort((a, b) => b.yearKey - a.yearKey);
+
+            sortedYears.forEach((yearGroup, yearIdx) => {
+                const yearDetails = document.createElement("details");
+                yearDetails.className = "dev-builds-year";
+                if (yearIdx === 0) yearDetails.open = true;
+
+                const yearSummary = document.createElement("summary");
+                yearSummary.className = "dev-builds-year-summary";
+                const yearTitle = element("span", "dev-builds-accordion-title", yearGroup.yearLabel);
+                const yearMeta = element("span", "dev-builds-accordion-meta", `${yearGroup.count} build${yearGroup.count === 1 ? "" : "s"}`);
+                yearSummary.append(yearTitle, yearMeta);
+                yearDetails.append(yearSummary);
+
+                const monthsWrap = element("div", "dev-builds-months");
+                const sortedMonths = Array.from(yearGroup.months.values()).sort((a, b) => b.monthKey - a.monthKey);
+
+                sortedMonths.forEach((monthGroup, monthIdx) => {
+                    const monthDetails = document.createElement("details");
+                    monthDetails.className = "dev-builds-month";
+                    if (yearIdx === 0 && monthIdx === 0) monthDetails.open = true;
+
+                    const monthSummary = document.createElement("summary");
+                    monthSummary.className = "dev-builds-month-summary";
+                    const monthTitle = element("span", "dev-builds-accordion-title", monthGroup.monthLabel);
+                    const monthMeta = element("span", "dev-builds-accordion-meta", String(monthGroup.items.length));
+                    monthSummary.append(monthTitle, monthMeta);
+                    monthDetails.append(monthSummary);
+
+                    const rowsWrap = element("div", "dev-builds-month-rows");
+                    monthGroup.items
+                        .slice()
+                        .sort((a, b) => compareVersionsDesc(a.version, b.version))
+                        .forEach((item) => rowsWrap.append(createBuildRow(item)));
+
+                    monthDetails.append(rowsWrap);
+                    monthsWrap.append(monthDetails);
+                });
+
+                yearDetails.append(monthsWrap);
+                container.append(yearDetails);
             });
         }
 
@@ -822,7 +997,7 @@
                     status.textContent = "";
                     return;
                 }
-                appendBuildRows(remoteList, "OTA bundles (.zip)", otaBuilds);
+                appendGroupedBuilds(remoteList, otaBuilds);
                 status.textContent = `Loaded ${otaBuilds.length} OTA bundle${otaBuilds.length === 1 ? "" : "s"}.`;
             } catch (error) {
                 showError(error, status);

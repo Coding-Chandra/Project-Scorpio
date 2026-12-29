@@ -3278,6 +3278,86 @@ html[data-ui="nothing"][data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
     gap: 8px;
 }
 
+.dev-builds-year {
+    border: 1px solid var(--border-color, rgba(127, 127, 127, 0.24));
+    border-radius: 14px;
+    background: var(--bg-card);
+    overflow: hidden;
+}
+
+.dev-builds-year-summary,
+.dev-builds-month-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.dev-builds-year-summary::-webkit-details-marker,
+.dev-builds-month-summary::-webkit-details-marker {
+    display: none;
+}
+
+.dev-builds-year-summary {
+    padding: 12px 14px;
+    color: var(--text-main);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.dev-builds-accordion-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.dev-builds-accordion-title::before {
+    content: "▸";
+    font-size: 11px;
+    color: var(--text-dim);
+    transition: transform 0.18s ease;
+    display: inline-block;
+}
+
+.dev-builds-year[open] > .dev-builds-year-summary .dev-builds-accordion-title::before,
+.dev-builds-month[open] > .dev-builds-month-summary .dev-builds-accordion-title::before {
+    transform: rotate(90deg);
+}
+
+.dev-builds-accordion-meta {
+    color: var(--text-dim);
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.dev-builds-months {
+    display: grid;
+    gap: 6px;
+    padding: 0 10px 10px;
+}
+
+.dev-builds-month {
+    border-top: 1px solid var(--border-color, rgba(127, 127, 127, 0.18));
+    padding-top: 6px;
+}
+
+.dev-builds-month-summary {
+    padding: 8px 6px;
+    color: var(--text-main);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.dev-builds-month-rows {
+    display: grid;
+    gap: 6px;
+    padding: 4px 0 4px 10px;
+}
+
 .dev-builds-row {
     display: flex;
     align-items: center;
