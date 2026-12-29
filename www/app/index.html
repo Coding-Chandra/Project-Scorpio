@@ -790,6 +790,28 @@
     <script src="../vendor/purify.min.js"></script>
     <script src="./src/js/app.js"></script>
     <script src="./src/js/notoz-splash.js"></script>
+    <script>
+      (function () {
+        var tries = 0;
+        function notifyReady() {
+          var cap = window.Capacitor;
+          if (!cap || typeof cap.isNativePlatform !== 'function' || !cap.isNativePlatform()) return;
+          var updater = cap.Plugins && cap.Plugins.CapacitorUpdater;
+          if (updater && typeof updater.notifyAppReady === 'function') {
+            if (window.__NOTOZ_APP_READY_SENT) return;
+            window.__NOTOZ_APP_READY_SENT = true;
+            try { updater.notifyAppReady(); } catch (e) {}
+            return;
+          }
+          if (++tries < 15) setTimeout(notifyReady, 150);
+        }
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', notifyReady, { once: true });
+        } else {
+          notifyReady();
+        }
+      })();
+    </script>
     <script src="./src/js/image-viewer.js" defer></script>
     <script src="./src/js/mtrans.js"></script>
     <script src="./src/js/lf-ui.js"></script>

@@ -687,6 +687,9 @@
                             <span class="notifThumb"></span>
                         </button>
                     </div>
+                    <div class="row clickable" role="button" tabindex="0" aria-controls="mobile-developer-builds-page" onclick="openMobileSettingsPage('developer-builds')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMobileSettingsPage('developer-builds');}">
+                        <span class="label">Install previous build</span><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                    </div>
                     <div class="row clickable" role="button" tabindex="0" aria-controls="mobile-developer-export-page" onclick="openMobileSettingsPage('developer-export')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMobileSettingsPage('developer-export');}">
                         <span class="label">Diagnostic report</span><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
                     </div>
@@ -839,6 +842,13 @@
                     </button>
                 </div>
             </section>
+            <section id="mobile-developer-builds-page" aria-labelledby="mobile-developer-builds-title" hidden>
+                <div class="header-main animate-slide-in">
+                    <h1 id="mobile-developer-builds-title">Install previous build</h1><br>
+                    <button class="back-btn" type="button" onclick="openMobileSettingsPage('developer-options')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.83 19a 1 1 0 0 1-.78-.37l-4.83-6a 1 1 0 0 1 0-1.27l5-6a 1 1 0 0 1 1.54 1.28L10.29 12l4.32 5.36a 1 1 0 0 1-.78 1.64"></path></svg>Dev Tools</button>
+                </div>
+                <div id="mobile-dev-builds-view"></div>
+            </section>
             <section id="mobile-developer-export-page" aria-labelledby="mobile-developer-export-title" hidden>
                 <div class="header-main animate-slide-in">
                     <h1 id="mobile-developer-export-title">Diagnostic report</h1><br>
@@ -875,6 +885,7 @@
                     "developer-performance": "mobile-developer-performance-page",
                     "developer-experimental": "mobile-developer-experimental-page",
                     "developer-logs": "mobile-developer-logs-page",
+                    "developer-builds": "mobile-developer-builds-page",
                     "developer-export": "mobile-developer-export-page",
                 };
                 const pageId = pageIds[pageName];
@@ -931,6 +942,7 @@
                     "developer-environment": "mobile-dev-environment-view",
                     "developer-performance": "mobile-dev-performance-view",
                     "developer-experimental": "mobile-dev-experimental-view",
+                    "developer-builds": "mobile-dev-builds-view",
                     "developer-export": "mobile-dev-export-view",
                 };
                 if (toolViewIds[pageName]) {
@@ -958,6 +970,7 @@
                     document.getElementById("mobile-developer-performance-page"),
                     document.getElementById("mobile-developer-experimental-page"),
                     document.getElementById("mobile-developer-logs-page"),
+                    document.getElementById("mobile-developer-builds-page"),
                     document.getElementById("mobile-developer-export-page"),
                 ];
                 const activePage = pages.find((page) => page && !page.hidden);
@@ -1474,24 +1487,39 @@
                 { once: true },
             );
 
+            function handleMobileSettingsBack() {
+                if (window.matchMedia("(min-width: 768px)").matches) return false;
+                const devPages = Array.from(
+                    document.querySelectorAll('[id^="mobile-developer-"][id$="-page"]'),
+                );
+                const activeDevSubpage = devPages.find(
+                    (page) => page && !page.hidden && page.id !== "mobile-developer-options-page",
+                );
+                if (activeDevSubpage) {
+                    openMobileSettingsPage("developer-options");
+                    return true;
+                }
+                const topPages = [
+                    "mobile-notifications-page",
+                    "mobile-security-page",
+                    "mobile-locked-folder-page",
+                    "mobile-navigation-page",
+                    "mobile-accessibility-page",
+                    "mobile-developer-options-page",
+                ].map((id) => document.getElementById(id));
+                if (topPages.some((page) => page && !page.hidden)) {
+                    closeMobileSettingsPage();
+                    return true;
+                }
+                return false;
+            }
+
+            window.BackHandler = window.BackHandler || {};
+            window.BackHandler.intercept = handleMobileSettingsBack;
+
             document.addEventListener("keydown", (event) => {
-                if (
-                    event.key === "Escape" &&
-                    [
-                        document.getElementById("mobile-security-page"),
-                        document.getElementById("mobile-locked-folder-page"),
-                        ...document.querySelectorAll('[id^="mobile-developer-"][id$="-page"]'),
-                    ].some((page) => page && !page.hidden) &&
-                    !window.matchMedia("(min-width: 768px)").matches
-                ) {
-                    const activeDevSubpage = Array.from(
-                        document.querySelectorAll('[id^="mobile-developer-"][id$="-page"]'),
-                    ).find((page) => !page.hidden && page.id !== "mobile-developer-options-page");
-                    if (activeDevSubpage) {
-                        openMobileSettingsPage("developer-options");
-                    } else {
-                        closeMobileSettingsPage();
-                    }
+                if (event.key === "Escape") {
+                    handleMobileSettingsBack();
                 }
             });
         </script>
@@ -1907,6 +1935,7 @@
                                         <span class="notifThumb"></span>
                                     </button>
                                 </div>
+                                <div class="row clickable" onclick="openDesktopSettingsSection('dev-builds')"><span class="label">Install previous build</span><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></div>
                                 <div class="row clickable" onclick="openDesktopSettingsSection('dev-export')"><span class="label">Diagnostic report</span><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></div>
                             </div>
                             <p class="developer-options-status" role="status"></p>
@@ -2045,6 +2074,11 @@
                                     <span class="notifThumb"></span>
                                 </button>
                             </div>
+                            <button class="back-btn" type="button" onclick="openDesktopSettingsSection('developer-options')">Dev Tools</button>
+                        </section>
+                        <section class="desktop-native-section" data-native-section="dev-builds">
+                            <div class="desktop-sub-intro"><h2>Install previous build</h2><p>Browse GitHub OTA releases or paste a .zip link to install a previous OTA bundle.</p></div>
+                            <div id="desktop-dev-builds-view"></div>
                             <button class="back-btn" type="button" onclick="openDesktopSettingsSection('developer-options')">Dev Tools</button>
                         </section>
                         <section class="desktop-native-section" data-native-section="dev-export">
@@ -2710,6 +2744,7 @@
                             "dev-environment": "desktop-dev-environment-view",
                             "dev-performance": "desktop-dev-performance-view",
                             "dev-experimental": "desktop-dev-experimental-view",
+                            "dev-builds": "desktop-dev-builds-view",
                             "dev-export": "desktop-dev-export-view",
                         };
                         if (devToolViewIds[section]) {

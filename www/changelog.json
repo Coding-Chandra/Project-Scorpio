@@ -1,5 +1,14 @@
 [
   {
+    "version": "2.8.22",
+    "date": "2026-12-29",
+    "highlights": [
+      "Fixed OTA updates automatically rolling back after restart by calling CapacitorUpdater.notifyAppReady() on app launch (both logged-in and sign-in screens)",
+      "New Ink Edition splash animation: dot-matrix NOTOZ wordmark, spacer dot sweep, ruled lines, automatic light/dark adaptation, and zoom-through-N reveal",
+      "Fixed Android back navigation on Settings sub-pages (e.g. Dev Tools sub-page -> Dev Tools -> Settings -> App) instead of jumping straight home"
+    ]
+  },
+  {
     "version": "2.8.21",
     "date": "2026-12-28",
     "highlights": [

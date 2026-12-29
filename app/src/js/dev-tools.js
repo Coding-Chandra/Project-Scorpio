@@ -2,6 +2,8 @@
     "use strict";
 
     const DB_NAME = "notozApp";
+    const GITHUB_REPO = "Coding-Chandra/Project-Scorpio";
+    const GITHUB_API_BASE = `https://api.github.com/repos/${GITHUB_REPO}`;
     const views = new Map();
     let appVersion = "Unknown";
     let nativeApkVersion = null;
@@ -452,6 +454,386 @@
         return { category: "experimental", status, switchBtn };
     }
 
+    function isAllowedGitHubUrl(rawUrl) {
+        try {
+            const url = new URL(String(rawUrl || "").trim());
+            if (url.protocol !== "https:") return false;
+            const host = url.hostname.toLowerCase();
+            if (host === "github.com") {
+                return url.pathname.startsWith(`/${GITHUB_REPO}/`);
+            }
+            if (host === "api.github.com") {
+                return url.pathname.startsWith(`/repos/${GITHUB_REPO}/`);
+            }
+            return host.endsWith(".githubusercontent.com");
+        } catch {
+            return false;
+        }
+    }
+
+    function inferVersionFromNameOrUrl(text) {
+        const s = String(text || "");
+        const zipMatch = s.match(/notoz-([0-9]+(?:\.[0-9]+)*)\.zip/i);
+        if (zipMatch) return zipMatch[1];
+        const tagMatch = s.match(/\/v?([0-9]+\.[0-9]+(?:\.[0-9]+)*)\//i);
+        if (tagMatch) return tagMatch[1];
+        const anyMatch = s.match(/v?([0-9]+\.[0-9]+\.[0-9]+)/i);
+        if (anyMatch) return anyMatch[1];
+        return "";
+    }
+
+    function compareVersionsDesc(a, b) {
+        const pa = String(a || "").replace(/^v/i, "").split(".").map((n) => Number(n) || 0);
+        const pb = String(b || "").replace(/^v/i, "").split(".").map((n) => Number(n) || 0);
+        const len = Math.max(pa.length, pb.length);
+        for (let i = 0; i < len; i += 1) {
+            const diff = (pb[i] || 0) - (pa[i] || 0);
+            if (diff !== 0) return diff;
+        }
+        return String(b || "").localeCompare(String(a || ""));
+    }
+
+    async function fetchJsonFromGitHub(url) {
+        if (!isAllowedGitHubUrl(url)) {
+            throw new Error("Only Coding-Chandra/Project-Scorpio GitHub URLs are allowed.");
+        }
+        const http = window.Capacitor?.Plugins?.CapacitorHttp;
+        if (http && typeof http.get === "function") {
+            const res = await Promise.race([
+                http.get({
+                    url,
+                    headers: {
+                        Accept: "application/vnd.github.v3+json",
+                        "User-Agent": "Project-Scorpio",
+                        "Cache-Control": "no-cache",
+                    },
+                    connectTimeout: 7000,
+                    readTimeout: 7000,
+                }),
+                new Promise((_, reject) =>
+                    setTimeout(() => reject(new Error("GitHub request timed out.")), 8000),
+                ),
+            ]);
+            if (res && res.status >= 200 && res.status < 300) {
+                return typeof res.data === "string" ? JSON.parse(res.data) : res.data;
+            }
+            throw new Error(`GitHub returned HTTP ${res?.status || 0}.`);
+        }
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 8000);
+        try {
+            const res = await fetch(url, {
+                headers: {
+                    Accept: "application/vnd.github.v3+json",
+                    "Cache-Control": "no-cache",
+                },
+                cache: "no-store",
+                signal: controller.signal,
+            });
+            if (!res.ok) throw new Error(`GitHub returned HTTP ${res.status}.`);
+            return await res.json();
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    async function fetchGitHubBuildList() {
+        const otaData = await fetchJsonFromGitHub(`${GITHUB_API_BASE}/releases/tags/ota?t=${Date.now()}`);
+        const otaBuilds = [];
+
+        if (Array.isArray(otaData?.assets)) {
+            otaData.assets.forEach((asset) => {
+                if (!asset?.name || !/\.zip$/i.test(asset.name) || !asset.browser_download_url) return;
+                const version = inferVersionFromNameOrUrl(asset.name) || asset.name.replace(/\.zip$/i, "");
+                otaBuilds.push({
+                    type: "ota",
+                    name: asset.name,
+                    version,
+                    size: asset.size || 0,
+                    updatedAt: asset.updated_at || asset.created_at || "",
+                    url: asset.browser_download_url,
+                });
+            });
+            otaBuilds.sort((a, b) => compareVersionsDesc(a.version, b.version));
+        }
+
+        return otaBuilds;
+    }
+
+    async function resolveGitHubLink(rawUrl) {
+        const trimmed = String(rawUrl || "").trim();
+        if (!trimmed) throw new Error("Paste a GitHub OTA .zip or release tag URL.");
+        if (!isAllowedGitHubUrl(trimmed)) {
+            throw new Error("URL must be an HTTPS link from Coding-Chandra/Project-Scorpio on GitHub.");
+        }
+        const lower = trimmed.split("?")[0].toLowerCase();
+        if (lower.endsWith(".zip")) {
+            return {
+                type: "ota",
+                url: trimmed,
+                version: inferVersionFromNameOrUrl(trimmed),
+                name: trimmed.split("/").pop().split("?")[0],
+            };
+        }
+
+        const tagMatch = trimmed.match(/\/releases\/tag\/([^/?#]+)/i);
+        if (tagMatch) {
+            const tag = decodeURIComponent(tagMatch[1]);
+            const rel = await fetchJsonFromGitHub(`${GITHUB_API_BASE}/releases/tags/${encodeURIComponent(tag)}?t=${Date.now()}`);
+            const assets = Array.isArray(rel?.assets) ? rel.assets : [];
+            const zipAsset = assets.find((a) => /\.zip$/i.test(a?.name || "") && a.browser_download_url);
+            if (zipAsset) {
+                return {
+                    type: "ota",
+                    url: zipAsset.browser_download_url,
+                    version: inferVersionFromNameOrUrl(zipAsset.name) || tag.replace(/^v/i, ""),
+                    name: zipAsset.name,
+                };
+            }
+            throw new Error(`No OTA .zip asset found in release "${tag}".`);
+        }
+
+        throw new Error("Only OTA .zip links or GitHub /releases/tag/<tag> links containing a .zip are supported.");
+    }
+
+    async function installOtaBundleFromUrl({ url, version, checksum, status }) {
+        assertEnabled();
+        if (!isNativeRuntime()) {
+            window.open(url, "_blank", "noopener");
+            if (status) status.textContent = "Opened OTA zip download link in browser (in-app install is Android only).";
+            return;
+        }
+        const updater = window.Capacitor?.Plugins?.CapacitorUpdater;
+        if (!updater || typeof updater.download !== "function" || typeof updater.set !== "function") {
+            throw new Error("CapacitorUpdater plugin is unavailable on this build.");
+        }
+        if (!isAllowedGitHubUrl(url)) {
+            throw new Error("Blocked untrusted bundle URL.");
+        }
+        const cleanVer = String(version || inferVersionFromNameOrUrl(url) || `manual-${Date.now()}`).replace(/^v/i, "").trim();
+        let listener = null;
+        try {
+            if (status) status.textContent = `Downloading v${cleanVer} (0%)…`;
+            if (typeof updater.addListener === "function") {
+                listener = await updater.addListener("download", (e) => {
+                    const pct = Math.round(Number(e?.percent) || 0);
+                    if (status) status.textContent = `Downloading v${cleanVer} (${pct}%)…`;
+                });
+            }
+            const opts = { url, version: cleanVer };
+            if (checksum && /^[0-9a-f]{64}$/i.test(checksum.trim())) {
+                opts.checksum = checksum.trim().toLowerCase();
+            }
+            const bundle = await updater.download(opts);
+            if (status) status.textContent = `Applying v${cleanVer} and restarting…`;
+
+            const bridge = window.NotozNativeBridge;
+            if (bridge && typeof bridge.scheduleAppRestart === "function") {
+                bridge.scheduleAppRestart(500);
+                try {
+                    await updater.set(bundle);
+                } catch (err) {
+                    bridge.cancelScheduledRestart?.();
+                    throw err;
+                }
+            } else {
+                await updater.set(bundle);
+            }
+        } finally {
+            if (listener && typeof listener.remove === "function") {
+                listener.remove();
+            }
+        }
+    }
+
+    function confirmAndInstallBuild(item, status, checksumOverride = "") {
+        const verLabel = item.version ? formatVersionLabel(item.version) : item.name;
+        const msg = `Download and switch to OTA bundle ${verLabel}?\n\nSource: ${item.name || item.url}\nThe app will restart immediately after download.`;
+
+        const runInstall = () => {
+            window.closeCustomModal?.();
+            installOtaBundleFromUrl({
+                url: item.url,
+                version: item.version,
+                checksum: checksumOverride,
+                status,
+            }).catch((err) => showError(err, status));
+        };
+
+        if (typeof window.openModal === "function") {
+            window.openModal(
+                `Install OTA ${verLabel}?`,
+                msg,
+                isNativeRuntime() ? "Install & Restart" : "Download",
+                "var(--accent)",
+                runInstall,
+            );
+        } else {
+            runInstall();
+        }
+    }
+
+    function createBuildsPage(target) {
+        const panel = card(
+            target,
+            "Install previous OTA build",
+            isNativeRuntime()
+                ? "Install an earlier OTA (.zip) bundle directly from Coding-Chandra/Project-Scorpio on GitHub, or switch to an already-downloaded bundle on this device."
+                : "Browse GitHub OTA bundles or paste a .zip release link to download earlier builds. In-app OTA switching is available on Android.",
+        );
+
+        const status = element("p", "developer-options-status");
+        const form = element("div", "dev-builds-form");
+        const urlInput = element("input", "dev-builds-input");
+        urlInput.type = "url";
+        urlInput.placeholder = "https://github.com/Coding-Chandra/Project-Scorpio/releases/...";
+        urlInput.autocomplete = "off";
+        urlInput.spellcheck = false;
+
+        const metaRow = element("div", "dev-builds-meta-row");
+        const verInput = element("input", "dev-builds-input");
+        verInput.type = "text";
+        verInput.placeholder = "Version (auto-detected)";
+        verInput.autocomplete = "off";
+        const checksumInput = element("input", "dev-builds-input");
+        checksumInput.type = "text";
+        checksumInput.placeholder = "SHA-256 checksum (optional)";
+        checksumInput.autocomplete = "off";
+        metaRow.append(verInput, checksumInput);
+
+        const urlActions = element("div", "dev-tools-actions");
+        const installLinkBtn = button("Install from GitHub link", async () => {
+            try {
+                assertEnabled();
+                status.textContent = "Resolving GitHub link…";
+                const resolved = await resolveGitHubLink(urlInput.value);
+                if (verInput.value.trim()) resolved.version = verInput.value.trim();
+                status.textContent = "";
+                confirmAndInstallBuild(resolved, status, checksumInput.value);
+            } catch (error) {
+                showError(error, status);
+            }
+        });
+        const loadBtn = button("Load GitHub builds", () => loadRemoteBuilds());
+        urlActions.append(installLinkBtn, loadBtn);
+        form.append(urlInput, metaRow, urlActions);
+
+        const localHeader = element("h3", "dev-builds-section-title", "Downloaded on this device");
+        const localList = element("div", "dev-builds-list");
+        localHeader.hidden = !isNativeRuntime();
+        localList.hidden = !isNativeRuntime();
+
+        const remoteHeader = element("h3", "dev-builds-section-title", "GitHub builds");
+        const remoteList = element("div", "dev-builds-list");
+
+        async function loadLocalBundles() {
+            if (!isNativeRuntime()) return;
+            const updater = window.Capacitor?.Plugins?.CapacitorUpdater;
+            if (!updater || typeof updater.list !== "function") {
+                localList.replaceChildren(element("p", "dev-builds-empty", "Bundle listing unavailable on this APK."));
+                return;
+            }
+            try {
+                const [curRes, listRes] = await Promise.all([
+                    updater.current?.().catch(() => null),
+                    updater.list(),
+                ]);
+                const currentId = curRes?.bundle?.id || "";
+                const bundles = Array.isArray(listRes?.bundles) ? listRes.bundles : [];
+                if (!bundles.length) {
+                    localList.replaceChildren(element("p", "dev-builds-empty", "No downloaded OTA bundles on this device."));
+                    return;
+                }
+                const nodes = bundles.map((b) => {
+                    const row = element("div", "dev-builds-row");
+                    const info = element("div", "dev-builds-row-info");
+                    const isCurrent = b.id === currentId;
+                    info.append(
+                        element("strong", "dev-builds-row-title", `${formatVersionLabel(b.version || b.id)}${isCurrent ? " (active)" : ""}`),
+                        element("span", "dev-builds-row-meta", `Status: ${b.status || "unknown"} · ID: ${b.id || "-"}`),
+                    );
+                    row.append(info);
+                    if (!isCurrent && b.id) {
+                        row.append(button("Switch", () => {
+                            const run = async () => {
+                                window.closeCustomModal?.();
+                                status.textContent = `Switching to ${formatVersionLabel(b.version || b.id)}…`;
+                                const bridge = window.NotozNativeBridge;
+                                if (bridge && typeof bridge.scheduleAppRestart === "function") {
+                                    bridge.scheduleAppRestart(500);
+                                    try {
+                                        await updater.set({ id: b.id });
+                                    } catch (err) {
+                                        bridge.cancelScheduledRestart?.();
+                                        showError(err, status);
+                                    }
+                                } else {
+                                    await updater.set({ id: b.id });
+                                }
+                            };
+                            if (typeof window.openModal === "function") {
+                                window.openModal(
+                                    `Switch to ${formatVersionLabel(b.version || b.id)}?`,
+                                    "The app will restart using this stored bundle.",
+                                    "Switch & Restart",
+                                    "var(--accent)",
+                                    () => run().catch((err) => showError(err, status)),
+                                );
+                            } else {
+                                run().catch((err) => showError(err, status));
+                            }
+                        }));
+                    }
+                    return row;
+                });
+                localList.replaceChildren(...nodes);
+            } catch (err) {
+                localList.replaceChildren(element("p", "dev-builds-empty", err?.message || "Failed to list local bundles."));
+            }
+        }
+
+        function appendBuildRows(container, label, items) {
+            if (!items.length) return;
+            container.append(element("div", "dev-builds-group-label", label));
+            items.forEach((item) => {
+                const row = element("div", "dev-builds-row");
+                const info = element("div", "dev-builds-row-info");
+                const sizeText = item.size ? formatBytes(item.size) : "";
+                const dateText = item.updatedAt ? formatDate(item.updatedAt) : "";
+                const meta = [item.name, sizeText, dateText].filter(Boolean).join(" · ");
+                info.append(
+                    element("strong", "dev-builds-row-title", `${item.type.toUpperCase()} · ${formatVersionLabel(item.version)}`),
+                    element("span", "dev-builds-row-meta", meta),
+                );
+                const actionLabel = isNativeRuntime() ? "Install" : "Download";
+                row.append(info, button(actionLabel, () => confirmAndInstallBuild(item, status)));
+                container.append(row);
+            });
+        }
+
+        async function loadRemoteBuilds() {
+            try {
+                assertEnabled();
+                status.textContent = "Fetching OTA bundles from GitHub…";
+                remoteList.replaceChildren();
+                const otaBuilds = await fetchGitHubBuildList();
+                if (!otaBuilds.length) {
+                    remoteList.replaceChildren(element("p", "dev-builds-empty", "No OTA .zip bundles found on GitHub."));
+                    status.textContent = "";
+                    return;
+                }
+                appendBuildRows(remoteList, "OTA bundles (.zip)", otaBuilds);
+                status.textContent = `Loaded ${otaBuilds.length} OTA bundle${otaBuilds.length === 1 ? "" : "s"}.`;
+            } catch (error) {
+                showError(error, status);
+            }
+        }
+
+        panel.append(form, status, localHeader, localList, remoteHeader, remoteList);
+        loadLocalBundles();
+        return { category: "builds", status, loadLocalBundles, loadRemoteBuilds };
+    }
+
     function createExportPage(target) {
         const isNative = isNativeRuntime();
         const panel = card(
@@ -488,6 +870,8 @@
                 return createPerformancePage(target);
             case "experimental":
                 return createExperimentalPage(target);
+            case "builds":
+                return createBuildsPage(target);
             case "export":
                 return createExportPage(target);
             default:
